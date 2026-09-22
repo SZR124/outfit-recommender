@@ -131,7 +131,7 @@
                 </form>
                 <form method="post" action="{{ url_for('wardrobe.delete', item_id=it.id) }}"
                       onsubmit="return confirm('确定移除「{{ it.name }}」？');">
-                  <button class="btn btn-quiet btn-xs" style="color:var(--danger)">移除</button>
+                  <button class="btn btn-quiet btn-xs" style="color:var(--ak-accent-red)">移除</button>
                 </form>
               </div>
             </li>

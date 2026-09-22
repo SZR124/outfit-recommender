@@ -123,7 +123,7 @@
     </div>
     <div class="metric">
       <div class="cell-label">天气</div>
-      <div class="readout readout-md" style="font-family:var(--ff-sans)">{{ weather.weather_text }}</div>
+      <div class="readout readout-md" style="font-family:var(--th-serif)">{{ weather.weather_text }}</div>
     </div>
     <div class="metric">
       <div class="cell-label">湿度</div>
@@ -221,23 +221,26 @@
 <form method="post" action="{{ url_for('recommend.feedback') }}" id="fb">
   <input type="hidden" name="rec_id" value="{{ r.rec_id or '' }}">
 
-  {# 首选方案完整展示；其余收进折叠区——三张卡片平铺过于占竖向空间 #}
-  {{ outfit_card(r.candidates[0], 0, True) }}
-
-  {% if r.candidates|length > 1 %}
-  <details class="more" {% if r.candidates|length == 1 %}hidden{% endif %}>
-    <summary>
-      <span class="more-label">其他方案</span>
-      <span class="more-count">{{ r.candidates|length - 1 }}</span>
-      <span class="more-caret"></span>
-    </summary>
-    <div class="more-body">
-      {% for c in r.candidates[1:] %}
-        {{ outfit_card(c, loop.index, False) }}
-      {% endfor %}
+  {# 首选方案完整展示；其余收进折叠区。
+     选中某套后由 outfit.js 把它搬到首位、其余自动折叠—— #}
+  <div id="outfitArea">
+    <div id="outfitPrimary">
+      {{ outfit_card(r.candidates[0], 0, True) }}
     </div>
-  </details>
-  {% endif %}
+
+    <details class="more" id="outfitMore" {% if r.candidates|length <= 1 %}hidden{% endif %}>
+      <summary>
+        <span class="more-label">其他方案</span>
+        <span class="more-count">{{ r.candidates|length - 1 }}</span>
+        <span class="more-caret"></span>
+      </summary>
+      <div class="more-body" id="outfitRest">
+        {% for c in r.candidates[1:] %}
+          {{ outfit_card(c, loop.index, False) }}
+        {% endfor %}
+      </div>
+    </details>
+  </div>
 
   {% if r.gap_hint %}
   <div class="note note-warn" style="margin-top:16px">
@@ -248,26 +251,27 @@
 
   <div class="sect"><span class="sect-label"><span class="hud-no">01</span> 热阻求解</span></div>
 
-  <div class="grid g3">
-    <div class="cell c-na">
-      <div class="cell-label">01 理论基线</div>
-      <div class="readout readout-lg">{{ '%.2f'|format(r.target_raw) }}<span class="unit">clo</span></div>
-      <div class="tiny dim" style="margin-top:7px">PMV 反解求得</div>
+  {# 三步求解压成一行读数条——原先三张卡片各占一格，竖向空间浪费明显 #}
+  <div class="strip">
+    <div class="strip-item">
+      <span class="strip-k">理论基线</span>
+      <span class="strip-v">{{ '%.2f'|format(r.target_raw) }}</span><span class="strip-u">clo</span>
     </div>
-    <div class="cell c-cy">
-      <div class="cell-label">02 个性化修正</div>
-      <div class="readout readout-lg"
-           style="color:{{ 'var(--warn)' if r.delta > 0 else ('var(--cy)' if r.delta < 0 else 'var(--tx-3)') }}">
-        {{ '%+.2f'|format(r.delta) }}<span class="unit">clo</span>
-      </div>
-      <div class="tiny dim" style="margin-top:7px">
-        {% if r.is_guest %}访客模式不启用{% elif r.delta > 0 %}你比理论模型怕冷{% elif r.delta < 0 %}你比理论模型耐寒{% else %}暂无个性化偏差{% endif %}
-      </div>
+    <span class="strip-arrow">→</span>
+    <div class="strip-item">
+      <span class="strip-k">个性化修正</span>
+      <span class="strip-v {{ 'is-cold' if r.delta > 0 else ('is-warm' if r.delta < 0 else '') }}">{{ '%+.2f'|format(r.delta) }}</span>
     </div>
-    <div class="cell">
-      <div class="cell-label">03 目标热阻</div>
-      <div class="readout readout-lg" style="color:var(--ac)">{{ '%.2f'|format(r.target_user) }}<span class="unit">clo</span></div>
-      <div class="tiny dim" style="margin-top:7px">搭配搜索基准</div>
+    <span class="strip-arrow">→</span>
+    <div class="strip-item is-key">
+      <span class="strip-k">目标热阻</span>
+      <span class="strip-v">{{ '%.2f'|format(r.target_user) }}</span><span class="strip-u">clo</span>
+    </div>
+    <div class="strip-note">
+      {% if r.is_guest %}访客模式不启用个性化
+      {% elif r.delta > 0 %}你比理论模型怕冷
+      {% elif r.delta < 0 %}你比理论模型耐寒
+      {% else %}暂无个性化偏差{% endif %}
     </div>
   </div>
 

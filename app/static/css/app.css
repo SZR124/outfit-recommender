@@ -205,8 +205,8 @@ a:hover { color: var(--th-blue); }
 .sect {
   display: flex;
   align-items: center;
-  gap: 13px;
-  margin: 38px 0 16px;
+  gap: 12px;
+  margin: 24px 0 11px;
 }
 
 /* 同心圆环组成的几何标记 */
@@ -261,8 +261,82 @@ a:hover { color: var(--th-blue); }
     0 10px 34px rgba(60, 70, 150, .07);
 }
 
-.pad { padding: 28px 30px; }
-.pad-sm { padding: 18px 20px; }
+.pad { padding: 20px 22px; }
+.pad-sm { padding: 14px 16px; }
+
+/* ============================================================
+   读数条：把多个数值压成一行
+   ------------------------------------------------------------
+   原先「理论基线 / 个性化修正 / 目标热阻」是三张独立卡片各占一格，
+   每个卡片内只有一个数字，竖向空间浪费明显。改为一行读数条，
+   用细线分隔而非卡片边框，信息密度提高而层次不减。
+   ============================================================ */
+.strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  padding: 13px 20px;
+  background: var(--th-surface);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-md);
+}
+
+.strip-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 18px;
+  border-left: 1px solid var(--th-line);
+}
+.strip-item:first-child { padding-left: 0; border-left: 0; }
+
+.strip-k {
+  font-size: 11.5px;
+  color: var(--th-ink-3);
+  white-space: nowrap;
+}
+
+.strip-v {
+  font-family: var(--th-mono);
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  color: var(--th-ink);
+}
+.strip-v.is-cold { color: var(--th-gold); }
+.strip-v.is-warm { color: var(--th-blue); }
+
+.strip-u { font-size: 11px; color: var(--th-ink-3); }
+
+.strip-arrow { color: var(--th-ink-4); font-size: 12px; }
+
+.strip-item.is-key .strip-v { color: var(--th-violet); }
+.strip-item.is-key .strip-k { color: var(--th-ink-2); }
+
+.strip-note {
+  margin-left: auto;
+  padding-left: 18px;
+  font-size: 11.5px;
+  color: var(--th-ink-3);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .strip { padding: 13px 16px; }
+  .strip-item { padding: 0 12px; }
+  .strip-v { font-size: 16px; }
+  .strip-note {
+    margin-left: 0;
+    padding-left: 0;
+    padding-top: 8px;
+    width: 100%;
+    white-space: normal;
+  }
+}
 
 /* 重点面板加金色发丝内框——神性点缀 */
 .gilt { position: relative; }
@@ -301,13 +375,13 @@ a:hover { color: var(--th-blue); }
 .hero-metrics {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 26px;
-  padding-top: 24px;
+  margin-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--th-line);
 }
 
 .metric {
-  padding: 0 28px;
+  padding: 0 24px;
   border-left: 1px solid var(--th-line);
 }
 .metric:first-child { padding-left: 0; border-left: 0; }
@@ -361,14 +435,14 @@ h1, h2, h3, h4 {
 }
 
 /* ---------------- 数据网格 ---------------- */
-.grid { display: grid; gap: 14px; }
+.grid { display: grid; gap: 11px; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .cell {
   position: relative;
-  padding: 20px 22px;
+  padding: 15px 17px;
   background: var(--th-surface);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -551,7 +625,7 @@ h1, h2, h3, h4 {
 .outfit {
   position: relative;
   display: block;
-  padding: 20px 22px;
+  padding: 15px 18px;
   background: var(--th-surface);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -661,7 +735,7 @@ h1, h2, h3, h4 {
   position: relative;
   display: flex;
   gap: 12px;
-  padding: 15px 18px;
+  padding: 12px 15px;
   border-radius: var(--th-r-md);
   border: 1px solid var(--th-line-2);
   background: rgba(255, 255, 255, .72);
@@ -804,8 +878,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .foot {
   position: relative;
   z-index: 1;
-  margin-top: 76px;
-  padding: 28px 0 44px;
+  margin-top: 46px;
+  padding: 24px 0 36px;
   border-top: 1px solid var(--th-line);
   font-size: 11.5px;
   letter-spacing: .08em;
@@ -1098,8 +1172,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
    ============================================================ */
 .cmp {
   position: relative;
-  margin-bottom: 22px;
-  padding: 18px 22px 18px 25px;
+  margin-bottom: 16px;
+  padding: 14px 18px 14px 21px;
   background: var(--th-surface);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -1128,7 +1202,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .cmp-badge {
@@ -1200,11 +1274,11 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 }
 
 .cmp-advice {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 12px;
+  padding-top: 11px;
   border-top: 1px solid var(--th-line);
-  font-size: 13.5px;
-  line-height: 1.7;
+  font-size: 13px;
+  line-height: 1.65;
   color: var(--th-ink-2);
 }
 
@@ -1214,7 +1288,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .day-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 30px;
+  gap: 26px;
 }
 
 .day-outfit {
