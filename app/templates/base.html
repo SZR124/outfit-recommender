@@ -47,16 +47,16 @@
   </div>
 </div>
 
-<div class="wrap" style="padding-top:30px">
+<div class="wrap hud-in" style="padding-top:26px">
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
       {% set kind = 'note-ok' if category == 'success'
                     else ('note-danger' if category == 'danger'
                     else ('note-warn' if category in ['warning', 'warn'] else 'note-info')) %}
-      <div class="note {{ kind }}" style="margin-bottom:16px">
+      <div class="note {{ kind }}" style="margin-bottom:14px">
         <span class="note-icon">
-          {{ '✓' if category == 'success' else ('!' if category in ['danger','warning','warn'] else 'i') }}
+          {{ '[OK]' if category == 'success' else ('[!]' if category in ['danger','warning','warn'] else '[i]') }}
         </span>
         <div>{{ message }}</div>
       </div>
@@ -67,6 +67,7 @@
 </div>
 
 <div class="foot">
+  <div class="hud-ruler"></div>
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
     气象数据 Open-Meteo ｜ 服装热阻 ISO 9920 ｜ REDACTED

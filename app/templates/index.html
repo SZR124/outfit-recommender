@@ -15,9 +15,9 @@
 
 {% else %}
 
-{# ==================== 气象 HERO（Laterano 彩窗深色面板） ==================== #}
-<div class="ak-glass--stained hero pad" style="margin-bottom:20px">
-  <div class="hero-cut"></div>
+{# ==================== 气象 HERO ==================== #}
+<div class="hero pad hud-sweep" style="margin-bottom:20px">
+  <div class="hud-cross bl"></div>
   <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
     <div class="tech">Today</div>
     <div class="tech cy">{{ weather.city_name or '当前位置' }} · {{ weather.fetched_at[:10] if weather.fetched_at }}</div>
@@ -65,7 +65,7 @@
 
 {# ==================== 今日搭配 ==================== #}
 <div class="sect">
-  <span class="sect-label">今日搭配</span>
+  <span class="sect-label"><span class="hud-no">00</span> 今日搭配</span>
   <span class="tiny dim mono" style="flex:none">
     基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件
   </span>
@@ -97,7 +97,11 @@
       <span class="outfit-name">{{ c.describe }}</span>
       <span class="outfit-stat">
         <span class="readout readout-md">{{ c.total_clo }}</span><span class="unit">clo</span>
-        <div class="tiny dim mono">偏差 {{ '%.1f'|format(c.clo_dev * 100) }}%</div>
+        <div class="tiny dim">偏差 {{ '%.1f'|format(c.clo_dev * 100) }}%</div>
+        {% set match_pct = (100 - c.clo_dev * 100) | round(0) | int %}
+        <div class="hud-progress" style="width:74px; margin:6px 0 0 auto">
+          <i style="width: {{ [match_pct, 4] | max }}%"></i>
+        </div>
       </span>
     </div>
     <div>
@@ -124,8 +128,7 @@
   </div>
   {% endif %}
 
-  {# ==================== 目标热阻求解 ==================== #}
-  <div class="sect"><span class="sect-label">热阻求解</span></div>
+  <div class="sect"><span class="sect-label"><span class="hud-no">01</span> 热阻求解</span></div>
 
   <div class="grid g3">
     <div class="cell c-na">
@@ -174,8 +177,8 @@
 
   {# ==================== 配件 ==================== #}
   {% if r.accessories %}
-  <div class="sect"><span class="sect-label">配件提示</span></div>
-  <div class="panel pad-sm">
+  <div class="sect"><span class="sect-label"><span class="hud-no">02</span> 配件提示</span></div>
+  <div class="panel pad-sm hud-marks">
     {% for a in r.accessories %}
       <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
     {% endfor %}
@@ -187,8 +190,8 @@
 
   {# ==================== 反馈 / 引导 ==================== #}
   {% if r.is_guest %}
-  <div class="sect"><span class="sect-label">个性化</span></div>
-  <div class="panel pad">
+  <div class="sect"><span class="sect-label"><span class="hud-no">03</span> 个性化</span></div>
+  <div class="panel pad hud-marks">
     <h3 style="font-size:19px; margin:0 0 8px">登录后，推荐会开始认识你</h3>
     <p class="muted small" style="margin:0 0 20px">
       当前使用的是系统预置衣柜。登录并录入你自己的衣物后，系统会以你的衣柜为范围搜索搭配；
@@ -201,8 +204,8 @@
   </div>
 
   {% else %}
-  <div class="sect"><span class="sect-label">穿着反馈</span></div>
-  <div class="panel pad">
+  <div class="sect"><span class="sect-label"><span class="hud-no">03</span> 穿着反馈</span></div>
+  <div class="panel pad hud-marks">
     <p class="muted small" style="margin:0 0 22px">
       反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。
     </p>
