@@ -23,6 +23,8 @@ from flask import Blueprint, current_app, render_template, request
 
 from app.db import session_scope
 from app.routes import current_user
+from app.routes.location import current_location
+from app.services.geocode import hot_cities
 from app.services.pipeline import build_recommendation
 from app.services.weather import WeatherError, get_weather_cached
 
@@ -35,23 +37,16 @@ def index():
 
     activity = request.args.get("activity", "sitting")
     occasion = request.args.get("occasion", "casual")
-    lat = request.args.get("lat", type=float)
-    lon = request.args.get("lon", type=float)
-    city = request.args.get("city")
 
-    # ---- 气象数据（优先使用登录用户保存的位置）----
+    # ---- 位置解析（优先级见 _resolve_location）----
+    lat, lon, city, loc = _resolve_location(user)
+
+    # ---- 气象数据 ----
     # 一次请求即包含今天 / 昨天 / 明天（见 services/weather.py）
     weather = None
     error = None
     try:
-        if user is not None:
-            weather = get_weather_cached(
-                user.latitude if user.latitude is not None else lat,
-                user.longitude if user.longitude is not None else lon,
-                city_name=user.city_name or city,
-            )
-        else:
-            weather = get_weather_cached(lat, lon, city_name=city)
+        weather = get_weather_cached(lat, lon, city_name=city)
     except WeatherError as exc:
         error = str(exc)
 
@@ -89,5 +84,42 @@ def index():
         cmp=comparison,
         tomorrow=tomorrow,
         tomorrow_r=tomorrow_rec,
+        loc=loc,
+        hot_cities=hot_cities(),
         config=current_app.config,
     )
+
+
+def _resolve_location(user):
+    """
+    确定本次请求使用的位置。
+
+    优先级（高 → 低）：
+        1. URL 参数 ?lat=&lon=&city=   —— 单次请求显式指定，最高优先
+        2. 会话中的位置                —— 用户最近一次在界面上选择的地点
+        3. 用户资料中的位置            —— 登录用户上次保存的地点
+        4. 系统默认（config.py）        —— 金华
+
+    之所以把会话放在资料之前：用户在界面上刚改过城市，理应立刻生效，
+    而不是被资料里的旧值覆盖。资料的作用是「换会话/换设备后仍记得」。
+    """
+    lat = request.args.get("lat", type=float)
+    lon = request.args.get("lon", type=float)
+    city = request.args.get("city")
+    if lat is not None and lon is not None:
+        return lat, lon, city, {"lat": lat, "lon": lon, "name": city or "", "source": "url"}
+
+    loc = current_location()
+    if loc:
+        return loc["lat"], loc["lon"], loc.get("name"), loc
+
+    if user is not None and user.latitude is not None and user.longitude is not None:
+        info = {
+            "lat": user.latitude,
+            "lon": user.longitude,
+            "name": user.city_name or "",
+            "source": "profile",
+        }
+        return user.latitude, user.longitude, user.city_name, info
+
+    return None, None, None, None

@@ -29,6 +29,7 @@ def create_app(config_object=None) -> Flask:
 
     # ---- 注册蓝图 ----
     from app.routes.auth import bp as auth_bp
+    from app.routes.location import bp as location_bp
     from app.routes.main import bp as main_bp
     from app.routes.recommend import bp as recommend_bp
     from app.routes.wardrobe import bp as wardrobe_bp
@@ -37,6 +38,7 @@ def create_app(config_object=None) -> Flask:
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(wardrobe_bp, url_prefix="/wardrobe")
     app.register_blueprint(recommend_bp, url_prefix="/recommend")
+    app.register_blueprint(location_bp, url_prefix="/location")
 
     # ---- 模板全局变量 ----
     from app.models import LAYER_LABELS, LOCAL_PART_LABELS

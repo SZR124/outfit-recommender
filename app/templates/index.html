@@ -3,6 +3,38 @@
 
 {% block content %}
 
+{# 搭配卡片的展示宏：首选与备选共用同一段结构，避免两处维护 #}
+{% macro outfit_card(c, idx, is_first) %}
+<label class="outfit{{ ' outfit-first' if is_first }}">
+  <input type="radio" name="chose_index" value="{{ idx }}" {{ 'checked' if is_first }}>
+  <div class="outfit-head">
+    <span class="outfit-idx">{{ '%02d'|format(idx + 1) }}</span>
+    <span class="outfit-name">{{ c.describe }}</span>
+    <span class="outfit-stat">
+      <span class="readout readout-md">{{ c.total_clo }}</span><span class="unit">clo</span>
+      {% set match_pct = (100 - c.clo_dev * 100) | round(0) | int %}
+      <div class="hud-progress" style="width:74px; margin:6px 0 0 auto">
+        <i style="width: {{ [match_pct, 4] | max }}%"></i>
+      </div>
+    </span>
+  </div>
+  <div>
+    {% for it in c['items'] %}
+      <span class="chip">
+        <span class="k">{{ it.layer_label }}</span>
+        {{ it.nickname or it.category }}
+        <span class="v">{{ '%.2f'|format(it.clo) }}</span>
+      </span>
+    {% endfor %}
+  </div>
+  {% if c.relaxed > 0 %}
+  <div class="tiny" style="color:var(--th-gold); margin-top:9px">
+    ⚠ 衣柜条件受限，该方案在放宽 {{ c.relaxed }} 级约束后生成
+  </div>
+  {% endif %}
+</label>
+{% endmacro %}
+
 {% if error %}
   <div class="panel pad">
     <div class="tech">ERROR</div>
@@ -19,8 +51,66 @@
 <div class="hero pad gilt" style="margin-bottom:22px">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
     <div class="tech">Today</div>
-    <div class="tech cy">{{ weather.city_name or '当前位置' }} · {{ weather.fetched_at[:10] if weather.fetched_at }}</div>
+
+    {# ---- 位置：可点击切换 ---- #}
+    <div class="loc-wrap">
+      <button type="button" class="loc-toggle" id="locToggle" aria-expanded="false"
+              title="点击切换城市">
+        <span class="loc-pin"></span>
+        <span class="loc-name">
+          {% if loc and loc.name %}{{ loc.name }}
+          {% elif weather.city_name %}{{ weather.city_name }}
+          {% else %}未设置位置{% endif %}
+        </span>
+        <span class="loc-src">
+          {% if loc and loc.source == 'geolocation' %}定位
+          {% elif loc and loc.source == 'session' %}已选
+          {% elif loc and loc.source == 'profile' %}资料
+          {% else %}默认{% endif %}
+        </span>
+        <span class="loc-caret">▾</span>
+      </button>
+
+      <div class="loc-panel" id="locPanel" hidden>
+        <div class="loc-sec">
+          <div class="loc-sec-title">快捷选择</div>
+          <div class="loc-quick">
+            {% for c in hot_cities %}
+              <button type="button" class="loc-chip" data-city="{{ c.name }}">{{ c.name }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="loc-sec">
+          <div class="loc-sec-title">搜索城市</div>
+          <div class="loc-search">
+            <input type="text" id="locInput" class="loc-input"
+                   placeholder="输入城市名，如 杭州" autocomplete="off">
+            <button type="button" id="locSearchBtn" class="btn btn-sm">搜索</button>
+          </div>
+          <div class="loc-results" id="locResults"></div>
+        </div>
+
+        <div class="loc-sec">
+          <div class="loc-sec-title">使用当前位置</div>
+          <button type="button" id="locGeoBtn" class="btn btn-sm btn-ghost btn-block">
+            获取当前地址
+          </button>
+          <div class="loc-hint" id="locGeoHint" hidden></div>
+          <div class="loc-note">
+            浏览器定位需要你授权。若以非 HTTPS 的局域网地址访问，
+            浏览器会禁用定位功能，此时请使用上方城市选择。
+          </div>
+        </div>
+
+        <div class="loc-foot">
+          <button type="button" class="btn btn-xs btn-quiet" id="locResetBtn">恢复默认位置</button>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <div class="loc-status" id="locStatus" hidden></div>
 
   <div class="hero-metrics">
     <div class="metric">
@@ -131,37 +221,23 @@
 <form method="post" action="{{ url_for('recommend.feedback') }}" id="fb">
   <input type="hidden" name="rec_id" value="{{ r.rec_id or '' }}">
 
-  {% for c in r.candidates %}
-  <label class="outfit">
-    <input type="radio" name="chose_index" value="{{ loop.index0 }}" {{ 'checked' if loop.first }}>
-    <div class="outfit-head">
-      <span class="outfit-idx">{{ '%02d'|format(loop.index) }}</span>
-      <span class="outfit-name">{{ c.describe }}</span>
-      <span class="outfit-stat">
-        <span class="readout readout-md">{{ c.total_clo }}</span><span class="unit">clo</span>
-        <div class="tiny dim">偏差 {{ '%.1f'|format(c.clo_dev * 100) }}%</div>
-        {% set match_pct = (100 - c.clo_dev * 100) | round(0) | int %}
-        <div class="hud-progress" style="width:74px; margin:6px 0 0 auto">
-          <i style="width: {{ [match_pct, 4] | max }}%"></i>
-        </div>
-      </span>
-    </div>
-    <div>
-      {% for it in c['items'] %}
-        <span class="chip">
-          <span class="k">{{ it.layer_label }}</span>
-          {{ it.nickname or it.category }}
-          <span class="v">{{ '%.2f'|format(it.clo) }}</span>
-        </span>
+  {# 首选方案完整展示；其余收进折叠区——三张卡片平铺过于占竖向空间 #}
+  {{ outfit_card(r.candidates[0], 0, True) }}
+
+  {% if r.candidates|length > 1 %}
+  <details class="more" {% if r.candidates|length == 1 %}hidden{% endif %}>
+    <summary>
+      <span class="more-label">其他方案</span>
+      <span class="more-count">{{ r.candidates|length - 1 }}</span>
+      <span class="more-caret"></span>
+    </summary>
+    <div class="more-body">
+      {% for c in r.candidates[1:] %}
+        {{ outfit_card(c, loop.index, False) }}
       {% endfor %}
     </div>
-    {% if c.relaxed > 0 %}
-    <div class="tiny" style="color:var(--warn); margin-top:9px">
-      ⚠ 衣柜条件受限，该方案在放宽 {{ c.relaxed }} 级约束后生成
-    </div>
-    {% endif %}
-  </label>
-  {% endfor %}
+  </details>
+  {% endif %}
 
   {% if r.gap_hint %}
   <div class="note note-warn" style="margin-top:16px">

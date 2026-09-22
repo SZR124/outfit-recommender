@@ -817,6 +817,271 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .split-wide { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; }
 
 /* ============================================================
+   位置选择
+   ============================================================ */
+.loc-wrap { position: relative; }
+
+.loc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  font-family: var(--th-sans);
+  font-size: 12.5px;
+  color: var(--th-ink);
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-sm);
+  cursor: pointer;
+  transition: all var(--th-t);
+}
+.loc-toggle:hover { border-color: var(--th-line-3); background: rgba(255, 255, 255, .92); }
+
+/* 定位图钉：用几何形表示，不用 emoji */
+.loc-pin {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: 1.5px solid var(--th-violet);
+  border-radius: 50%;
+  position: relative;
+}
+.loc-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  background: var(--th-violet);
+  border-radius: 50%;
+}
+
+.loc-name { font-weight: 500; }
+
+.loc-src {
+  font-size: 10px;
+  letter-spacing: .08em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--th-ink-3);
+  background: rgba(106, 90, 224, .08);
+}
+
+.loc-caret { font-size: 9px; color: var(--th-ink-3); }
+
+/* ---- 下拉面板 ---- */
+.loc-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 340px;
+  max-width: calc(100vw - 48px);
+  max-height: 74vh;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgba(255, 255, 255, .97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-md);
+  box-shadow: 0 4px 14px rgba(60, 70, 150, .1), 0 22px 56px rgba(60, 70, 150, .18);
+}
+
+.loc-sec { margin-bottom: 16px; }
+.loc-sec:last-of-type { margin-bottom: 10px; }
+
+.loc-sec-title {
+  font-size: 10.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--th-ink-3);
+  margin-bottom: 9px;
+}
+
+.loc-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.loc-chip {
+  padding: 5px 12px;
+  font-family: var(--th-sans);
+  font-size: 12.5px;
+  color: var(--th-ink);
+  background: rgba(106, 90, 224, .06);
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-sm);
+  cursor: pointer;
+  transition: all var(--th-t);
+}
+.loc-chip:hover {
+  background: rgba(106, 90, 224, .12);
+  border-color: rgba(106, 90, 224, .35);
+  color: var(--th-violet);
+}
+
+.loc-search { display: flex; gap: 7px; }
+
+.loc-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  font-family: var(--th-sans);
+  font-size: 13.5px;
+  color: var(--th-ink);
+  background: #fff;
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-sm);
+}
+.loc-input:focus {
+  outline: none;
+  border-color: var(--th-violet);
+  box-shadow: 0 0 0 3px rgba(106, 90, 224, .1);
+}
+
+.loc-results { margin-top: 9px; }
+
+.loc-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 11px;
+  font-family: var(--th-sans);
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--th-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--th-r-sm);
+  cursor: pointer;
+  transition: all var(--th-t);
+}
+.loc-item:hover {
+  background: rgba(106, 90, 224, .07);
+  border-color: var(--th-line);
+}
+.loc-item-admin { font-size: 11.5px; color: var(--th-ink-3); }
+
+.loc-empty,
+.loc-degraded {
+  padding: 9px 11px;
+  font-size: 12px;
+  color: var(--th-ink-3);
+  line-height: 1.6;
+}
+.loc-degraded { color: #7a6321; }
+
+.loc-hint {
+  margin-top: 9px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8e3c50;
+  background: rgba(192, 87, 110, .07);
+  border: 1px solid rgba(192, 87, 110, .28);
+  border-radius: var(--th-r-sm);
+}
+
+.loc-note {
+  margin-top: 9px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--th-ink-3);
+}
+
+.loc-foot {
+  padding-top: 11px;
+  border-top: 1px solid var(--th-line);
+  text-align: right;
+}
+
+/* ---- 操作状态条 ---- */
+.loc-status {
+  margin-top: 14px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  border-radius: var(--th-r-sm);
+  border: 1px solid var(--th-line-2);
+  background: rgba(255, 255, 255, .6);
+  color: var(--th-ink-2);
+}
+.loc-status.is-busy { color: var(--th-ink-2); }
+.loc-status.is-ok {
+  color: #2c6b55;
+  border-color: rgba(63, 158, 124, .3);
+  background: rgba(63, 158, 124, .07);
+}
+.loc-status.is-error {
+  color: #8e3c50;
+  border-color: rgba(192, 87, 110, .3);
+  background: rgba(192, 87, 110, .07);
+}
+
+/* ============================================================
+   备选方案折叠
+   ============================================================ */
+.more { margin-top: 4px; }
+
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: var(--th-ink-2);
+  background: rgba(255, 255, 255, .5);
+  border: 1px dashed var(--th-line-2);
+  border-radius: var(--th-r-md);
+  transition: all var(--th-t);
+  user-select: none;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary:hover {
+  color: var(--th-ink);
+  border-color: var(--th-line-3);
+  background: rgba(255, 255, 255, .8);
+}
+
+.more-label { letter-spacing: .06em; }
+
+.more-count {
+  font-family: var(--th-mono);
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  color: var(--th-violet);
+  background: rgba(106, 90, 224, .1);
+}
+
+/* 三角指示：展开时翻转 */
+.more-caret {
+  margin-left: auto;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--th-ink-3);
+  transition: transform var(--th-t);
+}
+.more[open] > summary .more-caret { transform: rotate(180deg); }
+
+.more-body {
+  padding-top: 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--th-line);
+  margin-left: 18px;
+}
+
+@media (max-width: 620px) {
+  .loc-panel { width: calc(100vw - 40px); right: -8px; }
+  .more-body { margin-left: 8px; padding-left: 10px; }
+}
+
+/* ============================================================
    昨日对比
    ============================================================ */
 .cmp {

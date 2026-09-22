@@ -71,6 +71,45 @@ def main() -> int:
     else:
         print("       气象接口不可用，跳过")
 
+    # ---------------- 位置设置 ----------------
+    print("\n[1c] 位置设置")
+    check("首页含位置切换按钮", "locToggle" in body)
+    check("首页含位置面板", "locPanel" in body)
+    check("首页含快捷城市", "loc-chip" in body)
+    check("首页含浏览器定位按钮", "locGeoBtn" in body)
+    check("搭配方案可折叠", 'class="more"' in body)
+    check("首选方案直接展示", "outfit-first" in body)
+
+    r = client.get("/location/hot")
+    check("快捷城市接口", r.status_code == 200 and len(r.get_json()["cities"]) >= 5)
+
+    r = client.get("/location/search?q=杭州")
+    j = r.get_json()
+    check("城市检索接口", r.status_code == 200 and j["ok"] and len(j["results"]) > 0)
+    if j["results"]:
+        p = j["results"][0]
+        check("检索结果含坐标",
+              isinstance(p["latitude"], float) and isinstance(p["longitude"], float))
+
+    r = client.post("/location/set", json={"city": "哈尔滨"})
+    j = r.get_json()
+    check("设置城市成功", r.status_code == 200 and j["ok"], str(j))
+    body2 = client.get("/").get_data(as_text=True)
+    check("切换后首页生效", "哈尔滨" in body2)
+
+    r = client.post("/location/set", json={"latitude": 30.29, "longitude": 120.16,
+                                           "source": "geolocation"})
+    j = r.get_json()
+    check("按坐标设置（模拟定位）", r.status_code == 200 and j["ok"], str(j))
+
+    r = client.post("/location/set", json={"latitude": 999, "longitude": 0})
+    check("非法坐标被拒绝", r.status_code == 400)
+
+    r = client.post("/location/reset")
+    check("恢复默认位置", r.status_code == 200 and r.get_json()["ok"])
+    body3 = client.get("/").get_data(as_text=True)
+    check("恢复后不再显示哈尔滨", "哈尔滨" not in body3)
+
     # ---------------- 旧路径兼容 ----------------
     print("\n[2] 路径兼容")
     r = client.get("/recommend/")

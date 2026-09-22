@@ -623,7 +623,11 @@ def get_weather_cached(
     # 缓存粒度取到小数点后两位（约 1km），避免因为坐标抖动导致缓存失效。
     # 前缀 wx2 是缓存格式版本：旧缓存不含昨日/明日字段，换个键即可立即失效重取，
     # 否则页面要等到 TTL 过期才会出现新模块。
-    key = f"wx2_{round(lat, 2)}_{round(lon, 2)}"
+    # 缓存键必须把 city_name 一并纳入。
+    # 早期只用坐标做键，而 payload 里存了地名，导致「谁先访问，
+    # 其地名就被缓存下来展示给所有用户」——实测中访客会看到自检脚本
+    # 写入的「金华」而非「当前位置」。键里带上地名即可消除该串号。
+    key = f"wx3_{round(lat, 2)}_{round(lon, 2)}_{city_name or ''}"
 
     try:
         with session_scope() as s:
