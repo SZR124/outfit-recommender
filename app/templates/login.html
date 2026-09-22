@@ -1,32 +1,37 @@
 {% extends "base.html" %}
-{% block title %}登录 · 智能着装推荐系统{% endblock %}
+{% block title %}登录 · 智能着装推荐{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6 col-lg-5">
-    <div class="card">
-      <div class="card-header">登录</div>
-      <div class="card-body">
-        <form method="post">
-          <div class="mb-3">
-            <label class="form-label">用户名</label>
-            <input type="text" name="username" class="form-control" required autofocus>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">密码</label>
-            <input type="password" name="password" class="form-control" required>
-          </div>
-          <button type="submit" class="btn btn-primary w-100">登录</button>
-        </form>
-        <hr>
-        <div class="text-center small">
-          还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a>
-        </div>
+<div style="max-width:400px; margin:48px auto 0">
+  <div class="glass corner pad">
+    <div class="tech">Sign In</div>
+    <h2 style="font-size:22px; margin:14px 0 6px">欢迎回来</h2>
+    <p class="muted small" style="margin:0 0 26px">登录后即可使用你自己的衣柜与个性化推荐</p>
+
+    <form method="post">
+      <div class="field">
+        <label class="label">用户名</label>
+        <input type="text" name="username" class="input" required autofocus autocomplete="username">
       </div>
+      <div class="field">
+        <label class="label">密码</label>
+        <input type="password" name="password" class="input" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">登录</button>
+    </form>
+
+    <hr class="hr">
+    <div class="tiny dim" style="text-align:center">
+      还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a>
     </div>
-    <div class="text-center text-muted small mt-3">
-      演示账号：demo / demo123
-    </div>
+  </div>
+
+  <div class="tiny dim mono" style="text-align:center; margin-top:20px">
+    DEMO ACCOUNT · demo / demo123
+  </div>
+
+  <div style="text-align:center; margin-top:22px">
+    <a href="{{ url_for('main.index') }}" class="btn btn-quiet btn-sm">先看看访客推荐 →</a>
   </div>
 </div>
 {% endblock %}

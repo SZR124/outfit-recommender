@@ -1,159 +1,138 @@
 {% extends "base.html" %}
-{% block title %}我的衣柜 · 智能着装推荐系统{% endblock %}
+{% block title %}我的衣柜 · 智能着装推荐{% endblock %}
 
 {% block content %}
 
-<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
-  <h4 class="mb-0">我的衣柜</h4>
-  <div class="text-muted small">
-    共 <strong>{{ total }}</strong> 件
-    {% if total < 3 %}
-      <span class="text-danger ms-2">建议至少录入内层、下装、鞋履各一件</span>
-    {% endif %}
-  </div>
+<div style="display:flex; align-items:baseline; justify-content:space-between; gap:14px; margin-bottom:20px; flex-wrap:wrap">
+  <span class="tech">我的衣柜</span>
+  <span class="tiny dim mono">
+    共 {{ total }} 件
+    {% if total < 3 %}· 至少需要内层、下装、鞋履各一件{% endif %}
+  </span>
 </div>
 
-{# ---------- 冷启动：模板一键套用 ---------- #}
+{# ==================== 冷启动：模板 ==================== #}
 {% if total == 0 %}
-<div class="card mb-4 border-primary">
-  <div class="card-header text-primary">快速开始：先套用一个模板衣柜</div>
-  <div class="card-body">
-    <p class="text-muted small mb-3">
-      从零录入衣物比较费时。可以先用一套预设模板打底，之后按实际情况增删修改——
-      改一套现成的，比从空开始建要容易得多。
-    </p>
-    <div class="row g-3">
-      {% for key, tpl in templates.items() %}
-      <div class="col-md-4">
-        <div class="border rounded p-3 h-100 d-flex flex-column">
-          <div class="fw-semibold">{{ tpl.label }}</div>
-          <div class="text-muted small flex-grow-1 mb-2">{{ tpl.desc }}</div>
-          <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}">
-            <button class="btn btn-sm btn-outline-primary w-100">套用</button>
-          </form>
-        </div>
-      </div>
-      {% endfor %}
+<div class="glass corner pad" style="margin-bottom:18px">
+  <div class="tech">Quick Start</div>
+  <h3 style="font-size:19px; margin:12px 0 8px">先用一套模板衣柜打底</h3>
+  <p class="muted small" style="margin:0 0 20px">
+    从零录入比较费时。先用预置模板起步，之后按实际情况增删修改——
+    改一套现成的，比从空开始建容易得多。
+  </p>
+  <div class="grid g3">
+    {% for key, tpl in templates.items() %}
+    <div class="cell" style="display:flex; flex-direction:column">
+      <div style="font-size:14.5px; font-weight:550; margin-bottom:6px">{{ tpl.label }}</div>
+      <div class="tiny dim" style="flex:1; margin-bottom:14px">{{ tpl.desc }}</div>
+      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}">
+        <button class="btn btn-ghost btn-sm btn-block">套用此模板</button>
+      </form>
     </div>
+    {% endfor %}
   </div>
 </div>
 {% endif %}
 
-<div class="row g-4">
+<div class="split-wide">
 
-  {# ---------- 左：添加单品 ---------- #}
-  <div class="col-lg-4">
-    <div class="card mb-3">
-      <div class="card-header">添加衣物</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('wardrobe.add') }}">
-          <div class="mb-3">
-            <label class="form-label">衣物类别 <span class="text-danger">*</span></label>
-            <select name="category_id" class="form-select" required>
-              <option value="">请选择…</option>
-              {% for layer in ['inner', 'mid', 'outer', 'bottom', 'footwear'] %}
-                {% set items = categories | selectattr('layer', 'equalto', layer) | list %}
-                {% if items %}
-                <optgroup label="{{ LAYER_LABELS[layer] }}">
-                  {% for c in items %}
-                  <option value="{{ c.id }}">
-                    {{ c.name }}（{{ '%.2f'|format(c.clo) }} clo ｜ {{ '%.0f'|format(c.temp_min) }}~{{ '%.0f'|format(c.temp_max) }}℃）
-                  </option>
-                  {% endfor %}
-                </optgroup>
-                {% endif %}
-              {% endfor %}
-            </select>
-            <div class="form-text">括号内为热阻值与适用温区，供参考</div>
+  {# ==================== 左：添加 ==================== #}
+  <div>
+    <div class="glass pad-sm" style="margin-bottom:14px">
+      <div class="tech" style="margin-bottom:16px">添加衣物</div>
+      <form method="post" action="{{ url_for('wardrobe.add') }}">
+        <div class="field">
+          <label class="label">类别</label>
+          <select name="category_id" class="select" required>
+            <option value="">请选择…</option>
+            {% for layer in ['inner', 'mid', 'outer', 'bottom', 'footwear'] %}
+              {% set items = categories | selectattr('layer', 'equalto', layer) | list %}
+              {% if items %}
+              <optgroup label="{{ LAYER_LABELS[layer] }}">
+                {% for c in items %}
+                <option value="{{ c.id }}">
+                  {{ c.name }} · {{ '%.2f'|format(c.clo) }}clo · {{ '%.0f'|format(c.temp_min) }}~{{ '%.0f'|format(c.temp_max) }}℃
+                </option>
+                {% endfor %}
+              </optgroup>
+              {% endif %}
+            {% endfor %}
+          </select>
+          <div class="hint">括号内为热阻与适用温区</div>
+        </div>
+
+        <div class="field">
+          <label class="label">备注名称</label>
+          <input type="text" name="nickname" class="input" placeholder="如：那件黑色羽绒服">
+        </div>
+
+        <div class="field">
+          <label class="label">附加属性</label>
+          <div style="display:flex; gap:18px">
+            <label class="check"><input type="checkbox" name="windproof"> 防风</label>
+            <label class="check"><input type="checkbox" name="waterproof"> 防水</label>
           </div>
+          <div class="hint">类别已带该属性时可跳过</div>
+        </div>
 
-          <div class="mb-3">
-            <label class="form-label">备注名称 <span class="text-muted">(可选)</span></label>
-            <input type="text" name="nickname" class="form-control" placeholder="如：那件黑色羽绒服">
-            <div class="form-text">便于区分同类别下的多件衣物</div>
-          </div>
-
-          <div class="mb-3">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" name="windproof" id="wp">
-              <label class="form-check-label" for="wp">防风</label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" name="waterproof" id="wpf">
-              <label class="form-check-label" for="wpf">防水</label>
-            </div>
-            <div class="form-text">类别已带该属性时可跳过</div>
-          </div>
-
-          <button type="submit" class="btn btn-primary w-100">加入衣柜</button>
-        </form>
-      </div>
+        <button type="submit" class="btn btn-primary btn-block btn-sm">加入衣柜</button>
+      </form>
     </div>
 
-    {% if total > 0 %}
-    <div class="card">
-      <div class="card-header">套用模板补充</div>
-      <div class="card-body">
-        {% for key, tpl in templates.items() %}
-        <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" class="mb-2">
-          <button class="btn btn-sm btn-outline-secondary w-100 text-start">
-            + {{ tpl.label }}
-          </button>
-        </form>
-        {% endfor %}
-        <div class="form-text">已存在的类别不会重复添加</div>
-      </div>
+    <div class="glass pad-sm">
+      <div class="tech" style="margin-bottom:14px">补充模板</div>
+      {% for key, tpl in templates.items() %}
+      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" style="margin-bottom:8px">
+        <button class="btn btn-quiet btn-sm btn-block" style="justify-content:flex-start">
+          + {{ tpl.label }}
+        </button>
+      </form>
+      {% endfor %}
+      <div class="hint">已存在的类别不会重复添加</div>
     </div>
-    {% endif %}
   </div>
 
-  {# ---------- 右：衣柜清单 ---------- #}
-  <div class="col-lg-8">
+  {# ==================== 右：清单 ==================== #}
+  <div>
     {% if total == 0 %}
-      <div class="card">
-        <div class="card-body empty-state">
-          🧺 衣柜还是空的<br>
-          <small>请先套用模板或手动添加衣物</small>
+      <div class="glass pad">
+        <div class="empty">
+          <div class="big">◌</div>
+          衣柜还是空的<br>
+          <span class="tiny">请先套用模板或手动添加衣物</span>
         </div>
       </div>
     {% else %}
       {% for layer, items in grouped.items() %}
         {% if items %}
-        <div class="card mb-3">
-          <div class="card-header d-flex justify-content-between align-items-center">
-            <span>{{ LAYER_LABELS[layer] }}</span>
-            <span class="text-muted small fw-normal">{{ items|length }} 件</span>
+        <div class="glass pad-sm" style="margin-bottom:14px">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+            <span class="tech">{{ LAYER_LABELS[layer] }}</span>
+            <span class="tiny dim mono">{{ items|length }}</span>
           </div>
-          <ul class="list-group list-group-flush">
+          <ul class="list">
             {% for it in items %}
-            <li class="list-group-item d-flex align-items-center justify-content-between
-                       {{ 'opacity-50' if not it.active }}">
-              <div class="me-2">
-                <div class="fw-semibold">
+            <li style="{{ 'opacity:.42' if not it.active }}">
+              <div style="flex:1; min-width:0">
+                <div class="item-name">
                   {{ it.name }}
-                  {% if it.clo_override is not none %}
-                    <span class="badge bg-info text-dark" title="已依据你的反馈校准">已校准</span>
-                  {% endif %}
-                  {% if not it.active %}
-                    <span class="badge bg-secondary">已停用</span>
-                  {% endif %}
+                  {% if it.clo_override is not none %}<span class="tag tag-cy">已校准</span>{% endif %}
+                  {% if not it.active %}<span class="tag tag-off">停用</span>{% endif %}
                 </div>
-                <div class="text-muted small">
-                  {{ it.category }} ｜ {{ '%.2f'|format(it.clo) }} clo
-                  {% if it.windproof %}｜ 防风{% endif %}
-                  {% if it.waterproof %}｜ 防水{% endif %}
-                  {% if it.feedback_cnt %}｜ 反馈 {{ it.feedback_cnt }} 次{% endif %}
+                <div class="item-meta">
+                  {{ it.category }} · {{ '%.2f'|format(it.clo) }} clo
+                  {%- if it.windproof %} · 防风{% endif %}
+                  {%- if it.waterproof %} · 防水{% endif %}
+                  {%- if it.feedback_cnt %} · 反馈 {{ it.feedback_cnt }} 次{% endif %}
                 </div>
               </div>
-              <div class="text-nowrap">
-                <form method="post" action="{{ url_for('wardrobe.toggle', item_id=it.id) }}" class="d-inline">
-                  <button class="btn btn-sm btn-outline-secondary" title="启用/停用">
-                    {{ '启用' if not it.active else '停用' }}
-                  </button>
+              <div style="display:flex; gap:6px; flex:none">
+                <form method="post" action="{{ url_for('wardrobe.toggle', item_id=it.id) }}">
+                  <button class="btn btn-quiet btn-xs">{{ '启用' if not it.active else '停用' }}</button>
                 </form>
                 <form method="post" action="{{ url_for('wardrobe.delete', item_id=it.id) }}"
-                      class="d-inline" onsubmit="return confirm('确定从衣柜移除「{{ it.name }}」？');">
-                  <button class="btn btn-sm btn-outline-danger">移除</button>
+                      onsubmit="return confirm('确定移除「{{ it.name }}」？');">
+                  <button class="btn btn-quiet btn-xs" style="color:var(--danger)">移除</button>
                 </form>
               </div>
             </li>
@@ -163,10 +142,8 @@
         {% endif %}
       {% endfor %}
 
-      <div class="text-center mt-3">
-        <a href="{{ url_for('recommend.index') }}" class="btn btn-primary">
-          衣柜录入完成，获取今日推荐 →
-        </a>
+      <div style="text-align:center; margin-top:24px">
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary">衣柜就绪，查看今日推荐</a>
       </div>
     {% endif %}
   </div>

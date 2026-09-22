@@ -1,11 +1,15 @@
 """
-页面冒烟测试
+页面与流程冒烟测试
 
-逐一访问所有路由，验证模板能正常渲染、无 Jinja2 语法错误。
-直接运行：
+运行：
     python tests/smoke_test.py
 
-说明：不使用 pytest，避免额外依赖，保持开箱即用。
+覆盖：
+    · 访客模式（未登录即可获得基础推荐）
+    · 登录流程
+    · 衣柜管理
+    · 个性化推荐与反馈提交
+    · 调试接口
 """
 
 from __future__ import annotations
@@ -25,10 +29,10 @@ PASS, FAIL = [], []
 def check(name: str, cond: bool, detail: str = "") -> None:
     if cond:
         PASS.append(name)
-        print(f"  [通过] {name}")
+        print(f"  \u2713 {name}")
     else:
         FAIL.append(name)
-        print(f"  [失败] {name}  {detail}")
+        print(f"  \u2717 {name}   {detail}")
 
 
 def main() -> int:
@@ -36,82 +40,93 @@ def main() -> int:
     app.config["TESTING"] = True
     client = app.test_client()
 
-    print("=" * 66)
-    print("页面冒烟测试")
-    print("=" * 66)
+    print("=" * 68)
+    print("冒烟测试")
+    print("=" * 68)
 
-    # ---------- 未登录可访问的页面 ----------
-    print("\n[1] 公开页面")
+    # ---------------- 访客模式 ----------------
+    print("\n[1] 访客模式：未登录即可获得基础推荐")
     r = client.get("/")
-    check("首页 GET /", r.status_code == 200, f"status={r.status_code}")
-    check("首页含气象卡片", "当前气象条件" in r.get_data(as_text=True))
+    body = r.get_data(as_text=True)
+    check("访客可访问首页", r.status_code == 200, f"status={r.status_code}")
 
-    r = client.get("/auth/login")
-    check("登录页 GET /auth/login", r.status_code == 200, f"status={r.status_code}")
+    if "无法获取气象数据" in body:
+        check("气象接口可用", False, "气象请求失败，无法验证推荐内容")
+    else:
+        check("首页显示气象读数", "气温" in body and "体感" in body)
+        check("访客获得搭配推荐", "今日搭配" in body)
+        check("显示访客预置衣柜", "系统预置衣柜" in body)
+        check("不显示个性化修正数值", "访客模式不启用" in body)
+        check("显示注册引导", "登录后" in body and "注册" in body)
+        check("不显示反馈表单", "穿着反馈" not in body)
 
-    r = client.get("/auth/register")
-    check("注册页 GET /auth/register", r.status_code == 200, f"status={r.status_code}")
+    # ---------------- 旧路径兼容 ----------------
+    print("\n[2] 路径兼容")
+    r = client.get("/recommend/")
+    check("/recommend/ 重定向到首页",
+          r.status_code == 302 and r.headers.get("Location", "").endswith("/"),
+          f"status={r.status_code}")
 
-    # ---------- 未登录应被重定向 ----------
-    print("\n[2] 未登录访问受保护页面（应跳转登录）")
-    for path in ("/wardrobe/", "/recommend/"):
-        r = client.get(path)
-        check(
-            f"{path} 重定向到登录",
-            r.status_code == 302 and "/auth/login" in r.headers.get("Location", ""),
-            f"status={r.status_code} loc={r.headers.get('Location')}",
-        )
+    # ---------------- 认证 ----------------
+    print("\n[3] 认证")
+    check("登录页可访问", client.get("/auth/login").status_code == 200)
+    check("注册页可访问", client.get("/auth/register").status_code == 200)
 
-    # ---------- 登录 ----------
-    print("\n[3] 登录演示账号（demo / demo123）")
+    r = client.get("/wardrobe/")
+    check("未登录访问衣柜被重定向",
+          r.status_code == 302 and "/auth/login" in r.headers.get("Location", ""))
+
     r = client.post("/auth/login", data={"username": "demo", "password": "demo123"},
                     follow_redirects=True)
-    check("登录成功", r.status_code == 200, f"status={r.status_code}")
     body = r.get_data(as_text=True)
-    check("导航栏显示用户名", "demo" in body)
+    check("演示账号登录成功", r.status_code == 200)
+    check("导航显示用户名", "demo" in body)
 
-    # ---------- 登录后的页面 ----------
-    print("\n[4] 衣柜页面")
+    # ---------------- 登录后 ----------------
+    print("\n[4] 登录后的个性化推荐")
+    r = client.get("/")
+    body = r.get_data(as_text=True)
+    check("首页可访问", r.status_code == 200)
+    if "无法获取气象数据" not in body:
+        check("显示用户衣柜", "基于你的衣柜" in body)
+        check("显示反馈表单", "穿着反馈" in body)
+        check("显示热阻求解三段", "理论基线" in body and "目标热阻" in body)
+        check("不显示访客引导", "系统预置衣柜" not in body)
+
+    print("\n[5] 衣柜管理")
     r = client.get("/wardrobe/")
-    check("衣柜页 GET /wardrobe/", r.status_code == 200, f"status={r.status_code}")
     body = r.get_data(as_text=True)
-    check("衣柜页含衣物列表", "内层" in body or "外层" in body)
-    check("衣柜页含添加表单", "衣物类别" in body)
+    check("衣柜页可访问", r.status_code == 200)
+    check("显示分层清单", "内层" in body or "外层" in body)
+    check("显示添加表单", "添加衣物" in body)
 
-    print("\n[5] 推荐页面")
-    r = client.get("/recommend/")
-    check("推荐页 GET /recommend/", r.status_code == 200, f"status={r.status_code}")
-    body = r.get_data(as_text=True)
-    if "无法生成推荐" in body:
-        check("推荐页渲染（气象接口不可用，走错误分支）", True)
-        print("       提示：气象接口当前不可访问，推荐主体未验证")
-    else:
-        check("推荐页含目标热阻", "目标热阻求解" in body)
-        check("推荐页含反馈表单", "穿后反馈" in body)
-        check("推荐页含候选方案", "方案 1" in body)
-
-    print("\n[6] 接口")
-    r = client.get("/recommend/api/preview")
-    check("接口 /recommend/api/preview 返回 200 或 502",
-          r.status_code in (200, 502), f"status={r.status_code}")
-
-    # ---------- 反馈提交 ----------
-    print("\n[7] 反馈提交")
+    # ---------------- 反馈 ----------------
+    print("\n[6] 反馈提交")
     r = client.post(
         "/recommend/feedback",
-        data={"rec_id": "", "tsv": "cold", "wore_recommended": "yes", "local_parts": ["neck"]},
+        data={"rec_id": "", "tsv": "cold", "wore_recommended": "yes",
+              "local_parts": ["neck"]},
         follow_redirects=True,
     )
     check("反馈提交无异常", r.status_code == 200, f"status={r.status_code}")
 
-    # ---------- 汇总 ----------
-    print("\n" + "=" * 66)
+    # ---------------- 接口 ----------------
+    print("\n[7] 调试接口")
+    r = client.get("/recommend/api/preview")
+    check("接口返回 200 或 502", r.status_code in (200, 502), f"status={r.status_code}")
+    if r.status_code == 200:
+        data = r.get_json()
+        check("接口返回目标热阻", data.get("ok") and "target_clo" in data)
+        print(f"       目标热阻 {data['target_clo']} clo ｜ PMV {data['pmv']}")
+
+    # ---------------- 汇总 ----------------
+    print("\n" + "=" * 68)
     print(f"通过 {len(PASS)} 项，失败 {len(FAIL)} 项")
     if FAIL:
-        print("失败项：")
+        print("\n失败项：")
         for f in FAIL:
             print(f"  - {f}")
-    print("=" * 66)
+    print("=" * 68)
     return 1 if FAIL else 0
 
 

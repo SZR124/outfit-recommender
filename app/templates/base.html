@@ -1,87 +1,84 @@
 {# ============================================================
-   基础布局模板
-   设计说明：
-     · 使用 Bootstrap 5 实现响应式布局——本项目需要同学在手机上
-       打开录入衣柜与提交反馈，移动端体验直接影响数据采集成功率
-     · 导航栏固定顶部，页面内容限制最大宽度以保证可读性
+   基础布局
+   设计参考：DeepSeek 官网（克制留白） / iOS Liquid Glass（半透明层叠）
+             / 明日方舟·众生行纪（细线几何、等宽标签）
    ============================================================ #}
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080b">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="{{ url_for('main.index') }}">
-      🧥 智能着装推荐
+<div class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <span class="brand-mark"></span>
+      <span>智能着装推荐</span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navMain">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('main.index') }}">首页</a>
-        </li>
-        {% if current_user %}
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('wardrobe.index') }}">我的衣柜</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('recommend.index') }}">获取推荐</a>
-        </li>
-        {% endif %}
-      </ul>
-      <ul class="navbar-nav">
-        {% if current_user %}
-        <li class="nav-item">
-          <span class="navbar-text me-3">👤 {{ current_user.username }}</span>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('auth.logout') }}">退出</a>
-        </li>
-        {% else %}
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('auth.login') }}">登录</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{{ url_for('auth.register') }}">注册</a>
-        </li>
-        {% endif %}
-      </ul>
+
+    <nav class="nav">
+      <a href="{{ url_for('main.index') }}"
+         class="{{ 'on' if request.endpoint == 'main.index' }}">今日推荐</a>
+      {% if current_user %}
+      <a href="{{ url_for('wardrobe.index') }}"
+         class="{{ 'on' if request.endpoint and request.endpoint.startswith('wardrobe') }}">我的衣柜</a>
+      {% endif %}
+    </nav>
+
+    <div class="topbar-right">
+      {% if current_user %}
+        <span class="user-tag">{{ current_user.username }}</span>
+        <a class="btn btn-quiet btn-xs" href="{{ url_for('auth.logout') }}">退出</a>
+      {% else %}
+        <a class="btn btn-quiet btn-xs" href="{{ url_for('auth.login') }}">登录</a>
+        <a class="btn btn-primary btn-xs" href="{{ url_for('auth.register') }}">注册</a>
+      {% endif %}
     </div>
   </div>
-</nav>
+</div>
 
-<main class="container my-4">
+<div class="wrap" style="padding-top:30px">
+
   {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
-          {{ message }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endif %}
+    {% for category, message in messages %}
+      {% set kind = 'note-ok' if category == 'success'
+                    else ('note-danger' if category == 'danger'
+                    else ('note-warn' if category in ['warning', 'warn'] else 'note-info')) %}
+      <div class="note {{ kind }}" style="margin-bottom:16px">
+        <span class="note-icon">
+          {{ '✓' if category == 'success' else ('!' if category in ['danger','warning','warn'] else 'i') }}
+        </span>
+        <div>{{ message }}</div>
+      </div>
+    {% endfor %}
   {% endwith %}
 
   {% block content %}{% endblock %}
-</main>
+</div>
 
-<footer class="container text-center text-muted py-4 mt-5 border-top">
-  <small>
-    智能着装推荐系统 · 基于 PMV 热舒适模型（ISO 7730）与用户衣柜个性化校准<br>
-    REDACTED
-  </small>
-</footer>
+<div class="foot">
+  <div class="wrap">
+    智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
+    气象数据 Open-Meteo ｜ 服装热阻 ISO 9920 ｜ REDACTED
+  </div>
+</div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* 活动强度切换：点击分段按钮时以查询参数重新请求，保持页面无刷新外的依赖 */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-param]');
+  if (!a) return;
+  e.preventDefault();
+  var url = new URL(window.location.href);
+  url.searchParams.set(a.dataset.param, a.dataset.value);
+  window.location.href = url.toString();
+});
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

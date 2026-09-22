@@ -1,34 +1,36 @@
 {% extends "base.html" %}
-{% block title %}注册 · 智能着装推荐系统{% endblock %}
+{% block title %}注册 · 智能着装推荐{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6 col-lg-5">
-    <div class="card">
-      <div class="card-header">注册</div>
-      <div class="card-body">
-        <form method="post">
-          <div class="mb-3">
-            <label class="form-label">用户名</label>
-            <input type="text" name="username" class="form-control" minlength="3" required autofocus>
-            <div class="form-text">至少 3 个字符</div>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">密码</label>
-            <input type="password" name="password" class="form-control" minlength="6" required>
-            <div class="form-text">至少 6 位</div>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">确认密码</label>
-            <input type="password" name="password2" class="form-control" minlength="6" required>
-          </div>
-          <button type="submit" class="btn btn-primary w-100">注册并开始使用</button>
-        </form>
-        <hr>
-        <div class="text-center small">
-          已有账号？<a href="{{ url_for('auth.login') }}">去登录</a>
-        </div>
+<div style="max-width:400px; margin:48px auto 0">
+  <div class="glass corner pad">
+    <div class="tech">Sign Up</div>
+    <h2 style="font-size:22px; margin:14px 0 6px">创建账号</h2>
+    <p class="muted small" style="margin:0 0 26px">
+      注册后可录入衣柜并获得个性化推荐。整个流程约需 3 分钟。
+    </p>
+
+    <form method="post">
+      <div class="field">
+        <label class="label">用户名</label>
+        <input type="text" name="username" class="input" minlength="3" required autofocus autocomplete="username">
+        <div class="hint">至少 3 个字符</div>
       </div>
+      <div class="field">
+        <label class="label">密码</label>
+        <input type="password" name="password" class="input" minlength="6" required autocomplete="new-password">
+        <div class="hint">至少 6 位</div>
+      </div>
+      <div class="field">
+        <label class="label">确认密码</label>
+        <input type="password" name="password2" class="input" minlength="6" required autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">注册并开始使用</button>
+    </form>
+
+    <hr class="hr">
+    <div class="tiny dim" style="text-align:center">
+      已有账号？<a href="{{ url_for('auth.login') }}">去登录</a>
     </div>
   </div>
 </div>
