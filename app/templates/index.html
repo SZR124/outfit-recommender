@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}首页 · 智能着装推荐系统{% endblock %}
+
+{% block content %}
+
+{# ---------- 当前气象 ---------- #}
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">当前气象条件</div>
+      <div class="card-body">
+        {% if weather_error %}
+          <div class="alert alert-warning mb-3">
+            <strong>气象数据获取失败</strong><br>
+            <small>{{ weather_error }}</small><br>
+            <small class="text-muted">系统仍可运行，将使用最近一次的缓存数据或默认值。</small>
+          </div>
+        {% elif weather %}
+          <div class="row align-items-center">
+            <div class="col-6 col-md-4 mb-3">
+              <div class="text-muted small">气温</div>
+              <div class="weather-value">{{ '%.1f'|format(weather.ta) }}<span class="weather-unit"> ℃</span></div>
+            </div>
+            <div class="col-6 col-md-4 mb-3">
+              <div class="text-muted small">体感温度</div>
+              <div class="weather-value">{{ '%.1f'|format(weather.apparent_ta) }}<span class="weather-unit"> ℃</span></div>
+            </div>
+            <div class="col-6 col-md-4 mb-3">
+              <div class="text-muted small">天气</div>
+              <div class="fs-4 fw-semibold">{{ weather.weather_text }}</div>
+            </div>
+          </div>
+
+          <table class="table table-sm mb-0">
+            <tbody>
+              <tr><th class="text-muted fw-normal" style="width:38%">相对湿度</th><td>{{ '%.0f'|format(weather.rh) }} %</td></tr>
+              <tr><th class="text-muted fw-normal">风速</th><td>{{ '%.1f'|format(weather.wind_speed) }} m/s</td></tr>
+              <tr><th class="text-muted fw-normal">降水概率</th><td>{{ '%.0f'|format(weather.precip_prob) }} %</td></tr>
+              {% if weather.temp_min is not none and weather.temp_max is not none %}
+              <tr><th class="text-muted fw-normal">今日温区</th><td>{{ '%.1f'|format(weather.temp_min) }} ~ {{ '%.1f'|format(weather.temp_max) }} ℃</td></tr>
+              {% endif %}
+              {% if weather.city_name %}
+              <tr><th class="text-muted fw-normal">位置</th><td>{{ weather.city_name }}</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+          <div class="text-muted small mt-2">
+            数据来源：Open-Meteo ｜ 采集时间：{{ weather.fetched_at or '—' }}
+          </div>
+        {% else %}
+          <div class="empty-state">暂无气象数据</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">系统简介</div>
+      <div class="card-body">
+        <p class="mb-2">
+          本系统基于 <strong>PMV 热舒适模型</strong>（ISO 7730 / ASHRAE 55）
+          求解理论最优服装热阻，再在<strong>用户实际衣柜</strong>范围内
+          搜索热阻匹配的最优搭配。
+        </p>
+        <p class="mb-2 text-muted small">
+          与常见的天气类应用不同，本系统的推荐结果具有明确的物理依据，
+          并可依据用户反馈实现个性化校准。
+        </p>
+        <hr>
+        <ol class="small mb-0 ps-3">
+          <li class="mb-1">先在<strong>「我的衣柜」</strong>录入你实际拥有的衣物（可一键套用模板）</li>
+          <li class="mb-1">然后进入<strong>「获取推荐」</strong>查看今日搭配建议</li>
+          <li>穿过之后回来提交<strong>冷热反馈</strong>，系统会逐步学习你的体感偏好</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ---------- 未登录引导 ---------- #}
+{% if not current_user %}
+<div class="card">
+  <div class="card-body d-flex flex-wrap align-items-center justify-content-between">
+    <div class="me-3">
+      <div class="fw-semibold mb-1">还没有账号？</div>
+      <div class="text-muted small">注册后即可录入衣柜并获取个性化着装推荐。整个流程约需 3 分钟。</div>
+    </div>
+    <div class="mt-2 mt-sm-0">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary">立即注册</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">登录</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

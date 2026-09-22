@@ -40,17 +40,21 @@ def create_app(config_object=None) -> Flask:
 
     # ---- 模板全局变量 ----
     from app.models import LAYER_LABELS, LOCAL_PART_LABELS
+    from app.services.thermal import ACTIVITY_LEVELS, FEEDBACK_CHOICES
 
     app.jinja_env.globals.update(
         LAYER_LABELS=LAYER_LABELS,
         LOCAL_PART_LABELS=LOCAL_PART_LABELS,
-        ACTIVITY_LEVELS=__import__(
-            "app.services.thermal", fromlist=["ACTIVITY_LEVELS"]
-        ).ACTIVITY_LEVELS,
-        FEEDBACK_CHOICES=__import__(
-            "app.services.thermal", fromlist=["FEEDBACK_CHOICES"]
-        ).FEEDBACK_CHOICES,
+        ACTIVITY_LEVELS=ACTIVITY_LEVELS,
+        FEEDBACK_CHOICES=FEEDBACK_CHOICES,
     )
+
+    # 注入当前登录用户，供导航栏判断登录状态
+    @app.context_processor
+    def _inject_user():
+        from app.routes import current_user
+
+        return {"current_user": current_user()}
 
     # ---- 初始化系统预置数据（服装类别字典）----
     with app.app_context():

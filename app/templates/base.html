@@ -1,0 +1,87 @@
+{# ============================================================
+   基础布局模板
+   设计说明：
+     · 使用 Bootstrap 5 实现响应式布局——本项目需要同学在手机上
+       打开录入衣柜与提交反馈，移动端体验直接影响数据采集成功率
+     · 导航栏固定顶部，页面内容限制最大宽度以保证可读性
+   ============================================================ #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}智能着装推荐系统{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{{ url_for('main.index') }}">
+      🧥 智能着装推荐
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('main.index') }}">首页</a>
+        </li>
+        {% if current_user %}
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('wardrobe.index') }}">我的衣柜</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('recommend.index') }}">获取推荐</a>
+        </li>
+        {% endif %}
+      </ul>
+      <ul class="navbar-nav">
+        {% if current_user %}
+        <li class="nav-item">
+          <span class="navbar-text me-3">👤 {{ current_user.username }}</span>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('auth.logout') }}">退出</a>
+        </li>
+        {% else %}
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('auth.login') }}">登录</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('auth.register') }}">注册</a>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-4">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="container text-center text-muted py-4 mt-5 border-top">
+  <small>
+    智能着装推荐系统 · 基于 PMV 热舒适模型（ISO 7730）与用户衣柜个性化校准<br>
+    REDACTED
+  </small>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
