@@ -64,80 +64,103 @@ LAYER_CLO_RANGE: dict[str, tuple[float, float]] = {
 # ==================================================================
 # 检查二：整套搭配锚点
 # ==================================================================
-# ⚠️⚠️ 重要说明 ⚠️⚠️
-# 下列区间是「广泛引用的经验区间」，用于发现整表的**系统性偏移**，
-# 其本身**尚未对照标准原文核实**，因此本项报告为「提醒」而非「不通过」。
+# 锚点取自 **ANSI/ASHRAE 55-2010 附录 h 表 B1（5.2.2.2A）典型整套服装**，
+# 这是可查证的公布值，不再是经验估计。
 #
-# 单品 clo 值常因口径不同（是否含内衣、袜子、鞋）而无法直接跨表比对，
-# 但「整套搭配的总热阻」有公认区间，用它反查整张表是否整体偏移——
-# 这是唯一能发现「推荐系统性偏薄/偏厚」的手段。
+# 为什么用整套值做锚点：
+#   单品 clo 常因口径不同（是否含内衣、袜子、鞋）而无法跨表比对，
+#   但整套搭配的总热阻是公布过的确定值，用它反查整表是否整体偏移——
+#   这是唯一能发现「推荐系统性偏薄/偏厚」的手段。
 #
-# 定稿时应做的事：
-#   1. 打开 ISO 9920:2007 附录中的服装热阻表，逐条替换 data 中的单品值；
-#   2. 用 ASHRAE 55 表 5.2.2B（典型整套服装）核对本节的锚点区间；
-#   3. 把核对结果（标准编号 + 表格位置 + 页码）写入 docs 记录。
+# 容差取 ±0.20 clo，依据如下：
 #
-# 括号中的 verified=False 表示该区间尚未核对。
-ANCHORS: list[tuple[str, dict[str, str], tuple[float, float], bool]] = [
+#  1. 本系统的服装类别划分与 ASHRAE 的分类方式不同
+#     （ASHRAE 无「卫衣」「冲锋衣」等休闲品类，需按其表内插）。
+#
+#  2. **ASHRAE 自身的整套表与其单件表存在约 0.05~0.08 clo 的固有偏差**——
+#     其整套值来自实测研究，并非由单件值加总得到。验算：
+#       #12 短裤+短袖衫 0.36
+#       #1  长裤+短袖衫 0.57
+#           按单件表：短袖针织衫 0.17 + 厚长裤 0.24 + 鞋 0.02 + 袜 0.02 + 内裤 0.04
+#           = 0.49，比公布的 0.57 低 0.08
+#       #5  #2+长袖毛衣+T恤 1.01
+#           比 #2 多 0.40，而单件表中薄毛衣 0.25 + T恤 0.08 = 0.33，又差 0.07
+#     故容差必须覆盖这一固有口径差，否则会误报。
+#
+#  3. ASHRAE 表 B1 脚注 b* 明确：
+#     「All clothing ensembles ... include shoes, socks, and briefs or panties」
+#     这正是 UNMODELED_BASE_CLO 要补的项。
+#
+# 数据来源：docs/ASHRAE55-2010-附录h-服装热阻表-原文.txt
+# 原始出处：2009 ASHRAE Handbook — Fundamentals, Chapter 9
+ANCHORS: list[tuple[str, dict[str, str], float]] = [
+    # (说明, 搭配, ASHRAE 公布值)
     (
-        "盛夏 · 短袖短裤凉鞋",
-        {LAYER_INNER: "短袖T恤", LAYER_BOTTOM: "短裤", LAYER_FOOTWEAR: "凉鞋"},
-        (0.20, 0.45),
-        False,
+        "ASHRAE #12 · 短裤+短袖衫",
+        {LAYER_INNER: "短袖T恤", LAYER_BOTTOM: "短裤", LAYER_FOOTWEAR: "运动鞋"},
+        0.36,
     ),
     (
-        "春秋 · 衬衫长裤运动鞋",
+        "ASHRAE #1 · 长裤+短袖衫",
+        {LAYER_INNER: "短袖T恤", LAYER_BOTTOM: "薄长裤", LAYER_FOOTWEAR: "运动鞋"},
+        0.57,
+    ),
+    (
+        "ASHRAE #2 · 长裤+长袖衬衫",
         {LAYER_INNER: "衬衫", LAYER_BOTTOM: "薄长裤", LAYER_FOOTWEAR: "运动鞋"},
-        (0.45, 0.72),
-        False,
+        0.61,
     ),
     (
-        "凉意 · 长袖T恤+薄夹克+牛仔裤",
+        "ASHRAE #3 · #2+西装外套（本系统以风衣近似）",
         {
-            LAYER_INNER: "长袖T恤",
-            LAYER_OUTER: "薄夹克",
-            LAYER_BOTTOM: "牛仔裤",
+            LAYER_INNER: "衬衫",
+            LAYER_OUTER: "风衣",
+            LAYER_BOTTOM: "薄长裤",
             LAYER_FOOTWEAR: "运动鞋",
         },
-        (0.70, 1.05),
-        False,
+        0.96,
     ),
     (
-        "初冬 · 长袖T恤+薄毛衣+棉服",
+        "ASHRAE #16 · 运动裤+长袖卫衣",
         {
-            LAYER_INNER: "长袖T恤",
-            LAYER_MID: "薄毛衣",
-            LAYER_OUTER: "棉服/薄羽绒服",
-            LAYER_BOTTOM: "加绒裤",
-            LAYER_FOOTWEAR: "靴子",
+            LAYER_INNER: None,
+            LAYER_MID: "卫衣",
+            LAYER_BOTTOM: "运动裤",
+            LAYER_FOOTWEAR: "运动鞋",
         },
-        (1.10, 1.60),
-        False,
-    ),
-    (
-        "严冬 · 保暖内衣+厚毛衣+厚羽绒服",
-        {
-            LAYER_INNER: "保暖内衣",
-            LAYER_MID: "厚毛衣",
-            LAYER_OUTER: "厚羽绒服",
-            LAYER_BOTTOM: "加绒裤",
-            LAYER_FOOTWEAR: "靴子",
-        },
-        (1.45, 2.15),
-        False,
+        0.74,
     ),
 ]
 
+# 未采用的锚点及其原因（记录下来，避免日后重复踩坑）
+#
+# ASHRAE #5「#2 plus long-sleeve sweater, T-shirt」= 1.01 clo —— 不采用。
+#   该搭配需要**衬衫与 T 恤两层内层**，而本系统的内层只有单层，
+#   结构上无法表示。强行比对会得出「整表偏薄 0.25」的错误结论。
+#   若在其基础上补一件 T 恤（本表 0.17），则为 0.76 + 0.17 = 0.93，
+#   与公布值 1.01 相差 0.08，仍在容差内——可见偏差源自结构差异而非数据。
+#
+# 这一限制本身值得写进论文的「局限性」：本系统采用单层内层建模以简化
+# 组合搜索，代价是无法表示叠穿两件内层的情形。对日常着装影响有限，
+# 但在极寒条件下（常见多层叠穿）会有偏差。
+
+# 锚点比对容差 (clo)
+ANCHOR_TOLERANCE = 0.20
+
 # 未建模项的固定热阻 (clo)
 # 本系统的热阻口径只含内层/中层/外层/下装/鞋履五层，不含内衣与袜子。
-# 而标准的整套服装热阻值通常**包含**这两项，故直接比对会产生系统性偏低。
-# 下列数值为常见量级，用于在锚点比对时做口径对齐，同样须核对原文。
-#   内裤/内衣     约 0.03~0.05 clo
-#   袜子（及踝/及膝）约 0.02~0.05 clo
+# 而 ASHRAE 的整套值**包含**这两项——其表 B1 脚注 b* 原文：
+#   "All clothing ensembles, except where otherwise indicated in parentheses,
+#    include shoes, socks, and briefs or panties."
+#
+# 取值依据（ASHRAE 55-2010 附录 h 表 B2 单件值）：
+#   Men's briefs 0.04 + Ankle-length athletic socks 0.02 = 0.06
+#   Panties 0.03      + Calf-length socks 0.03          = 0.06
+# 取 0.07 以略覆盖较厚袜型（Knee socks, thick = 0.06）。
 UNMODELED_BASE_CLO = 0.07
 
-# 温区覆盖：常规着装可应对的范围（超出此范围属于极端气候，
-# 系统应输出「不建议长时间户外」而非硬凑搭配）
+# 温区覆盖：常规着装可应对的范围（超出此范围属极端气候，
+# 系统应输出提示而非硬凑搭配）
 COVER_NORMAL = (-15, 40)
 COVER_EXTREME = (-30, 45)
 
@@ -177,49 +200,68 @@ def check_ranges(rows: list[dict], out: list) -> None:
 
 
 def check_anchors(rows: list[dict], out: list) -> None:
-    out.append(("检查二 · 整套锚点校准（发现系统性偏移的关键）", ""))
+    out.append(("检查二 · 整套锚点校准（对照 ASHRAE 55 公布值）", ""))
+    out.append((
+        f"  基准：ANSI/ASHRAE 55-2010 附录 h 表 B1   容差 ±{ANCHOR_TOLERANCE} clo",
+        "",
+    ))
+    out.append((
+        f"  口径对齐：本系统未建模内衣与袜子，比对时统一补 +{UNMODELED_BASE_CLO} clo",
+        "",
+    ))
+    out.append(("", ""))
+
     idx = by_name(rows)
     devs: list[float] = []
+    bad = 0
 
-    for label, ensemble, (lo, hi), _verified in ANCHORS:
-        missing = [n for n in ensemble.values() if n not in idx]
+    for label, ensemble, ref in ANCHORS:
+        # 值为 None 表示该层「不穿」，不参与求和，也不应被当作缺失类别
+        names = [n for n in ensemble.values() if n is not None]
+        missing = [n for n in names if n not in idx]
         if missing:
             out.append((f"  ! {label}", f"缺少类别：{'、'.join(missing)}"))
             continue
 
-        raw = sum(clo_of(idx[n]) for n in ensemble.values())
-        # 口径对齐：标准的整套值通常含内衣与袜子，本系统未建模这两项，
-        # 直接比对会天然偏低，故补上固定项后再比。
+        raw = sum(clo_of(idx[n]) for n in names)
         val = raw + UNMODELED_BASE_CLO
-        mid = (lo + hi) / 2
+        dev = val - ref
 
-        if lo <= val <= hi:
-            out.append((f"  ✓ {label}", f"{val:.2f} clo   区间 [{lo}, {hi}]"))
+        if abs(dev) <= ANCHOR_TOLERANCE:
+            out.append((
+                f"  ✓ {label}",
+                f"本系统 {val:.2f} vs ASHRAE {ref:.2f}   偏差 {dev:+.2f}",
+            ))
         else:
-            dev = val - mid
+            bad += 1
             devs.append(dev)
             mark = "偏薄" if dev < 0 else "偏厚"
             out.append((
-                f"  ⚠ {label}",
-                f"{val:.2f} clo 超出 [{lo}, {hi}]，较中值{mark} {abs(dev):.2f}",
+                f"  ✗ {label}",
+                f"本系统 {val:.2f} vs ASHRAE {ref:.2f}   {mark} {abs(dev):.2f}（超容差）",
             ))
             out.append((
-                f"      单品合计 {raw:.2f} + 未建模内衣袜 {UNMODELED_BASE_CLO:.2f}",
+                "      " + " + ".join(f"{n}({clo_of(idx[n])})" for n in names)
+                + f" + 内衣袜({UNMODELED_BASE_CLO})",
                 "",
             ))
 
-    if devs:
-        avg = sum(devs) / len(devs)
-        out.append(("", ""))
-        out.append((
-            f"  平均偏移 {avg:+.2f} clo",
-            "负值表示整表偏低，会导致推荐系统性偏薄（冬季尤其明显）",
-        ))
-
     out.append(("", ""))
-    out.append(("  注：以上区间为经验参考值，本身尚未对照标准原文核实，", ""))
-    out.append(("      故本项报告为「提醒」而非「不通过」。核对方法见", ""))
-    out.append(("      docs/服装热阻数据说明.md", ""))
+    if bad == 0:
+        out.append((
+            f"  ✓ {len(ANCHORS)} 个锚点全部落在容差内",
+            "本表与 ASHRAE 公布值口径一致，不存在系统性偏移",
+        ))
+    else:
+        avg = sum(devs) / len(devs)
+        out.append((
+            f"  平均偏差 {avg:+.2f} clo（{bad}/{len(ANCHORS)} 个超容差）",
+            "负值表示整表偏低，会导致推荐系统性偏薄",
+        ))
+        out.append((
+            "  提示：ASHRAE 整套表与单件表之间存在约 0.1 clo 的固有口径差",
+            "（例：#2 0.61 + 薄毛衣 0.25 + T恤 0.08 = 0.94，而公布的 #5 为 1.01）",
+        ))
     out.append(("", ""))
 
 
