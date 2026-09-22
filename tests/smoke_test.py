@@ -60,14 +60,16 @@ def main() -> int:
         check("显示注册引导", "登录后" in body and "注册" in body)
         check("不显示反馈表单", "穿着反馈" not in body)
 
-    # ---------------- 昨日对比与明日预报 ----------------
-    print("\n[1b] 昨日对比与明日预报")
+    # ---------------- 三日天气整合 ----------------
+    print("\n[1b] 三日天气整合与明日穿搭")
     if "无法获取气象数据" not in body:
-        check("显示昨日对比模块", "对比昨日" in body and "cmp-track" in body)
-        check("对比含冷热结论", "cmp-badge" in body)
-        check("对比含穿衣建议", "cmp-advice" in body)
-        check("显示明日预报模块", "明日预报" in body)
-        check("明日含建议搭配", "day-outfit" in body)
+        check("三日区块存在", 'class="days"' in body)
+        check("含昨天/今天/明天", all(x in body for x in ("昨天", "今天", "明天")))
+        check("今天被标记高亮", "is-today" in body)
+        check("标明日均口径", "days-note" in body)
+        check("对比结论并入 Hero", "hero-cmp" in body)
+        check("旧的独立对比区块已移除", "cmp-track" not in body)
+        check("明日穿搭独立成节", "明日穿搭" in body and "day-outfit" in body)
     else:
         print("       气象接口不可用，跳过")
 

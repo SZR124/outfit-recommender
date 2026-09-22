@@ -55,10 +55,26 @@ def index():
     comparison = None
     tomorrow = None
     tomorrow_rec = None
+    day_cards = []
 
     if weather is not None:
         comparison = weather.compare_with_yesterday()
         tomorrow = weather.tomorrow_daily
+
+        # 三日数据打包成一组，供页面在同一区块内并列展示。
+        # 在路由里组装而非模板里用条件拼接，避免模板出现大量 if 分支。
+        for offset, label, key in (
+            (-1, "昨天", "yesterday"),
+            (0, "今天", "today"),
+            (1, "明天", "tomorrow"),
+        ):
+            d = {
+                -1: weather.yesterday_daily,
+                0: weather.today_daily,
+                1: weather.tomorrow_daily,
+            }[offset]
+            if d is not None:
+                day_cards.append({"d": d, "label": label, "key": key})
 
         with session_scope() as s:
             result = build_recommendation(
@@ -82,6 +98,7 @@ def index():
         error=error,
         r=result,
         cmp=comparison,
+        days=day_cards,
         tomorrow=tomorrow,
         tomorrow_r=tomorrow_rec,
         loc=loc,
