@@ -1,0 +1,61 @@
+"""
+Flask 应用工厂
+
+采用工厂模式而非全局 app 对象，好处是：
+    · 可以在测试中创建多个隔离的应用实例（配合内存数据库）
+    · 配置注入清晰，便于在开发/生产/测试之间切换
+    · 避免循环导入
+"""
+
+from __future__ import annotations
+
+from flask import Flask
+
+import config as config_module
+
+
+def create_app(config_object=None) -> Flask:
+    """创建并配置 Flask 应用。"""
+    app = Flask(__name__, template_folder="templates", static_folder="static")
+
+    cfg = config_object or config_module.get_config()
+    app.config.from_object(cfg)
+    app.config["SECRET_KEY"] = cfg.SECRET_KEY
+
+    # 建表（幂等操作，已存在则跳过）
+    from app.db import init_db
+
+    init_db()
+
+    # ---- 注册蓝图 ----
+    from app.routes.auth import bp as auth_bp
+    from app.routes.main import bp as main_bp
+    from app.routes.recommend import bp as recommend_bp
+    from app.routes.wardrobe import bp as wardrobe_bp
+
+    app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp, url_prefix="/auth")
+    app.register_blueprint(wardrobe_bp, url_prefix="/wardrobe")
+    app.register_blueprint(recommend_bp, url_prefix="/recommend")
+
+    # ---- 模板全局变量 ----
+    from app.models import LAYER_LABELS, LOCAL_PART_LABELS
+
+    app.jinja_env.globals.update(
+        LAYER_LABELS=LAYER_LABELS,
+        LOCAL_PART_LABELS=LOCAL_PART_LABELS,
+        ACTIVITY_LEVELS=__import__(
+            "app.services.thermal", fromlist=["ACTIVITY_LEVELS"]
+        ).ACTIVITY_LEVELS,
+        FEEDBACK_CHOICES=__import__(
+            "app.services.thermal", fromlist=["FEEDBACK_CHOICES"]
+        ).FEEDBACK_CHOICES,
+    )
+
+    # ---- 初始化系统预置数据（服装类别字典）----
+    with app.app_context():
+        from scripts.init_db import seed_categories
+
+        seed_categories()
+
+    return app

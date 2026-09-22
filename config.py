@@ -1,0 +1,100 @@
+"""
+项目配置模块
+
+设计说明：
+    采用「基类 + 环境子类」的方式组织配置，通过 APP_ENV 环境变量切换。
+    所有敏感配置（密钥、数据库连接串）均从 .env 读取，不硬编码在代码中。
+"""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# 项目根目录（config.py 所在目录）
+BASE_DIR = Path(__file__).resolve().parent
+
+# 加载 .env（若不存在则静默跳过，使用下方默认值）
+load_dotenv(BASE_DIR / ".env")
+
+
+class BaseConfig:
+    """基础配置，所有环境共用。"""
+
+    # ---- Flask ----
+    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
+    JSON_AS_ASCII = False  # 接口返回中文不转义
+
+    # ---- 数据库 ----
+    # 默认 SQLite，存放于 data/ 目录，开箱即用
+    _db_url = os.getenv("DATABASE_URL", "sqlite:///data/outfit_rec.db")
+    if _db_url.startswith("sqlite:///"):
+        _db_path = _db_url.replace("sqlite:///", "", 1)
+        # 转成绝对路径，避免受启动目录影响
+        if not Path(_db_path).is_absolute():
+            _db_path = str(BASE_DIR / _db_path)
+        DATABASE_URL = "sqlite:///" + _db_path
+    else:
+        DATABASE_URL = _db_url
+
+    SQLALCHEMY_ECHO = False  # 是否打印 SQL，调试时可临时置 True
+
+    # ---- 气象接口（Open-Meteo：免费、无需注册 Key）----
+    WEATHER_BASE_URL = os.getenv(
+        "WEATHER_BASE_URL", "https://api.open-meteo.com/v1/forecast"
+    )
+    WEATHER_ARCHIVE_URL = os.getenv(
+        "WEATHER_ARCHIVE_URL", "https://archive-api.open-meteo.com/v1/archive"
+    )
+    WEATHER_CACHE_TTL = int(os.getenv("WEATHER_CACHE_TTL", "1800"))  # 秒
+    WEATHER_TIMEOUT = 10  # 请求超时（秒）
+
+    # ---- 默认坐标（金华市）----
+    DEFAULT_LATITUDE = float(os.getenv("DEFAULT_LATITUDE", "29.0784"))
+    DEFAULT_LONGITUDE = float(os.getenv("DEFAULT_LONGITUDE", "119.6474"))
+
+    # ---- 推荐参数 ----
+    TOP_N = int(os.getenv("TOP_N", "3"))  # 返回候选搭配数
+    CLO_TOLERANCE = float(os.getenv("CLO_TOLERANCE", "0.35"))  # 硬约束最大相对偏差
+
+    # ---- 分层校准的启用门槛 ----
+    # 数据稀疏是本项目的核心约束：反馈量不足时不应做无依据的参数调整，
+    # 因此设置门槛，未达门槛则回退到上一层参数（详见 services/calibrator.py）
+    PARAM_ENABLE_ITEM_FEEDBACK = int(os.getenv("PARAM_ENABLE_ITEM_FEEDBACK", "5"))
+    PARAM_ENABLE_CATEGORY_FEEDBACK = int(
+        os.getenv("PARAM_ENABLE_CATEGORY_FEEDBACK", "10")
+    )
+
+    # ---- 文件路径 ----
+    DATA_DIR = BASE_DIR / "data"
+    MODELS_DIR = BASE_DIR / "models"
+    GARMENT_CSV = DATA_DIR / "garment_categories.csv"
+
+
+class DevelopmentConfig(BaseConfig):
+    DEBUG = True
+    SQLALCHEMY_ECHO = False
+
+
+class ProductionConfig(BaseConfig):
+    DEBUG = False
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+
+
+class TestingConfig(BaseConfig):
+    TESTING = True
+    DATABASE_URL = "sqlite:///:memory:"
+
+
+_CONFIG_MAP = {
+    "development": DevelopmentConfig,
+    "production": ProductionConfig,
+    "testing": TestingConfig,
+}
+
+
+def get_config():
+    """根据 APP_ENV 返回对应配置类。"""
+    env = os.getenv("APP_ENV", "development").lower()
+    return _CONFIG_MAP.get(env, DevelopmentConfig)

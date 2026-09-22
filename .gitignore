@@ -1,0 +1,82 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib60/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ===== 虚拟环境 =====
+.venv/
+venv/
+ENV/
+env/
+.python-version
+
+# ===== Flask =====
+instance/
+.webassets-cache
+*.log
+
+# ===== 数据库（本地开发库不入版本库）=====
+*.db
+*.sqlite
+*.sqlite3
+instance/*.db
+
+# ===== 环境变量（含密钥，禁止提交）=====
+.env
+.env.local
+*.env
+
+# ===== 模型权重（体积大，单独管理）=====
+models/*.pkl
+models/*.joblib
+models/*.pt
+models/*.h5
+!models/.gitkeep
+
+# ===== 气象缓存 =====
+data/cache/
+*.cache.json
+
+# ===== 用户上传（含隐私，禁止提交）=====
+app/static/uploads/
+uploads/
+
+# ===== 编辑器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== 测试与覆盖率 =====
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ===== 训练产物 =====
+runs/
+outputs/
+*.csv.tmp
