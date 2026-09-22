@@ -109,6 +109,11 @@ class Place:
     longitude: float = 0.0
     source: str = "preset"   # preset（内置表）/ api（在线检索）/ geolocation（浏览器定位）
 
+    # ---- 用于结果排序与消歧（在线检索时由接口提供）----
+    country: str = ""
+    population: int = 0
+    feature_code: str = ""   # GeoNames 地物类别，如 PPLA（省会）/ PPL（居民点）
+
     @property
     def label(self) -> str:
         """
@@ -123,43 +128,112 @@ class Place:
             return self.name
         return f"{self.admin} · {self.name}"
 
+    @property
+    def detail(self) -> str:
+        """
+        副标题：用于在结果列表中区分同名地点。
+
+        中国有大量同名乡镇（如「西安」在陕西、湖南、贵州、广东都有），
+        只显示省名仍不足以区分，故补充地物类别。
+        """
+        parts = []
+        if self.admin:
+            parts.append(self.admin)
+        kind = FEATURE_KINDS.get(self.feature_code, "")
+        if kind:
+            parts.append(kind)
+        elif self.population >= 100_000:
+            parts.append(f"{self.population // 10000}万人")
+        return " · ".join(parts) if parts else (self.country or "")
+
     def to_dict(self) -> dict:
         return {
             "name": self.name,
             "admin": self.admin,
+            "country": self.country,
             "latitude": self.latitude,
             "longitude": self.longitude,
             "label": self.label,
+            "detail": self.detail,
+            "feature_code": self.feature_code,
+            "population": self.population,
             "source": self.source,
         }
 
 
-def search_city(query: str, count: int = 6) -> list[Place]:
+# GeoNames 地物类别 → 中文说明（用于结果列表消歧）
+FEATURE_KINDS: dict[str, str] = {
+    "PPLC": "首都",
+    "PPLA": "省会",
+    "PPLA2": "地级市",
+    "PPLA3": "县级市",
+    "PPLA4": "区县",
+    "PPL": "居民点",
+    "AIRP": "机场",
+    "ADM1": "省级行政区",
+    "ADM2": "地级行政区",
+    "ADM3": "县级行政区",
+}
+
+# 地物类别的排序优先级：数值越小越靠前
+_FEATURE_PRIORITY: dict[str, int] = {
+    "PPLC": 0, "PPLA": 1, "PPLA2": 2, "PPLA3": 3, "PPLA4": 4,
+    "PPL": 6, "ADM1": 5, "ADM2": 6, "ADM3": 7, "AIRP": 9,
+}
+
+# 行政区划后缀。在线接口对带后缀的中文地名普遍返回 0 条
+# （实测「北京市」「朝阳区」「临安区」均为 0 条，而「北京」「朝阳」有结果），
+# 故检索前先剥离后缀再查，剥离结果一并返回供界面提示。
+_ADMIN_SUFFIXES: tuple[str, ...] = (
+    "特别行政区", "自治区", "自治州", "自治县", "市辖区",
+    "地区", "新区", "矿区", "林区",
+    "市", "区", "县", "镇", "乡", "省", "盟", "旗", "州",
+)
+
+
+def normalize_query(query: str) -> tuple[str, str | None]:
     """
-    按名称检索城市（在线）。
+    归一化检索词：剥离行政区划后缀。
 
-    参数
-    ----
-    query : 城市名，中英文均可
+    返回 (归一化后的词, 被剥离的后缀)；未剥离时后缀为 None。
 
-    返回
-    ----
-    Place 列表；接口不可用或未命中时返回空列表，
-    调用方可据此降级到内置城市表，而不会因网络问题报错。
+    为什么要做这一步：Open-Meteo 的地理编码基于 GeoNames，
+    对中文行政区划后缀的匹配很差——「北京市」查不到，而「北京」可以。
+    用户最自然的输入方式恰恰是带后缀的，故在检索前剥离。
     """
-    query = (query or "").strip()
-    if not query:
-        return []
+    s = (query or "").strip()
+    if len(s) <= 1:
+        return s, None
+    # 从长到短匹配，避免「自治区」被「区」抢先剥离
+    for suf in sorted(_ADMIN_SUFFIXES, key=len, reverse=True):
+        if s.endswith(suf) and len(s) > len(suf):
+            return s[: -len(suf)], suf
+    return s, None
 
+
+def _rank_key(p: Place, query: str):
+    """
+    结果排序规则（依次比较）：
+
+      1. 名称与检索词完全一致者优先——搜「西安」时，
+         「西安」应排在「西安村」之前；
+      2. 地物类别：省会 > 地级市 > 县级市 > 区县 > 居民点，
+         避免出现「搜朝阳，第一条是重庆某村」这类结果；
+      3. 人口降序——同名情况下人口多的通常是用户想要的那个；
+      4. 内置表优先（其坐标经过人工核对）。
+    """
+    exact = 0 if p.name == query else 1
+    feat = _FEATURE_PRIORITY.get(p.feature_code, 8)
+    src = 0 if p.source == "preset" else 1
+    return (exact, feat, -p.population, src)
+
+
+def _query_api(name: str, count: int) -> list[Place]:
+    """向 Geocoding API 发起一次检索并解析结果（不排序）。"""
     try:
         resp = requests.get(
             GEOCODE_URL,
-            params={
-                "name": query,
-                "count": count,
-                "language": "zh",
-                "format": "json",
-            },
+            params={"name": name, "count": count, "language": "zh", "format": "json"},
             timeout=GEOCODE_TIMEOUT,
         )
         resp.raise_for_status()
@@ -168,17 +242,19 @@ def search_city(query: str, count: int = 6) -> list[Place]:
         # 网络异常一律降级：上层可退回内置表
         return []
 
-    results = data.get("results") or []
     out: list[Place] = []
-    for r in results:
+    for r in data.get("results") or []:
         try:
             out.append(
                 Place(
-                    name=r.get("name") or query,
-                    admin=r.get("admin1") or r.get("country") or "",
+                    name=r.get("name") or name,
+                    admin=r.get("admin1") or "",
                     latitude=float(r["latitude"]),
                     longitude=float(r["longitude"]),
                     source="api",
+                    country=r.get("country") or "",
+                    population=int(r.get("population") or 0),
+                    feature_code=r.get("feature_code") or "",
                 )
             )
         except (KeyError, TypeError, ValueError):
@@ -186,29 +262,88 @@ def search_city(query: str, count: int = 6) -> list[Place]:
     return out
 
 
+def search_city(query: str, count: int = 8) -> list[Place]:
+    """
+    按名称检索城市（在线），含查询归一化与结果重排序。
+
+    检索策略
+    --------
+    1. 先用**原词**检索——若用户输入已足够精确（如「金华」），直接命中；
+    2. 原词无结果时，剥离行政区划后缀再检索——
+       「北京市」「朝阳区」这类输入在原词检索下均为 0 条，剥离后即可命中；
+    3. 两次都无结果则返回空列表，由上层降级到内置城市表。
+
+    结果排序见 _rank_key()。
+    """
+    query = (query or "").strip()
+    if not query:
+        return []
+
+    raw = _query_api(query, count)
+    if not raw:
+        normalized, suffix = normalize_query(query)
+        if suffix and normalized:
+            raw = _query_api(normalized, count)
+
+    if not raw:
+        return []
+
+    # 排序时用归一化后的词做「完全匹配」判定，使「北京市」也能把「北京」排到首位
+    key_word, _ = normalize_query(query)
+    raw.sort(key=lambda p: _rank_key(p, key_word))
+    return raw[:count]
+
+
 def search_preset(query: str) -> list[Place]:
     """在内置城市表中模糊匹配（离线，作为在线检索的兜底）。"""
     q = (query or "").strip()
     if not q:
         return []
+    key, _ = normalize_query(q)
     out = []
     for name, admin, lat, lon in PRESET_CITIES:
-        if q in name or q in admin or name in q:
-            out.append(Place(name=name, admin=admin, latitude=lat, longitude=lon))
+        if q in name or key in name or name in key or q in admin:
+            out.append(Place(name=name, admin=admin, latitude=lat, longitude=lon,
+                             country="中国", feature_code="PPLA2"))
     return out
 
 
-def search(query: str, count: int = 6) -> list[Place]:
+def search(query: str, count: int = 8) -> tuple[list[Place], bool, str | None]:
     """
-    综合检索：先在线（准），无结果再退回内置表（稳）。
+    综合检索：在线结果 + 内置表命中，合并去重后统一排序。
 
-    返回时把内置表命中的项也一并附上，保证用户至少能选到东西。
+    返回
+    ----
+    (结果列表, 是否降级到内置表, 被剥离的行政区划后缀)
+
+    为什么要把内置表结果也并进来：内置表的坐标经人工核对，
+    且覆盖了一批在线库缺失的地名（实测「临安」在在线库中无结果）。
+    两者合并后按同一规则排序，内置表在同等条件下优先。
     """
-    api_hits = search_city(query, count=count)
-    if api_hits:
-        # 若内置表里也有同名城市，用内置坐标覆盖（两者一致，但内置表省一次解析）
-        return api_hits
-    return search_preset(query)[:count]
+    q = (query or "").strip()
+    if not q:
+        return [], False, None
+
+    key, suffix = normalize_query(q)
+
+    api_hits = search_city(q, count=count * 2)
+    preset_hits = search_preset(q)
+
+    # 按 (名称, 归一化省份) 去重。省份需先剥离「省/市」后缀再比，
+    # 否则「北京」与「北京市」会被当成两个地点重复出现。
+    merged: dict[tuple[str, str], Place] = {}
+    for p in preset_hits + api_hits:
+        k = (p.name, p.admin.rstrip("省市自治区特别"))
+        if k not in merged:
+            merged[k] = p
+
+    results = list(merged.values())
+    results.sort(key=lambda p: _rank_key(p, key))
+
+    # degraded 仅表示「在线检索无结果，当前展示的是内置表结果」。
+    # 若两者都没有结果（如地名确实不在任何数据源中），不应标记为降级。
+    degraded = (not api_hits) and bool(preset_hits)
+    return results[:count], degraded, suffix
 
 
 def nearest_city(latitude: float, longitude: float) -> Place:
@@ -278,35 +413,36 @@ def hot_cities(limit: int = 10) -> list[Place]:
 
 
 if __name__ == "__main__":  # 手动自检：python app/services/geocode.py
-    print("=" * 66)
+    print("=" * 72)
     print("地理位置服务自检")
-    print("=" * 66)
+    print("=" * 72)
 
-    print("\n【1】在线检索（Geocoding API）")
-    for q in ("金华", "杭州", "哈尔滨"):
-        hits = search_city(q, count=1)
-        if hits:
-            p = hits[0]
-            print(f"  {q:<6} → {p.latitude:.4f}, {p.longitude:.4f}   {p.label}")
-        else:
-            print(f"  {q:<6} → 接口无结果（将降级到内置表）")
+    print("\n【1】行政区划后缀剥离")
+    for q in ("北京市", "朝阳区", "临安区", "金华", "内蒙古自治区", "上海"):
+        key, suf = normalize_query(q)
+        mark = f"剥离「{suf}」→ {key}" if suf else "无后缀"
+        print(f"  {q:<12} {mark}")
 
-    print("\n【2】内置表兜底")
-    for q in ("金华", "杭州"):
-        hits = search_preset(q)
-        print(f"  {q:<6} → 内置命中 {len(hits)} 条")
+    print("\n【2】检索（含归一化与排序）")
+    for q in ("北京市", "朝阳区", "西安", "金华", "临安", "hangzhou"):
+        hits, degraded, suffix = search(q, count=3)
+        tag = "  [内置表]" if degraded else ""
+        note = f"  (已剥离「{suffix}」)" if suffix else ""
+        print(f"  「{q}」{tag}{note}")
+        if not hits:
+            print("      无结果")
+        for p in hits:
+            print(f"      {p.name:<14} {p.detail:<20} {p.latitude:.3f}, {p.longitude:.3f}")
 
     print("\n【3】反向就近匹配（坐标 → 城市名）")
     for lat, lon, note in (
         (29.08, 119.65, "金华市区"),
         (29.31, 120.08, "义乌"),
-        (30.28, 120.15, "杭州"),
         (39.91, 116.41, "北京"),
-        (31.00, 119.00, "浙苏皖交界"),
     ):
         p = nearest_city(lat, lon)
-        print(f"  ({lat}, {lon}) {note:<12} → {p.label}")
+        print(f"  ({lat}, {lon}) {note:<10} → {p.label}")
 
-    print("\n【4】展示名拼接规则")
-    for n, a in (("金华", "浙江"), ("北京", "北京市"), ("上海", "上海市"), ("杭州", "浙江")):
+    print("\n【4】展示名拼接")
+    for n, a in (("金华", "浙江"), ("北京", "北京市"), ("上海", "上海市")):
         print(f"  name={n:<5} admin={a:<6} → {Place(n, a).label}")

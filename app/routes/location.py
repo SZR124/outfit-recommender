@@ -100,14 +100,17 @@ def set_location():
             place.name = near.name
             place.admin = near.admin
 
-        payload = _save(lat, lon, place.name, place.admin, "geolocation")
+        # source 用请求方传入的值：浏览器定位传 geolocation，
+        # 城市检索传 api。此前这里硬编码为 geolocation，
+        # 导致「搜索城市」也会被标记成「定位」，属显示错误。
+        payload = _save(lat, lon, place.name, place.admin, source)
         return jsonify({"ok": True, "location": payload, "label": place.label})
 
     # ---- 路径二：城市名 ----
     if not raw_city:
         return jsonify({"ok": False, "error": "请提供城市名或坐标"}), 400
 
-    hits = search(raw_city, count=6)
+    hits, _degraded, _suffix = search(raw_city, count=6)
     if not hits:
         return jsonify(
             {"ok": False, "error": f"未找到「{raw_city}」，请换个名称试试"}
@@ -140,27 +143,26 @@ def search_location():
     """
     城市名检索接口（供前端输入框自动补全）。
 
-    返回在线结果；接口不可用时返回内置表命中项，保证输入框不会空着。
+    返回字段说明：
+      results           结果列表，已按「完全匹配 > 地物类别 > 人口」排序
+      degraded          在线检索无结果，当前为内置城市表结果
+      normalized_suffix 被剥离的行政区划后缀（如「市」「区」）——
+                        在线接口对带后缀的中文地名普遍无结果，
+                        服务端剥离后检索，此字段用于向前端说明
     """
     q = (request.args.get("q") or "").strip()
-    if len(q) < 1:
-        return jsonify({"ok": True, "results": []})
+    if not q:
+        return jsonify({"ok": True, "results": [], "degraded": False,
+                        "normalized_suffix": None})
 
-    hits = search_city(q, count=8)
-    degraded = False
-    if not hits:
-        from app.services.geocode import search_preset
+    hits, degraded, suffix = search(q, count=8)
 
-        hits = search_preset(q)[:8]
-        degraded = True
-
-    return jsonify(
-        {
-            "ok": True,
-            "degraded": degraded,          # 前端可据此提示「离线结果」
-            "results": [p.to_dict() for p in hits],
-        }
-    )
+    return jsonify({
+        "ok": True,
+        "degraded": degraded,
+        "normalized_suffix": suffix,
+        "results": [p.to_dict() for p in hits],
+    })
 
 
 @bp.route("/hot")

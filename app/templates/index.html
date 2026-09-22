@@ -63,9 +63,11 @@
           {% else %}未设置位置{% endif %}
         </span>
         <span class="loc-src">
-          {% if loc and loc.source == 'geolocation' %}定位
-          {% elif loc and loc.source == 'session' %}已选
-          {% elif loc and loc.source == 'profile' %}资料
+          {% set s = loc.source if loc else '' %}
+          {% if s == 'geolocation' %}定位
+          {% elif s in ('api', 'preset', 'session') %}已选
+          {% elif s == 'profile' %}资料
+          {% elif s == 'url' %}链接
           {% else %}默认{% endif %}
         </span>
         <span class="loc-caret">▾</span>
@@ -85,9 +87,10 @@
           <div class="loc-sec-title">搜索城市</div>
           <div class="loc-search">
             <input type="text" id="locInput" class="loc-input"
-                   placeholder="输入城市名，如 杭州" autocomplete="off">
-            <button type="button" id="locSearchBtn" class="btn btn-sm">搜索</button>
+                   placeholder="输入城市名，如 杭州" autocomplete="off"
+                   aria-label="搜索城市">
           </div>
+          <div class="loc-kbd">按 <kbd>↑</kbd><kbd>↓</kbd> 选择，<kbd>Enter</kbd> 确认</div>
           <div class="loc-results" id="locResults"></div>
         </div>
 

@@ -2,15 +2,24 @@
  * 位置设置交互
  * ------------------------------------------------------------
  * 两条设置途径：
- *   ① 城市选择 —— 检索接口 /location/search，选中后 POST /location/set
+ *   ① 城市选择 —— 检索 /location/search，选中后 POST /location/set
  *   ② 浏览器定位 —— navigator.geolocation，成功后把坐标 POST 到 /location/set
  *
- * 定位失败的兜底很关键：答辩现场可能拒绝授权、电脑关闭定位、
- * 或以非 HTTPS 的局域网地址访问（浏览器会直接禁用定位 API）。
- * 这些都必须在界面上说清楚，并把用户引导到城市选择，
- * 而不是让按钮点了没反应。
+ * 检索体验的几个要点
+ * ------------------
+ * · **边打边搜**：输入后 280ms 自动检索，不必点按钮。用 AbortController
+ *   取消过期请求，避免先发的慢请求覆盖后发的快请求。
+ * · **键盘可用**：↑↓ 移动、Enter 选中、Esc 关闭。中文输入法下按 Enter
+ *   是在上屏候选词，故需判断 isComposing，否则会误触发选中。
+ * · **同名消歧**：中国有大量同名乡镇（「西安」在四省都有），
+ *   结果项显示省份与地物类别，用户才能选对。
+ * · **行政区划后缀提示**：在线接口对「北京市」「朝阳区」这类带后缀的
+ *   输入无结果，服务端会剥离后缀再查，界面需说明这一点，
+ *   否则用户不明白为什么搜「北京市」出来的是「北京」。
  *
- * 无框架依赖，纯原生实现，避免为一个下拉面板引入构建工具。
+ * 微信内置浏览器等环境下定位常被禁用，故定位失败的提示必须可操作。
+ *
+ * 无框架依赖，纯原生实现。
  */
 (function () {
   'use strict';
@@ -20,18 +29,23 @@
   if (!panel || !toggle) return;
 
   var input = document.getElementById('locInput');
-  var searchBtn = document.getElementById('locSearchBtn');
   var results = document.getElementById('locResults');
   var geoBtn = document.getElementById('locGeoBtn');
   var geoHint = document.getElementById('locGeoHint');
   var statusEl = document.getElementById('locStatus');
+  var resetBtn = document.getElementById('locResetBtn');
+
+  var DEBOUNCE_MS = 280;
+  var timer = null;
+  var inflight = null;
+  var activeIndex = -1;
+  var currentResults = [];
 
   /* ---------------- 面板开合 ---------------- */
   function openPanel() {
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
-    if (input) setTimeout(function () { input.focus(); }, 30);
-    if (document.activeElement === input) return;
+    setTimeout(function () { if (input) input.focus(); }, 30);
   }
 
   function closePanel() {
@@ -44,12 +58,12 @@
     if (panel.hidden) openPanel(); else closePanel();
   });
 
-  // 点击面板外部或按 Esc 关闭
   document.addEventListener('click', function (e) {
     if (panel.hidden) return;
     if (panel.contains(e.target) || toggle.contains(e.target)) return;
     closePanel();
   });
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !panel.hidden) closePanel();
   });
@@ -77,72 +91,153 @@
           return;
         }
         setStatus('已切换到 ' + (res.data.label || res.data.location.name), 'ok');
-        // 重新载入以让服务端用新位置重建推荐（含昨日对比与明日预报）
+        // 重新载入，让服务端用新位置重建推荐（含三日天气与穿搭）
         setTimeout(function () { window.location.href = window.location.pathname; }, 260);
       })
-      .catch(function () {
-        setStatus('网络异常，切换失败', 'error');
-      });
+      .catch(function () { setStatus('网络异常，切换失败', 'error'); });
   }
 
-  /* ---------------- 城市检索 ---------------- */
-  function renderResults(list, degraded) {
+  /* ---------------- 结果渲染 ---------------- */
+  function clearResults() {
+    if (results) results.innerHTML = '';
+    activeIndex = -1;
+    currentResults = [];
+  }
+
+  function note(text, cls) {
+    var d = document.createElement('div');
+    d.className = cls || 'loc-note-line';
+    d.textContent = text;
+    results.appendChild(d);
+  }
+
+  function renderResults(list, degraded, suffix) {
     if (!results) return;
     results.innerHTML = '';
+    currentResults = list;
+    activeIndex = -1;
+
+    if (suffix) {
+      note('在线地名库不含「' + suffix + '」后缀，已按去掉后缀的名称检索', 'loc-degraded');
+    }
+    if (degraded) {
+      note('在线检索不可用，以下为内置城市表结果', 'loc-degraded');
+    }
 
     if (!list.length) {
-      var empty = document.createElement('div');
-      empty.className = 'loc-empty';
-      empty.textContent = '没有找到匹配的城市';
-      results.appendChild(empty);
+      note('没有找到匹配的城市', 'loc-empty');
+      note('试试只填城市名，如「杭州」「成都」；也可直接使用「获取当前地址」', 'loc-note-line');
       return;
     }
 
-    if (degraded) {
-      var warn = document.createElement('div');
-      warn.className = 'loc-degraded';
-      warn.textContent = '在线检索不可用，以下为内置城市表结果';
-      results.appendChild(warn);
+    // 同名地点较多时提醒用户核对省份
+    var names = {};
+    list.forEach(function (p) { names[p.name] = (names[p.name] || 0) + 1; });
+    var hasDup = Object.keys(names).some(function (k) { return names[k] > 1; });
+    if (hasDup) {
+      note('存在同名地点，请按省份确认', 'loc-note-line');
     }
 
-    list.forEach(function (p) {
+    list.forEach(function (p, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'loc-item';
-      b.innerHTML = '<span class="loc-item-name"></span><span class="loc-item-admin"></span>';
-      b.querySelector('.loc-item-name').textContent = p.name;
-      b.querySelector('.loc-item-admin').textContent = p.admin || '';
+      b.dataset.index = String(i);
+
+      var main = document.createElement('span');
+      main.className = 'loc-item-main';
+      var nm = document.createElement('span');
+      nm.className = 'loc-item-name';
+      nm.textContent = p.name;
+      main.appendChild(nm);
+      if (p.detail) {
+        var dt = document.createElement('span');
+        dt.className = 'loc-item-admin';
+        dt.textContent = p.detail;
+        main.appendChild(dt);
+      }
+      b.appendChild(main);
+
       b.addEventListener('click', function () {
-        submitLocation({
-          city: p.name,
-          latitude: p.latitude,
-          longitude: p.longitude
-        });
+        submitLocation({ city: p.name, latitude: p.latitude, longitude: p.longitude });
       });
+      b.addEventListener('mouseenter', function () { setActive(i); });
       results.appendChild(b);
     });
   }
 
+  function setActive(i) {
+    var items = results.querySelectorAll('.loc-item');
+    items.forEach(function (el) { el.classList.remove('is-active'); });
+    activeIndex = i;
+    if (i >= 0 && items[i]) {
+      items[i].classList.add('is-active');
+      items[i].scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  /* ---------------- 检索 ---------------- */
   function doSearch() {
     var q = (input && input.value || '').trim();
-    if (!q) { if (results) results.innerHTML = ''; return; }
+
+    if (inflight) { inflight.abort(); inflight = null; }
+    if (!q) { clearResults(); setStatus(''); return; }
 
     setStatus('检索中…', 'busy');
-    fetch('/location/search?q=' + encodeURIComponent(q))
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    inflight = ctrl;
+
+    fetch('/location/search?q=' + encodeURIComponent(q), ctrl ? { signal: ctrl.signal } : undefined)
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        inflight = null;
         setStatus('');
-        renderResults(d.results || [], d.degraded);
+        renderResults(d.results || [], d.degraded, d.normalized_suffix);
       })
-      .catch(function () {
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') return;   // 主动取消，不提示
+        inflight = null;
         setStatus('检索失败，请检查网络', 'error');
       });
   }
 
-  if (searchBtn) searchBtn.addEventListener('click', doSearch);
+  function scheduleSearch() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(doSearch, DEBOUNCE_MS);
+  }
+
   if (input) {
+    input.addEventListener('input', function (e) {
+      // 中文输入法组合期间不触发检索，等上屏后再搜
+      if (e.isComposing || input.value === '') { clearResults(); setStatus(''); }
+      scheduleSearch();
+    });
+    input.addEventListener('compositionend', scheduleSearch);
+
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
+      // 输入法组合中按 Enter 是在选字，不应触发选中
+      if (e.isComposing) return;
+
+      var n = currentResults.length;
+      if (e.key === 'ArrowDown' && n) {
+        e.preventDefault();
+        setActive((activeIndex + 1) % n);
+      } else if (e.key === 'ArrowUp' && n) {
+        e.preventDefault();
+        setActive((activeIndex - 1 + n) % n);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeIndex >= 0 && currentResults[activeIndex]) {
+          var p = currentResults[activeIndex];
+          submitLocation({ city: p.name, latitude: p.latitude, longitude: p.longitude });
+        } else if (n === 1) {
+          submitLocation({ city: currentResults[0].name,
+                           latitude: currentResults[0].latitude,
+                           longitude: currentResults[0].longitude });
+        } else {
+          doSearch();   // 尚未移动光标时，Enter 视为立即检索
+        }
+      }
     });
   }
 
@@ -162,7 +257,7 @@
   if (geoBtn) {
     geoBtn.addEventListener('click', function () {
       if (!navigator.geolocation) {
-        geoFail('当前浏览器不支持定位', '请改用下方城市选择。');
+        geoFail('当前浏览器不支持定位', '请改用上方城市选择。');
         return;
       }
       // 非安全上下文（非 HTTPS 且非 localhost）下浏览器会直接禁用定位
@@ -178,7 +273,7 @@
       navigator.geolocation.getCurrentPosition(
         function (pos) {
           var c = pos.coords;
-          // 不传 city：由服务端用就近匹配得出地名，
+          // 不传 city：由服务端就近匹配得出地名，
           // 查询仍使用浏览器返回的真实坐标，比城市中心更准
           submitLocation({
             latitude: c.latitude,
@@ -187,11 +282,10 @@
           });
         },
         function (err) {
-          var msg = '获取位置失败';
-          var hint = '请改用下方城市选择。';
+          var msg = '获取位置失败', hint = '请改用上方城市选择。';
           if (err && err.code === 1) {
             msg = '定位权限被拒绝';
-            hint = '你拒绝了位置授权。可在浏览器地址栏的权限图标中重新允许，或直接使用城市选择。';
+            hint = '可在浏览器地址栏的权限图标中重新允许，或直接使用城市选择。';
           } else if (err && err.code === 2) {
             msg = '无法确定位置';
             hint = '设备定位可能已关闭，或网络无法定位。请改用城市选择。';
@@ -205,8 +299,8 @@
       );
     });
   }
+
   /* ---------------- 恢复默认位置 ---------------- */
-  var resetBtn = document.getElementById('locResetBtn');
   if (resetBtn) {
     resetBtn.addEventListener('click', function () {
       setStatus('正在恢复…', 'busy');
