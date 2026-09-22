@@ -68,12 +68,33 @@ from app.services.thermal import pmv_iso7730
 
 # ------------------------------------------------------------------
 # 超参数
+#
+# 以下取值由实验四「个性化校准机制的离线仿真验证」标定，
+# 见 scripts/exp4_feedback_simulation.py 与 results/exp4_*.csv。
 # ------------------------------------------------------------------
-# 基础学习率（递减学习率的分子 η）
+# 基础学习率 η（仅在选用 sqrt / pow75 衰减律时生效，本项目默认用 1/n 滑动平均）
 BASE_LEARNING_RATE = 0.35
 
-# 松弛系数：单次反馈最多允许的修正量（clo），防止异常反馈造成跳变
-MAX_STEP = 0.30
+# 学习率衰减律：
+#   "inv"    lr = 1/n        精确滑动平均，δ 收敛到个体稳定偏移（默认）
+#   "sqrt"   lr = η/√n       收敛于邻域，对偏好漂移更敏感
+#   "pow75"  lr = η/n^0.75
+#   "none"   lr = η          不收敛，但持续适应
+#
+# 实验四实测（限幅 0.50，总体 MAE，越低越好）：
+#   inv 0.9350 < none 0.9296 < sqrt 0.9527 < pow75 0.9640
+# 选 "inv"：精度接近最优，且 δ 随样本增加而收敛，
+# 与「个体冷暖偏移是稳定特质」这一实测结论（个体差异可解释 48.9% 残差方差）相符。
+LEARNING_RATE_DECAY = "inv"
+
+# 单次反馈最多允许的修正量（clo），防止异常反馈造成跳变。
+# 实验四实测：真实个体偏移的标准差为 0.664 clo，|δ*|>0.30 的用户占 55.5%，
+# 原值 0.30 会系统性截断多数人的真实偏移；放宽到 0.50 使 MAE 由 0.9774 降至 0.9350。
+#
+# 注意：更新式采用「误差反馈 + 1/n 平均」时，δ 恒为历次限幅观测的凸组合，
+# 因此 |δ| ≤ MAX_STEP 自动成立，无需再叠加累计限幅
+# （实测越界占比 0.0%，而原累积式在固定学习率下越界占比达 41.9%）。
+MAX_STEP = 0.50
 
 # PMV 对 clo 的数值微分步长
 _DIFF_STEP = 1e-3
@@ -81,8 +102,39 @@ _DIFF_STEP = 1e-3
 # 信用分配的层级优先级（外层优先，符合真实着装行为）
 CREDIT_PRIORITY = (LAYER_OUTER, LAYER_MID, LAYER_BOTTOM, LAYER_INNER)
 
-# 配件局部不适 → 触发阈值调整量（℃）
+# 配件局部不适 → 触发阈值调整量（℃）及其累计上限。
+# 该更新是「单向加码」（每次局部不适都应让提示更提前），
+# 故用累加式并在上限处饱和，避免长期使用后阈值被推到不合理的高位。
 LOCAL_PART_STEP = 2.0
+LOCAL_PART_MAX = 4.0
+
+
+def _learning_rate(n: int) -> float:
+    """按衰减律给出第 n 次观测的学习率（n 从 1 开始）。"""
+    n = max(int(n), 1)
+    if LEARNING_RATE_DECAY == "inv":
+        return 1.0 / n
+    if LEARNING_RATE_DECAY == "sqrt":
+        return BASE_LEARNING_RATE / (n ** 0.5)
+    if LEARNING_RATE_DECAY == "pow75":
+        return BASE_LEARNING_RATE / (n ** 0.75)
+    if LEARNING_RATE_DECAY == "none":
+        return BASE_LEARNING_RATE
+    raise ValueError(f"未知的学习率衰减律: {LEARNING_RATE_DECAY}")
+
+
+def _update_delta(current: float, target: float, n: int) -> float:
+    """
+    误差反馈式参数更新：δ ← δ + (target − δ) · lr
+
+    关键：步长必须乘以「估计误差」而非「原始观测」。
+    原实现 δ ← δ + target · lr 在 lr = η/√n 下是随机游走——
+    因 Σ 1/√n 发散，δ 会随反馈条数无限增长（实测 k≥41 时 MAE 升至 1.327，
+    反而不如完全不校准的 1.049）。改为误差反馈后，δ 是历次观测的凸组合，
+    天然收敛且有界。
+    """
+    lr = min(_learning_rate(n), 1.0)
+    return current + (target - current) * lr
 
 
 def _item_feedback_threshold() -> int:
@@ -198,7 +250,7 @@ def pmv_sensitivity(ta: float, vr: float, rh: float, met: float, clo: float) -> 
 
 
 def tsv_to_clo_delta(
-    tsv: int,
+    tsv: float,
     ta: float,
     vr: float = 0.2,
     rh: float = 60.0,
@@ -206,11 +258,16 @@ def tsv_to_clo_delta(
     clo: float = 0.8,
 ) -> float:
     """
-    将热感觉反馈换算为热阻修正量（clo）。
+    将**热感觉偏差**换算为热阻修正量（clo）。
 
-    Δ = -TSV / (∂PMV/∂clo)
+    Δ = -deviation / (∂PMV/∂clo)
 
-    TSV < 0（偏冷）→ Δ > 0（应增加热阻）；TSV > 0（偏热）→ Δ < 0。
+    deviation < 0（比模型预期更冷）→ Δ > 0（应增加热阻）；
+    deviation > 0（比模型预期更热）→ Δ < 0。
+
+    注意参数是「偏差」而非原始投票：原始投票里有一部分冷热是模型
+    已经解释过的（见 apply_feedback 中的说明），只有超出模型预测的
+    部分才是需要由个体参数吸收的信号。
     """
     sens = pmv_sensitivity(ta, vr, rh, met, clo)
     if sens <= 1e-6:
@@ -257,18 +314,16 @@ def apply_feedback(
             p = get_param(session, user_id, "accessory", part)
             p.sample_count += 1
             lr = BASE_LEARNING_RATE / (p.sample_count ** 0.5)
-            # 出现局部不适，说明该部位的配件提示阈值应提前（提高温度阈值）
-            p.delta += LOCAL_PART_STEP * lr
-            summary["updated"].append(f"配件阈值[{part}] +{LOCAL_PART_STEP * lr:.2f}℃")
+            # 出现局部不适，说明该部位的配件提示阈值应提前（提高温度阈值）。
+            # 该更新是单向加码，故在 LOCAL_PART_MAX 处饱和，防止长期累积后阈值失真。
+            before = p.delta
+            p.delta = min(p.delta + LOCAL_PART_STEP * lr, LOCAL_PART_MAX)
+            summary["updated"].append(
+                f"配件阈值[{part}] {before:+.2f}→{p.delta:+.2f}℃"
+            )
 
     if tsv is None:
         summary["skipped"] = "无热感觉反馈，仅记录局部不适"
-        return summary
-
-    if tsv == 0:
-        # 反馈「刚好」：参数已合适，仅累积样本数以提升置信度
-        _bump_counts(session, user_id, outfit_items)
-        summary["updated"].append("反馈为舒适，参数不变，样本计数 +1")
         return summary
 
     if wore_recommended is False:
@@ -279,9 +334,34 @@ def apply_feedback(
         )
         return summary
 
+    # 说明：tsv == 0（「刚好」）不做特殊处理，直接走下面的通用更新。
+    #
+    # 这一情形无需特例：用户穿推荐搭配并报告舒适时，clo_worn ≈ clo_base + δ̂，
+    # 于是 PMV(clo_worn) ≈ ∂PMV/∂clo · δ̂，代入 target = −(v − PMV)/sens
+    # 得 target ≈ δ̂ —— 通用更新给出的正是「参数不变、样本 +1」。
+    #
+    # 反之，若把 tsv==0 单独摘出来只加样本数，δ 就不再等于历次观测的滑动平均
+    # （样本数与观测数脱节），会系统性滞后于真实偏移。实测该差异可达 0.07 clo。
+
     # ---- 换算修正量 ----
+    #
+    # 关键：这里必须用「热感觉偏差」而不是用户的原始投票。
+    #
+    # 用户穿的是系统推荐搭配，但推荐搭配未必恰好让 PMV = 0：
+    #   · 衣柜保暖能力不足，目标热阻无法达到（feasible=False 的缺口场景）
+    #   · 机器学习修正层调整了目标热阻，PMV(target) 本就不为 0
+    #   · 搭配由离散单品组成，总热阻只能就近取整
+    # 这些冷热是**模型已经解释过**的，若把原始投票全额计入个体偏差，
+    # 在衣柜不足的场景下会系统性过校（例如 5℃ 下 PMV 已预测 −1.8，
+    # 用户实测 −3，真正属于个体差异的只有 −1.2）。
+    #
+    # 个体参数 δ 的语义因此明确为：模型预测之外、属于这个人自身的稳定偏移。
     clo_ref = clo_worn if clo_worn is not None else 0.8
-    step = tsv_to_clo_delta(tsv, ta, vr=vr, rh=rh, met=met, clo=clo_ref)
+    pmv_at_worn = pmv_iso7730(ta, ta, vr, rh, met, clo_ref)
+    deviation = float(tsv) - pmv_at_worn
+    step = tsv_to_clo_delta(deviation, ta, vr=vr, rh=rh, met=met, clo=clo_ref)
+    summary["pmv_at_worn"] = round(pmv_at_worn, 3)
+    summary["deviation"] = round(deviation, 3)
     summary["clo_step"] = round(step, 4)
 
     # ---- 信用分配：确定调整目标层（外层优先） ----
@@ -290,33 +370,23 @@ def apply_feedback(
     summary["credit_layer"] = target_layer
     summary["credit_item_id"] = target_item_id
 
-    # ---- 三级参数分别更新（各自使用递减学习率） ----
+    # ---- 三级参数分别更新（误差反馈式，收敛性见 _update_delta 说明） ----
     for level, scope in (
         (LEVEL_GLOBAL, ""),
         (LEVEL_CATEGORY, target_layer or ""),
         (LEVEL_ITEM, str(target_item_id) if target_item_id else None),
     ):
-        if scope is None or scope == "" and level != LEVEL_GLOBAL:
+        if scope is None or (scope == "" and level != LEVEL_GLOBAL):
             continue
         p = get_param(session, user_id, level, scope)
         p.sample_count += 1
-        lr = BASE_LEARNING_RATE / (p.sample_count ** 0.5)
-        p.delta += step * lr
+        lr = _learning_rate(p.sample_count)
+        p.delta = _update_delta(p.delta, step, p.sample_count)
         summary["updated"].append(
             f"{level}[{scope or '整体'}] δ→{p.delta:+.3f} (n={p.sample_count}, lr={lr:.3f})"
         )
 
     return summary
-
-
-def _bump_counts(session, user_id: int, outfit_items: list | None) -> None:
-    """仅增加样本计数（用于「刚好」这类确认性反馈）。"""
-    p = get_param(session, user_id, LEVEL_GLOBAL, "")
-    p.sample_count += 1
-    layer = _pick_credit_layer(outfit_items)
-    if layer:
-        cp = get_param(session, user_id, LEVEL_CATEGORY, layer)
-        cp.sample_count += 1
 
 
 def _pick_credit_layer(outfit_items: list | None) -> str | None:
