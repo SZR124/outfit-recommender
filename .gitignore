@@ -88,3 +88,7 @@ outputs/
 
 # ===== 文档定点替换前的本地备份 =====
 docs/_backup_*/
+
+# ===== 脚本运行时的临时输出（下划线前缀）=====
+scripts/_*.txt
+scripts/_*.log
