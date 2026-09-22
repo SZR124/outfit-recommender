@@ -226,6 +226,10 @@ class DayComparison:
 
     today: DailySummary
     yesterday: DailySummary
+    # 对比基准日的称呼。字段名沿用 today/yesterday 是因为本类最初只服务
+    # 「今天 vs 昨天」；接入日切换后，同一套逻辑也要用于「明天 vs 今天」，
+    # 故把称呼抽成参数，避免结论文案写死成「比昨天」。
+    baseline_label: str = "昨天"
 
     @property
     def d_ta(self) -> float:
@@ -252,33 +256,36 @@ class DayComparison:
 
     @property
     def label(self) -> str:
+        b = self.baseline_label
         return {
             "much-colder": "明显更冷",
             "colder": "略偏冷",
-            "same": "与昨天相当",
+            "same": f"与{b}相当",
             "warmer": "略偏暖",
             "much-warmer": "明显更暖",
         }[self.level]
 
     @property
     def advice(self) -> str:
+        b = self.baseline_label
         return {
-            "much-colder": "建议比昨天多加一层：中层换厚款，或把外套升级为更保暖的款式",
-            "colder": "可在昨天的基础上加一件薄层，或把外套换成稍厚的一件",
-            "same": "按昨天的穿法即可，无需增减",
-            "warmer": "可比昨天少穿一层，或把中层换成薄款",
-            "much-warmer": "建议减掉一层中层，内层可换短袖或薄长袖",
+            "much-colder": f"建议比{b}多加一层：中层换厚款，或把外套升级为更保暖的款式",
+            "colder": f"可在{b}的基础上加一件薄层，或把外套换成稍厚的一件",
+            "same": f"按{b}的穿法即可，无需增减",
+            "warmer": f"可比{b}少穿一层，或把中层换成薄款",
+            "much-warmer": f"建议减掉一层中层，内层可换短袖或薄长袖",
         }[self.level]
 
     @property
     def summary(self) -> str:
-        """一句话结论，如「体感日均 29.8℃，比昨天低 0.3℃」。"""
+        """一句话结论，如「日均体感 29.8℃，比昨天低 0.3℃」。"""
         d = self.d_apparent
+        b = self.baseline_label
         if abs(d) < 0.05:
-            return f"与昨天几乎一致（日均体感 {self.today.apparent:.1f}℃）"
+            return f"与{b}几乎一致（日均体感 {self.today.apparent:.1f}℃）"
         direction = "高" if d > 0 else "低"
         return (f"日均体感 {self.today.apparent:.1f}℃，"
-                f"比昨天{direction} {abs(d):.1f}℃")
+                f"比{b}{direction} {abs(d):.1f}℃")
 
     @property
     def tone(self) -> str:

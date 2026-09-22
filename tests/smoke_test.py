@@ -54,22 +54,36 @@ def main() -> int:
         check("气象接口可用", False, "气象请求失败，无法验证推荐内容")
     else:
         check("首页显示气象读数", "气温" in body and "体感" in body)
-        check("访客获得搭配推荐", "今日搭配" in body)
+        check("访客获得搭配推荐", "今天搭配" in body and "outfit-name" in body)
         check("显示访客预置衣柜", "系统预置衣柜" in body)
         check("不显示个性化修正数值", "访客模式不启用" in body)
         check("显示注册引导", "登录后" in body and "注册" in body)
         check("不显示反馈表单", "穿着反馈" not in body)
 
-    # ---------------- 三日天气整合 ----------------
-    print("\n[1b] 三日天气整合与明日穿搭")
+    # ---------------- 日期切换 ----------------
+    print("\n[1b] 日期切换（昨天 / 今天 / 明天）")
     if "无法获取气象数据" not in body:
-        check("三日区块存在", 'class="days"' in body)
-        check("含昨天/今天/明天", all(x in body for x in ("昨天", "今天", "明天")))
-        check("今天被标记高亮", "is-today" in body)
-        check("标明日均口径", "days-note" in body)
-        check("对比结论并入 Hero", "hero-cmp" in body)
-        check("旧的独立对比区块已移除", "cmp-track" not in body)
-        check("明日穿搭独立成节", "明日穿搭" in body and "day-outfit" in body)
+        check("日期切换标签存在", "daynav" in body)
+        check("含三个日期标签", all(x in body for x in ("昨天", "今天", "明天")))
+        check("默认选中今天", "daynav-item on" in body)
+        check("天气区块存在", "hero-metrics" in body)
+
+        for key, expect in (
+            ("yesterday", "昨天搭配"),
+            ("today", "今天搭配"),
+            ("tomorrow", "明天搭配"),
+        ):
+            sub = client.get(f"/?day={key}").get_data(as_text=True)
+            check(f"{key} 视图穿搭标题正确", expect in sub)
+
+        t = client.get("/?day=tomorrow").get_data(as_text=True)
+        check("明天视图对比基准为今天", "与今天" in t or "比今天" in t)
+
+        y = client.get("/?day=yesterday").get_data(as_text=True)
+        check("昨天视图不显示对比（无更早数据）", "hero-cmp" not in y)
+
+        bad = client.get("/?day=bogus").get_data(as_text=True)
+        check("非法日期参数回落到今天", "今天搭配" in bad)
     else:
         print("       气象接口不可用，跳过")
 

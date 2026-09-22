@@ -50,7 +50,7 @@
 {# ==================== 气象 HERO（通透玻璃浮于几何之上） ==================== #}
 <div class="hero pad gilt" style="margin-bottom:22px">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
-    <div class="tech">Today</div>
+    <div class="tech">{{ day_label }} · {{ day_data.date_label }}</div>
 
     {# ---- 位置：可点击切换 ---- #}
     <div class="loc-wrap">
@@ -112,64 +112,57 @@
 
   <div class="loc-status" id="locStatus" hidden></div>
 
-  {# ---- 此刻读数 ---- #}
-  <div class="hero-now">此刻</div>
-  <div class="hero-metrics">
-    <div class="metric">
-      <div class="cell-label">气温</div>
-      <div class="readout readout-xl">{{ '%.1f'|format(weather.ta) }}<span class="unit">℃</span></div>
-    </div>
-    <div class="metric">
-      <div class="cell-label">体感</div>
-      <div class="readout readout-lg">{{ '%.1f'|format(weather.apparent_ta) }}<span class="unit">℃</span></div>
-    </div>
-    <div class="metric">
-      <div class="cell-label">天气</div>
-      <div class="readout readout-md" style="font-family:var(--th-serif)">{{ weather.weather_text }}</div>
-    </div>
-    <div class="metric">
-      <div class="cell-label">湿度</div>
-      <div class="readout readout-md">{{ '%.0f'|format(weather.rh) }}<span class="unit">%</span></div>
-    </div>
-    <div class="metric">
-      <div class="cell-label">风速</div>
-      <div class="readout readout-md">{{ '%.1f'|format(weather.wind_speed) }}<span class="unit">m/s</span></div>
-    </div>
-    <div class="metric">
-      <div class="cell-label">降水</div>
-      <div class="readout readout-md">{{ '%.0f'|format(weather.precip_prob) }}<span class="unit">%</span></div>
-    </div>
-  </div>
-
-  {# ---- 三日并列：昨天 / 今天 / 明天 ---- #}
+  {# ---- 日期切换：点哪天看哪天 ---- #}
   {% if days %}
-  <div class="days">
+  <div class="daynav">
     {% for item in days %}
-    <div class="day{{ ' is-today' if item.key == 'today' }}">
-      <div class="day-head">
-        <span class="day-label">{{ item.label }}</span>
-        <span class="day-date">{{ item.d.date_label }}</span>
-      </div>
-      <div class="day-temp">
-        <span class="readout readout-lg">{{ '%.1f'|format(item.d.apparent) }}</span><span class="unit">℃</span>
-      </div>
-      <div class="day-meta">
-        {{ item.d.weather_text }}
-        {%- if item.d.ta_min is not none and item.d.ta_max is not none %}
-          · {{ '%.0f'|format(item.d.ta_min) }}~{{ '%.0f'|format(item.d.ta_max) }}℃
-        {%- endif %}
-        {%- if item.d.precip_prob %} · 降水 {{ '%.0f'|format(item.d.precip_prob) }}%{% endif %}
-      </div>
-    </div>
+      <a href="?day={{ item.key }}"
+         data-param="day" data-value="{{ item.key }}"
+         class="daynav-item{{ ' on' if item.key == day }}">
+        <span class="daynav-label">{{ item.label }}</span>
+        <span class="daynav-date">{{ item.date }}</span>
+      </a>
     {% endfor %}
-  </div>
-  <div class="days-note">
-    上排为各日<b>日均体感</b>（一整套衣服要穿一整天，故以日均值求解）；
-    顶部读数为当前时刻实测。
   </div>
   {% endif %}
 
-  {# ---- 与昨日的对比结论 ---- #}
+  {# ---- 选中日的天气读数（口径为日均值，与穿搭求解一致） ---- #}
+  <div class="hero-metrics">
+    <div class="metric">
+      <div class="cell-label">日均气温</div>
+      <div class="readout readout-xl">{{ '%.1f'|format(day_data.ta_mean) }}<span class="unit">℃</span></div>
+    </div>
+    <div class="metric">
+      <div class="cell-label">日均体感</div>
+      <div class="readout readout-lg">{{ '%.1f'|format(day_data.apparent) }}<span class="unit">℃</span></div>
+    </div>
+    <div class="metric">
+      <div class="cell-label">天气</div>
+      <div class="readout readout-md" style="font-family:var(--th-serif)">{{ day_data.weather_text }}</div>
+    </div>
+    <div class="metric">
+      <div class="cell-label">湿度</div>
+      <div class="readout readout-md">{{ '%.0f'|format(day_data.rh) }}<span class="unit">%</span></div>
+    </div>
+    <div class="metric">
+      <div class="cell-label">风速</div>
+      <div class="readout readout-md">{{ '%.1f'|format(day_data.wind_speed) }}<span class="unit">m/s</span></div>
+    </div>
+    <div class="metric">
+      <div class="cell-label">降水</div>
+      <div class="readout readout-md">{{ '%.0f'|format(day_data.precip_prob) }}<span class="unit">%</span></div>
+    </div>
+  </div>
+
+  {% if day_data.ta_span is not none %}
+  <div class="hero-span">
+    当日温区 {{ '%.0f'|format(day_data.ta_min) }} ~ {{ '%.0f'|format(day_data.ta_max) }}℃
+    · 昼夜温差 {{ '%.0f'|format(day_data.ta_span) }}℃
+    {% if now %}· 此刻实测 {{ '%.1f'|format(now.ta) }}℃{% endif %}
+  </div>
+  {% endif %}
+
+  {# ---- 与前一日的对比结论 ---- #}
   {% if cmp %}
   <div class="hero-cmp cmp-{{ cmp.tone }}">
     <span class="hero-cmp-badge">{{ cmp.label }}</span>
@@ -193,7 +186,7 @@
 
 {# ==================== 今日搭配 ==================== #}
 <div class="sect">
-  <span class="sect-label"><span class="hud-no">00</span> 今日搭配</span>
+  <span class="sect-label"><span class="hud-no">00</span> {{ day_label }}搭配</span>
   <span class="tiny dim mono" style="flex:none">
     基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件
   </span>
@@ -243,6 +236,10 @@
     <span class="note-icon">!</span>
     <div><strong>衣柜保暖能力不足</strong><br>{{ r.gap_hint }}</div>
   </div>
+  {% endif %}
+
+  {% if day_data.span_hint %}
+  <div class="day-hint" style="margin-top:14px">{{ day_data.span_hint }}</div>
   {% endif %}
 
   <div class="sect"><span class="sect-label"><span class="hud-no">01</span> 热阻求解</span></div>
@@ -302,66 +299,6 @@
     {% endfor %}
     <div class="tiny dim" style="margin-top:10px">
       配件不计入热阻计算，作为独立的体感补偿建议输出。
-    </div>
-  </div>
-  {% endif %}
-
-  {# ==================== 明日穿搭 ==================== #}
-  {# 明日天气已并入顶部三日区块，此处只保留穿搭建议 #}
-  {% if tomorrow and tomorrow_r %}
-  <div class="sect">
-    <span class="sect-label"><span class="hud-no">03</span> 明日穿搭</span>
-    <span class="tiny dim mono" style="flex:none">{{ tomorrow.date_label }} · 已按该日日均体感 {{ '%.1f'|format(tomorrow.apparent) }}℃ 求解</span>
-  </div>
-
-  <div class="panel pad">
-    {% if tomorrow_r.candidates %}
-      {% set t = tomorrow_r.candidates[0] %}
-      <div class="day-outfit">
-        <div style="min-width:0">
-          <div class="outfit-name">{{ t.describe }}</div>
-          <div style="margin-top:9px">
-            {% for it in t['items'] %}
-              <span class="chip">
-                <span class="k">{{ it.layer_label }}</span>
-                {{ it.nickname or it.category }}
-              </span>
-            {% endfor %}
-          </div>
-        </div>
-        <div class="day-outfit-clo">
-          <div class="readout readout-md">{{ t.total_clo }}</div>
-          <div class="unit">clo</div>
-        </div>
-      </div>
-
-      {% if tomorrow_r.accessories %}
-      <div style="margin-top:12px">
-        {% for a in tomorrow_r.accessories %}
-          <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
-        {% endfor %}
-      </div>
-      {% endif %}
-
-      {% if tomorrow_r.gap_hint %}
-      <div class="note note-warn" style="margin-top:12px">
-        <span class="note-icon">[!]</span>
-        <div>{{ tomorrow_r.gap_hint }}</div>
-      </div>
-      {% endif %}
-    {% else %}
-      <div class="note note-warn">
-        <span class="note-icon">[!]</span>
-        <div>明日暂无法生成搭配：{{ tomorrow_r.gap_hint or '衣柜数据不足' }}</div>
-      </div>
-    {% endif %}
-
-    {% if tomorrow.span_hint %}
-    <div class="day-hint">{{ tomorrow.span_hint }}</div>
-    {% endif %}
-
-    <div class="tiny dim" style="margin-top:12px">
-      衣服尚未穿着、无法产生反馈，故明日推荐不写入推荐记录。
     </div>
   </div>
   {% endif %}

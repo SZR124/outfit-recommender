@@ -1,20 +1,14 @@
 """
-首页路由 —— 今日推荐 + 昨日对比 + 明日预报
+首页路由 —— 按日查看天气与穿搭
+
+交互模型：页面上有一组「昨天 / 今天 / 明天」切换标签，
+点哪天就显示哪天的天气与穿搭建议。三天数据一次性取回（一次接口请求
+即可覆盖 past_days=1 + forecast_days=3），切换时只重建推荐、不重新请求气象。
 
 设计决策：把首页直接做成推荐页，而不是传统的「介绍页 + 二级页面」。
-
-理由：
     · 用户打开网站的目的就是「今天穿什么」，让这一步零跳转
     · 访客无需注册即可获得基础推荐（使用系统预置衣柜）
     · 登录用户自动升级为个性化推荐，并展开反馈入口
-
-这样未登录用户第一屏就能看到实际可用的结果，
-而不是先被要求注册——这对后续收集反馈数据也更友好。
-
-天气信息的三个时间维度都在本页闭环：
-    昨天 → 用于对比（今天比昨天冷还是暖，要不要增减衣服）
-    今天 → 用于当下的推荐（原有逻辑）
-    明天 → 用于提前准备（明天穿什么，今晚就能决定）
 """
 
 from __future__ import annotations
@@ -26,9 +20,14 @@ from app.routes import current_user
 from app.routes.location import current_location
 from app.services.geocode import hot_cities
 from app.services.pipeline import build_recommendation
-from app.services.weather import WeatherError, get_weather_cached
+from app.services.weather import DayComparison, WeatherError, get_weather_cached
 
 bp = Blueprint("main", __name__)
+
+# 可切换的日期，顺序即页面标签顺序
+DAY_ORDER = ("yesterday", "today", "tomorrow")
+DAY_LABELS = {"yesterday": "昨天", "today": "今天", "tomorrow": "明天"}
+DEFAULT_DAY = "today"
 
 
 @bp.route("/")
@@ -38,11 +37,14 @@ def index():
     activity = request.args.get("activity", "sitting")
     occasion = request.args.get("occasion", "casual")
 
+    day = request.args.get("day", DEFAULT_DAY)
+    if day not in DAY_ORDER:
+        day = DEFAULT_DAY
+
     # ---- 位置解析（优先级见 _resolve_location）----
     lat, lon, city, loc = _resolve_location(user)
 
-    # ---- 气象数据 ----
-    # 一次请求即包含今天 / 昨天 / 明天（见 services/weather.py）
+    # ---- 气象数据：一次请求覆盖昨天/今天/明天 ----
     weather = None
     error = None
     try:
@@ -50,45 +52,51 @@ def index():
     except WeatherError as exc:
         error = str(exc)
 
-    # ---- 推荐（访客与登录用户走同一链路）----
     result = None
     comparison = None
-    tomorrow = None
-    tomorrow_rec = None
-    day_cards = []
+    day_cards: list[dict] = []
+    day_data = None
 
     if weather is not None:
-        comparison = weather.compare_with_yesterday()
-        tomorrow = weather.tomorrow_daily
+        by_key = {
+            "yesterday": weather.yesterday_daily,
+            "today": weather.today_daily,
+            "tomorrow": weather.tomorrow_daily,
+        }
 
-        # 三日数据打包成一组，供页面在同一区块内并列展示。
-        # 在路由里组装而非模板里用条件拼接，避免模板出现大量 if 分支。
-        for offset, label, key in (
-            (-1, "昨天", "yesterday"),
-            (0, "今天", "today"),
-            (1, "明天", "tomorrow"),
-        ):
-            d = {
-                -1: weather.yesterday_daily,
-                0: weather.today_daily,
-                1: weather.tomorrow_daily,
-            }[offset]
-            if d is not None:
-                day_cards.append({"d": d, "label": label, "key": key})
+        # 标签栏数据：只保留接口实际返回了摘要的日子
+        day_cards = [
+            {"key": k, "label": DAY_LABELS[k], "date": by_key[k].date_label}
+            for k in DAY_ORDER
+            if by_key[k] is not None
+        ]
 
-        with session_scope() as s:
-            result = build_recommendation(
-                s, user, weather, activity=activity, occasion=occasion,
-                persist=user is not None,
-            )
+        day_data = by_key.get(day) or weather.today_daily
 
-            if tomorrow is not None:
-                # 明日推荐不落库（persist=False）：
-                # Recommendation 记录是穿着反馈的挂载点，而明天的衣服还没穿，
-                # 落库只会产生一批永远拿不到反馈的孤儿记录，反而污染校准样本。
-                tomorrow_rec = build_recommendation(
-                    s, user, tomorrow.to_weather(city_name=weather.city_name),
-                    activity=activity, occasion=occasion, persist=False,
+        # ---- 与前一日的对比 ----
+        # 以「选中日 vs 其前一天」为准，故明天对应「比今天」、今天对应「比昨天」。
+        # 昨天没有更早的数据可比，此处自然为 None，页面隐藏该模块。
+        idx = DAY_ORDER.index(day)
+        if idx > 0:
+            newer, older = by_key[DAY_ORDER[idx]], by_key[DAY_ORDER[idx - 1]]
+            if newer is not None and older is not None:
+                comparison = DayComparison(
+                    newer, older, baseline_label=DAY_LABELS[DAY_ORDER[idx - 1]]
+                )
+
+        # ---- 生成选中日的推荐 ----
+        if day_data is not None:
+            with session_scope() as s:
+                result = build_recommendation(
+                    s,
+                    user,
+                    day_data.to_weather(city_name=weather.city_name),
+                    activity=activity,
+                    occasion=occasion,
+                    # 只有「今天」的推荐才落库：Recommendation 记录是穿着反馈的挂载点，
+                    # 明天的衣服还没穿、昨天已经过去，落库只会产生一批
+                    # 永远拿不到反馈的孤儿记录，反而污染校准样本。
+                    persist=(user is not None and day == DEFAULT_DAY),
                 )
 
     return render_template(
@@ -99,8 +107,11 @@ def index():
         r=result,
         cmp=comparison,
         days=day_cards,
-        tomorrow=tomorrow,
-        tomorrow_r=tomorrow_rec,
+        day=day,
+        day_label=DAY_LABELS[day],
+        day_data=day_data,
+        # 仅「今天」额外提供当前时刻实测读数，作为日均值的补充参考
+        now=weather if (weather is not None and day == DEFAULT_DAY) else None,
         loc=loc,
         hot_cities=hot_cities(),
         config=current_app.config,
