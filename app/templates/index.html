@@ -244,16 +244,25 @@
 
   <div class="sect"><span class="sect-label"><span class="hud-no">01</span> 热阻求解</span></div>
 
-  {# 三步求解压成一行读数条——原先三张卡片各占一格，竖向空间浪费明显 #}
+  {# 四段链路：PMV 理论基线 → 机器学习修正 → 个性化修正 → 目标热阻 #}
   <div class="strip">
     <div class="strip-item">
-      <span class="strip-k">理论基线</span>
+      <span class="strip-k">PMV 理论基线</span>
       <span class="strip-v">{{ '%.2f'|format(r.target_raw) }}</span><span class="strip-u">clo</span>
     </div>
     <span class="strip-arrow">→</span>
     <div class="strip-item">
+      <span class="strip-k">机器学习修正</span>
+      <span class="strip-v {{ 'is-cold' if r.ml_delta < 0 else ('is-warm' if r.ml_delta > 0 else '') }}">
+        {% if r.ml_applied %}{{ '%+.2f'|format(r.ml_delta) }}{% else %}未启用{% endif %}
+      </span>
+    </div>
+    <span class="strip-arrow">→</span>
+    <div class="strip-item">
       <span class="strip-k">个性化修正</span>
-      <span class="strip-v {{ 'is-cold' if r.delta > 0 else ('is-warm' if r.delta < 0 else '') }}">{{ '%+.2f'|format(r.delta) }}</span>
+      <span class="strip-v {{ 'is-cold' if r.delta > 0 else ('is-warm' if r.delta < 0 else '') }}">
+        {% if r.is_guest %}不启用{% else %}{{ '%+.2f'|format(r.delta) }}{% endif %}
+      </span>
     </div>
     <span class="strip-arrow">→</span>
     <div class="strip-item is-key">
@@ -274,6 +283,8 @@
       <table>
         <tr><td>PMV 值</td><td class="num">{{ '%+.3f'|format(r.thermal.pmv) }}</td></tr>
         <tr><td>PPD 预测不满意率</td><td class="num">{{ '%.1f'|format(r.thermal.ppd) }} %</td></tr>
+        <tr><td>PMV 理论基线热阻</td><td class="num">{{ '%.2f'|format(r.target_raw) }} clo</td></tr>
+        <tr><td>机器学习修正后</td><td class="num">{{ '%.2f'|format(r.target_ml) }} clo</td></tr>
         <tr><td>相对风速（人体位置）</td><td class="num">{{ '%.2f'|format(r.vr) }} m/s</td></tr>
         <tr><td>代谢率</td><td class="num">{{ ACTIVITY_LEVELS[r.activity].met }} met</td></tr>
         <tr><td>求解可行性</td><td class="num">

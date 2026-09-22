@@ -157,6 +157,7 @@ def main() -> int:
         check("显示用户衣柜", "基于你的衣柜" in body)
         check("显示反馈表单", "穿着反馈" in body)
         check("显示热阻求解三段", "理论基线" in body and "目标热阻" in body)
+        check("显示机器学习修正环节", "机器学习修正" in body)
         check("不显示访客引导", "系统预置衣柜" not in body)
 
     print("\n[5] 衣柜管理")

@@ -81,6 +81,7 @@ class ScoringWeights:
     attribute: float = 0.15     # 属性缺失惩罚权重
     preference: float = 0.30    # 用户不喜欢某件单品的惩罚权重
     recency: float = 0.10       # 近期推荐过的组合重复惩罚权重
+    suitability: float = 0.55   # 单品是否适合当前温度（见下）
 
 
 @dataclass
@@ -195,6 +196,36 @@ def _temp_ok(item, ta: float) -> bool:
     return item.category.temp_min <= ta <= item.category.temp_max
 
 
+def _suitability_penalty(item, ta: float) -> float:
+    """
+    单品与当前温度的「贴合度」惩罚，返回 0（正中区间）~ 1（贴着边界）。
+
+    为什么需要这一项
+    ----------------
+    打分若只比较搭配总热阻，会出现这类不合理结果：
+      -5℃ 时，`薄夹克(0.30) + 抓绒衣(0.36) + 长袖T恤(0.22) + 加绒裤(0.30) + 靴子(0.10)`
+      总热阻恰好 1.28，与 `厚羽绒服(0.55) + 厚毛衣(0.36) + 保暖内衣(0.20) + …` 相同，
+      两者得分一样，于是系统可能推荐「-5℃ 穿薄夹克」。
+
+    而薄夹克的适用温区下限恰好是 -5℃，属于「能穿但不该穿」——
+    温区硬约束只负责排除物理荒谬，不负责表达「是否合适」。
+    本项即补上这一层判断：越贴近温区边界，惩罚越大。
+
+    这样处理后，-5℃ 会自然倾向选厚羽绒服（其温区 -30~10℃ 在 -5℃ 时正中偏下），
+    而薄夹克（-5~25℃ 时正好贴边）被降权。
+    """
+    lo = float(item.category.temp_min)
+    hi = float(item.category.temp_max)
+    span = hi - lo
+    if span <= 1e-6:
+        return 0.0
+    if ta < lo or ta > hi:
+        return 1.0                      # 超出温区（仅在约束放宽时出现）
+    pos = (ta - lo) / span              # 0=下限 1=上限
+    dist = min(pos, 1.0 - pos) / 0.5    # 0=贴边 1=正中
+    return max(0.0, 1.0 - dist)
+
+
 def score_outfit(
     layers: dict[str, object],
     total_clo: float,
@@ -216,17 +247,21 @@ def score_outfit(
 
     attr_pen = 0.0
     pref_pen = 0.0
+    suit_pen = 0.0
     for item in layers.values():
         if item is None:
             continue
         attr_pen += _attr_missing(item, ctx)
         if getattr(item, "id", None) in ctx.disliked_item_ids:
             pref_pen += 1.0
+        # 适温性：单品是否贴合当前温度（详见 _suitability_penalty 的说明）
+        suit_pen += _suitability_penalty(item, ctx.ta)
 
     penalties = {
         "clo_dev": clo_dev * weights.clo_dev,
         "attribute": attr_pen * weights.attribute,
         "preference": pref_pen * weights.preference,
+        "suitability": suit_pen * weights.suitability,
     }
     score = -sum(penalties.values())
     return score, clo_dev, penalties

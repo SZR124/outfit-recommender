@@ -351,11 +351,32 @@ def main() -> int:
                                index=False, encoding="utf-8-sig")
 
     # compress=3 将模型体积压缩到可提交的量级（未压缩时可达 300 MB+）
+    #
+    # 同时保存特征默认值：推理时若缺少室外温度、年龄等信息（如访客模式
+    # 或用户未填资料），需要有个合理的兜底值。用训练集的中位数而非硬编码，
+    # 保证兜底值与模型见过的数据分布一致。
+    defaults = {
+        "t_out": float(np.median(df["t_out"].values)),
+        "age": float(np.median(df["age"].values)),
+        "rh": float(np.median(df["rh"].values)),
+        "gender_code": 0.5,
+        "season_code": 2,
+    }
     joblib.dump(
-        {"model": hyb, "features": FEATURES + ["pmv_baseline"], "scaler": None},
+        {
+            "model": hyb,
+            "features": FEATURES + ["pmv_baseline"],
+            "feature_defaults": defaults,
+            "train_meta": {
+                "n_samples": int(len(df)),
+                "source": "ASHRAE Global Thermal Comfort Database II v2.1.0",
+                "mae": next(r["MAE"] for r in rows2 if r["模型"].startswith("混合")),
+            },
+        },
         MODEL_DIR / "bias_correction.pkl",
         compress=3,
     )
+    print(f"  特征默认值：{defaults}")
 
     meta = {
         "数据来源": "ASHRAE Global Thermal Comfort Database II v2.1.0",
