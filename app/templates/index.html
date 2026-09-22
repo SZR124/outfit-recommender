@@ -4,7 +4,7 @@
 {% block content %}
 
 {% if error %}
-  <div class="glass pad">
+  <div class="panel pad">
     <div class="tech">ERROR</div>
     <h2 class="hero-title" style="margin-bottom:10px">无法获取气象数据</h2>
     <p class="muted small">{{ error }}</p>
@@ -15,8 +15,9 @@
 
 {% else %}
 
-{# ==================== 气象 HERO ==================== #}
-<div class="glass corner pad" style="margin-bottom:16px">
+{# ==================== 气象 HERO（深藏青重点块） ==================== #}
+<div class="panel hero pad" style="margin-bottom:20px">
+  <div class="hero-cut"></div>
   <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
     <div class="tech">Today</div>
     <div class="tech cy">{{ weather.city_name or '当前位置' }} · {{ weather.fetched_at[:10] if weather.fetched_at }}</div>
@@ -63,19 +64,15 @@
 </div>
 
 {# ==================== 今日搭配 ==================== #}
-<div style="display:flex; align-items:baseline; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap">
-  <span class="tech">今日搭配</span>
-  <span class="tiny dim mono">
-    {% if r.is_guest %}
-      基于系统预置衣柜（{{ r.wardrobe_count }} 件）
-    {% else %}
-      基于你的衣柜（{{ r.wardrobe_count }} 件）
-    {% endif %}
+<div class="sect">
+  <span class="sect-label">今日搭配</span>
+  <span class="tiny dim mono" style="flex:none">
+    基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件
   </span>
 </div>
 
 {% if not r.candidates %}
-  <div class="glass pad">
+  <div class="panel pad">
     <div class="empty">
       <div class="big">◍</div>
       未能生成搭配建议<br>
@@ -128,15 +125,15 @@
   {% endif %}
 
   {# ==================== 目标热阻求解 ==================== #}
-  <div style="margin:30px 0 14px"><span class="tech">热阻求解</span></div>
+  <div class="sect"><span class="sect-label">热阻求解</span></div>
 
   <div class="grid g3">
-    <div class="cell">
+    <div class="cell c-na">
       <div class="cell-label">01 理论基线</div>
       <div class="readout readout-lg">{{ '%.2f'|format(r.target_raw) }}<span class="unit">clo</span></div>
       <div class="tiny dim" style="margin-top:7px">PMV 反解求得</div>
     </div>
-    <div class="cell">
+    <div class="cell c-cy">
       <div class="cell-label">02 个性化修正</div>
       <div class="readout readout-lg"
            style="color:{{ 'var(--warn)' if r.delta > 0 else ('var(--cy)' if r.delta < 0 else 'var(--tx-3)') }}">
@@ -177,8 +174,8 @@
 
   {# ==================== 配件 ==================== #}
   {% if r.accessories %}
-  <div style="margin:30px 0 14px"><span class="tech cy">配件提示</span></div>
-  <div class="glass pad-sm">
+  <div class="sect"><span class="sect-label">配件提示</span></div>
+  <div class="panel pad-sm">
     {% for a in r.accessories %}
       <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
     {% endfor %}
@@ -190,9 +187,9 @@
 
   {# ==================== 反馈 / 引导 ==================== #}
   {% if r.is_guest %}
-  <div class="glass corner pad" style="margin-top:30px">
-    <div class="tech">个性化</div>
-    <h3 style="font-size:19px; margin:12px 0 8px">登录后，推荐会开始认识你</h3>
+  <div class="sect"><span class="sect-label">个性化</span></div>
+  <div class="panel pad">
+    <h3 style="font-size:19px; margin:0 0 8px">登录后，推荐会开始认识你</h3>
     <p class="muted small" style="margin:0 0 20px">
       当前使用的是系统预置衣柜。登录并录入你自己的衣物后，系统会以你的衣柜为范围搜索搭配；
       每次穿着后的冷热反馈会逐步校准你的个人参数，让推荐越来越贴合你的体感。
@@ -204,9 +201,9 @@
   </div>
 
   {% else %}
-  <div class="glass pad" style="margin-top:30px">
-    <div class="tech">穿着反馈</div>
-    <p class="muted small" style="margin:10px 0 22px">
+  <div class="sect"><span class="sect-label">穿着反馈</span></div>
+  <div class="panel pad">
+    <p class="muted small" style="margin:0 0 22px">
       反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。
     </p>
 

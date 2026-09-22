@@ -25,6 +25,11 @@ class BaseConfig:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
     JSON_AS_ASCII = False  # 接口返回中文不转义
 
+    # 静态资源缓存时间设为 0，浏览器每次都会重新校验。
+    # 目的是开发阶段修改 CSS 后刷新即可生效，无需手动清缓存。
+    # 正式部署时可改回较大值以提升加载速度。
+    SEND_FILE_MAX_AGE_DEFAULT = 0
+
     # ---- 数据库 ----
     # 默认 SQLite，存放于 data/ 目录，开箱即用
     _db_url = os.getenv("DATABASE_URL", "sqlite:///data/outfit_rec.db")

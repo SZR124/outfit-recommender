@@ -3,17 +3,16 @@
 
 {% block content %}
 
-<div style="display:flex; align-items:baseline; justify-content:space-between; gap:14px; margin-bottom:20px; flex-wrap:wrap">
-  <span class="tech">我的衣柜</span>
-  <span class="tiny dim mono">
-    共 {{ total }} 件
-    {% if total < 3 %}· 至少需要内层、下装、鞋履各一件{% endif %}
+<div class="sect" style="margin-top:0; margin-bottom:20px">
+  <span class="sect-label">我的衣柜</span>
+  <span class="tiny dim mono" style="flex:none">
+    共 {{ total }} 件{% if total < 3 %} · 至少需要内层、下装、鞋履各一件{% endif %}
   </span>
 </div>
 
 {# ==================== 冷启动：模板 ==================== #}
 {% if total == 0 %}
-<div class="glass corner pad" style="margin-bottom:18px">
+<div class="panel pad" style="margin-bottom:18px">
   <div class="tech">Quick Start</div>
   <h3 style="font-size:19px; margin:12px 0 8px">先用一套模板衣柜打底</h3>
   <p class="muted small" style="margin:0 0 20px">
@@ -38,7 +37,7 @@
 
   {# ==================== 左：添加 ==================== #}
   <div>
-    <div class="glass pad-sm" style="margin-bottom:14px">
+    <div class="panel pad-sm" style="margin-bottom:14px">
       <div class="tech" style="margin-bottom:16px">添加衣物</div>
       <form method="post" action="{{ url_for('wardrobe.add') }}">
         <div class="field">
@@ -79,7 +78,7 @@
       </form>
     </div>
 
-    <div class="glass pad-sm">
+    <div class="panel pad-sm">
       <div class="tech" style="margin-bottom:14px">补充模板</div>
       {% for key, tpl in templates.items() %}
       <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" style="margin-bottom:8px">
@@ -95,7 +94,7 @@
   {# ==================== 右：清单 ==================== #}
   <div>
     {% if total == 0 %}
-      <div class="glass pad">
+      <div class="panel pad">
         <div class="empty">
           <div class="big">◌</div>
           衣柜还是空的<br>
@@ -105,7 +104,7 @@
     {% else %}
       {% for layer, items in grouped.items() %}
         {% if items %}
-        <div class="glass pad-sm" style="margin-bottom:14px">
+        <div class="panel pad-sm" style="margin-bottom:14px">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
             <span class="tech">{{ LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
