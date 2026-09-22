@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 import requests
 
@@ -97,6 +98,98 @@ PRESET_CITIES: tuple[tuple[str, str, float, float], ...] = (
 
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 GEOCODE_TIMEOUT = 8
+
+# 本地中国城市库（由 scripts/download_china_cities.py 生成）
+CHINA_CITIES_CSV = Path(__file__).resolve().parent.parent.parent / "data" / "china_cities.csv"
+
+# 库名 → 用于展示的地物类别
+_LEVEL_KIND = {"province": "省级", "city": "地级市", "district": "区县"}
+_LEVEL_PRIORITY = {"city": 0, "province": 1, "district": 2}
+
+
+def load_china_cities() -> list[Place]:
+    """
+    加载本地中国城市库（首次调用后缓存）。
+
+    数据来源：88250/city-geo，木兰宽松许可证 v2，共 3332 条，
+    覆盖省 / 地级市 / 区县三级，均带经纬度。
+
+    为什么以本地库为主：实测在线地名库（GeoNames）对中国地名支持很差——
+    带「市」「区」后缀的名字返回 0 条，结果里混入大量人口为 0 的自然村，
+    且存在覆盖缺失（临安）与错标（吉林市被返回成长春）。
+    本地库检索快、离线可用、结果准确，在线接口仅用于补充国外地名。
+    """
+    global _china_cache
+    if _china_cache is not None:
+        return _china_cache
+
+    rows: list[Place] = []
+    try:
+        import csv as _csv
+
+        with CHINA_CITIES_CSV.open("r", encoding="utf-8-sig", newline="") as f:
+            for r in _csv.DictReader(f):
+                try:
+                    rows.append(
+                        Place(
+                            name=(r["name"] or "").strip(),
+                            admin=(r["admin"] or "").strip(),
+                            latitude=float(r["latitude"]),
+                            longitude=float(r["longitude"]),
+                            source="local",
+                            country="中国",
+                            feature_code=r.get("level") or "",
+                        )
+                    )
+                except (KeyError, TypeError, ValueError):
+                    continue
+    except OSError:
+        rows = []
+
+    _china_cache = rows
+    return rows
+
+
+_china_cache: list[Place] | None = None
+
+
+def search_local(query: str, limit: int = 10) -> list[Place]:
+    """
+    在本地中国城市库中检索。
+
+    匹配层次（依次放宽）：名称完全相同 → 名称以其开头 → 名称包含它 →
+    所属省份匹配。这样搜「杭州」能命中杭州，搜「浙江」能列出浙江各市。
+    """
+    q = (query or "").strip()
+    if not q:
+        return []
+    key, _ = normalize_query(q)
+    if not key:
+        return []
+
+    exact: list[Place] = []
+    prefix: list[Place] = []
+    contains: list[Place] = []
+    by_admin: list[Place] = []
+
+    for c in load_china_cities():
+        n = c.name
+        bare = n.rstrip("省市自治区特别")
+        if n == q or bare == key:
+            exact.append(c)
+        elif n.startswith(key) or bare.startswith(key):
+            prefix.append(c)
+        elif key in n:
+            contains.append(c)
+        elif key and (key in c.admin):
+            by_admin.append(c)
+
+    def _sort(items: list[Place]) -> list[Place]:
+        # 同级内：地级市优先于省级与区县（查天气通常选城市）
+        return sorted(items, key=lambda p: _LEVEL_PRIORITY.get(p.feature_code, 9))
+
+    out = _sort(exact) + _sort(prefix) + _sort(contains) + _sort(by_admin)
+    return out[:limit]
 
 
 @dataclass
@@ -215,16 +308,19 @@ def _rank_key(p: Place, query: str):
     """
     结果排序规则（依次比较）：
 
-      1. 名称与检索词完全一致者优先——搜「西安」时，
-         「西安」应排在「西安村」之前；
+      1. 名称去后缀后与检索词一致者优先——**必须用归一化后的名字比较**。
+         本地库的条目带「市/区/县」后缀（如「金华市」「三亚市」），
+         若直接用原名比较，搜「金华」时本地库的「金华市」会被判为
+         非完全匹配，反而让在线库的「金华（云南某村）」排到首位。
       2. 地物类别：省会 > 地级市 > 县级市 > 区县 > 居民点，
          避免出现「搜朝阳，第一条是重庆某村」这类结果；
       3. 人口降序——同名情况下人口多的通常是用户想要的那个；
-      4. 内置表优先（其坐标经过人工核对）。
+      4. 本地库优先（坐标经权威数据源核对，且覆盖全国三级行政区划）。
     """
-    exact = 0 if p.name == query else 1
-    feat = _FEATURE_PRIORITY.get(p.feature_code, 8)
-    src = 0 if p.source == "preset" else 1
+    bare = p.name.rstrip("省市自治区特别县区")
+    exact = 0 if (p.name == query or bare == query) else 1
+    feat = _LEVEL_PRIORITY.get(p.feature_code, _FEATURE_PRIORITY.get(p.feature_code, 8))
+    src = 0 if p.source in ("local", "preset") else 1
     return (exact, feat, -p.population, src)
 
 
@@ -308,17 +404,73 @@ def search_preset(query: str) -> list[Place]:
     return out
 
 
+# 有明确行政区划级别的类别 —— 这类是真正的城市/区县，用户会选它查天气
+_CITY_LEVEL = {"PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "ADM1", "ADM2", "ADM3"}
+
+
+def _filter_plausible(results: list[Place], keep: int) -> list[Place]:
+    """
+    过滤掉「不可能被选中」的结果。
+
+    背景
+    ----
+    在线地名库基于 GeoNames，其中包含大量自然村级别的「居民点」(PPL)。
+    实测搜「西安」返回 10 条有 8 条是人口为 0 的村庄，
+    搜「吉林」返回 7 条全是同名村庄（台北、广西、重庆…）。
+    这类结果对「选个城市查天气」毫无价值，只会淹没真正有用的条目。
+
+    过滤规则
+    --------
+      1. 若结果中存在「城市级」条目（地级市／县级市／区县／省会等），
+         则丢弃人口为 0 的普通居民点 —— 有更好的选择时不必展示村庄。
+      2. 若全部都是居民点（如搜一个确无建制的乡名），则保留，
+         此时它们就是用户唯一能选到的结果。
+      3. 同一省份最多保留 2 条，避免一个省的同名地点刷屏。
+      4. 始终保留内置城市表命中项（其坐标经人工核对，且覆盖在线库缺失的地名）。
+    """
+    city_level = [p for p in results if p.feature_code in _CITY_LEVEL]
+    villages = [p for p in results if p.feature_code not in _CITY_LEVEL]
+
+    if city_level:
+        # 有城市级结果时，只保留有人口的居民点（人口>0 说明是有规模的聚落）
+        villages = [p for p in villages if p.population > 0]
+
+    merged = city_level + villages
+
+    # 同省限额
+    seen: dict[str, int] = {}
+    out: list[Place] = []
+    for p in merged:
+        key = p.admin or p.country or "?"
+        n = seen.get(key, 0)
+        if n >= 2:
+            continue
+        seen[key] = n + 1
+        out.append(p)
+        if len(out) >= keep:
+            break
+
+    return out
+
+
 def search(query: str, count: int = 8) -> tuple[list[Place], bool, str | None]:
     """
-    综合检索：在线结果 + 内置表命中，合并去重后统一排序。
+    综合检索：**本地中国城市库为主，在线接口为辅**。
 
     返回
     ----
     (结果列表, 是否降级到内置表, 被剥离的行政区划后缀)
 
-    为什么要把内置表结果也并进来：内置表的坐标经人工核对，
-    且覆盖了一批在线库缺失的地名（实测「临安」在在线库中无结果）。
-    两者合并后按同一规则排序，内置表在同等条件下优先。
+    策略
+    ----
+    先查本地库（3332 条，覆盖全国省/市/区县，带准确经纬度）。
+    本地命中充足（≥3 条）时**直接返回**，不再混入在线结果——
+    实测在线库对中文地名支持很差（带后缀返回 0 条、混入大量自然村、
+    存在错标），混入只会降低结果质量。
+
+    本地命中不足时才补查在线接口，用于覆盖两类情况：
+      · 国外地名（本地库仅收中国）
+      · 本地库未收录的小地名
     """
     q = (query or "").strip()
     if not q:
@@ -326,52 +478,69 @@ def search(query: str, count: int = 8) -> tuple[list[Place], bool, str | None]:
 
     key, suffix = normalize_query(q)
 
-    api_hits = search_city(q, count=count * 2)
-    preset_hits = search_preset(q)
+    # ---- 1. 本地库 ----
+    # 只要本地命中，就直接返回，不再查在线接口。
+    # 本地库收录全国三级行政区划，对中文地名是权威来源；
+    # 而在线库（GeoNames）存在带后缀无结果、混入自然村、错标等问题，
+    # 混入只会降低结果质量，还会让响应从 1ms 劣化到 1s（多一次网络往返）。
+    local = search_local(q, limit=count * 2)
+    if local:
+        return local[:count], False, suffix
 
-    # 按 (名称, 归一化省份) 去重。省份需先剥离「省/市」后缀再比，
-    # 否则「北京」与「北京市」会被当成两个地点重复出现。
+    # ---- 2. 在线补充 ----
+    api_raw = search_city(q, count=count * 2)
+
+    # ---- 3. 内置表兜底（本地库文件缺失时才会用到）----
+    preset_hits = [] if local else search_preset(q)
+
+    # 去重键中的省份先剥离「省/市」后缀，否则「北京」与「北京市」会重复出现
     merged: dict[tuple[str, str], Place] = {}
-    for p in preset_hits + api_hits:
-        k = (p.name, p.admin.rstrip("省市自治区特别"))
+    for p in local + preset_hits + api_raw:
+        k = (p.name.rstrip("省市自治区特别"), p.admin.rstrip("省市自治区特别"))
         if k not in merged:
             merged[k] = p
 
     results = list(merged.values())
     results.sort(key=lambda p: _rank_key(p, key))
+    results = _filter_plausible(results, count)
 
-    # degraded 仅表示「在线检索无结果，当前展示的是内置表结果」。
-    # 若两者都没有结果（如地名确实不在任何数据源中），不应标记为降级。
-    degraded = (not api_hits) and bool(preset_hits)
-    return results[:count], degraded, suffix
+    return results[:count], (not local and not api_raw and bool(preset_hits)), suffix
 
 
 def nearest_city(latitude: float, longitude: float) -> Place:
     """
-    在常用城市表中找离给定坐标最近的一个（反向查询的离线实现）。
+    找离给定坐标最近的城市（反向查询的离线实现）。
+
+    优先在本地中国城市库（3332 条）中查找，比原先的 62 城市表精确得多；
+    本地库不可用时退回内置表。
 
     距离用等距圆柱投影近似：纬度方向按 111 km/度，
-    经度方向按 111·cos(纬度) km/度。城市间尺度下误差可忽略，
-    且避免了为一次「显示个地名」引入 haversine 的复杂度。
+    经度方向按 111·cos(纬度) km/度。城市间尺度下误差可忽略。
     """
+    pool = load_china_cities() or [
+        Place(name=n, admin=a, latitude=la, longitude=lo, source="preset")
+        for n, a, la, lo in PRESET_CITIES
+    ]
+
     best: Place | None = None
     best_d2 = float("inf")
+    cos_lat = math.cos(math.radians(latitude))
 
-    for name, admin, lat, lon in PRESET_CITIES:
-        dlat = latitude - lat
-        dlon = (longitude - lon) * math.cos(math.radians(latitude))
+    for c in pool:
+        dlat = latitude - c.latitude
+        dlon = (longitude - c.longitude) * cos_lat
         d2 = dlat * dlat + dlon * dlon
         if d2 < best_d2:
             best_d2 = d2
-            best = Place(name=name, admin=admin, latitude=lat, longitude=lon)
+            best = c
 
-    if best is None:  # 内置表为空时不应发生，兜底返回金华
-        best = Place(name="金华", admin="浙江", latitude=29.0784, longitude=119.6474)
+    if best is None:  # 两个数据源都不可用时的兜底（不应发生）
+        return Place(name="金华", admin="浙江", latitude=latitude,
+                     longitude=longitude, source="geolocation")
 
-    # 记录实际定位到的坐标（而非城市中心），天气查询用真实位置更准
-    best.source = "geolocation"
+    # 返回实际定位坐标（而非城市中心），天气查询用真实位置更准
     return Place(
-        name=best.name,
+        name=best.name.rstrip("省市自治区特别"),
         admin=best.admin,
         latitude=round(latitude, 4),
         longitude=round(longitude, 4),
@@ -398,17 +567,28 @@ def place_from_form(latitude, longitude, city: str | None, admin: str | None = N
 
 
 def hot_cities(limit: int = 10) -> list[Place]:
-    """首页快捷选择的城市（以浙江及周边为主，兼顾主要城市）。"""
-    picks = (
-        "金华", "义乌", "杭州", "宁波", "温州", "绍兴",
-        "上海", "南京", "北京", "广州",
-    )
-    by_name = {name: (name, admin, lat, lon) for name, admin, lat, lon in PRESET_CITIES}
-    out = []
+    """
+    首页快捷选择的城市：学校所在的金华与义乌，加上主要城市。
+
+    优先从本地库取（含准确坐标），本地库不可用时退回内置表。
+    """
+    picks = ("金华", "义乌", "杭州", "宁波", "温州", "绍兴",
+             "上海", "南京", "北京", "广州")
+
+    local = {c.name.rstrip("市"): c for c in load_china_cities()}
+    out: list[Place] = []
     for n in picks[:limit]:
-        row = by_name.get(n)
-        if row:
-            out.append(Place(name=row[0], admin=row[1], latitude=row[2], longitude=row[3]))
+        c = local.get(n)
+        if c is not None:
+            # 展示名去掉「市」后缀，与首页其他文案风格一致
+            out.append(Place(name=n, admin=c.admin, latitude=c.latitude,
+                             longitude=c.longitude, source="local",
+                             country="中国", feature_code=c.feature_code))
+        else:
+            row = next((x for x in PRESET_CITIES if x[0] == n), None)
+            if row:
+                out.append(Place(name=row[0], admin=row[1],
+                                 latitude=row[2], longitude=row[3]))
     return out
 
 

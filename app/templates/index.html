@@ -65,7 +65,7 @@
         <span class="loc-src">
           {% set s = loc.source if loc else '' %}
           {% if s == 'geolocation' %}定位
-          {% elif s in ('api', 'preset', 'session') %}已选
+          {% elif s in ('local', 'api', 'preset', 'session') %}已选
           {% elif s == 'profile' %}资料
           {% elif s == 'url' %}链接
           {% else %}默认{% endif %}
