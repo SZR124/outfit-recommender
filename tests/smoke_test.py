@@ -60,6 +60,17 @@ def main() -> int:
         check("显示注册引导", "登录后" in body and "注册" in body)
         check("不显示反馈表单", "穿着反馈" not in body)
 
+    # ---------------- 昨日对比与明日预报 ----------------
+    print("\n[1b] 昨日对比与明日预报")
+    if "无法获取气象数据" not in body:
+        check("显示昨日对比模块", "对比昨日" in body and "cmp-track" in body)
+        check("对比含冷热结论", "cmp-badge" in body)
+        check("对比含穿衣建议", "cmp-advice" in body)
+        check("显示明日预报模块", "明日预报" in body)
+        check("明日含建议搭配", "day-outfit" in body)
+    else:
+        print("       气象接口不可用，跳过")
+
     # ---------------- 旧路径兼容 ----------------
     print("\n[2] 路径兼容")
     r = client.get("/recommend/")

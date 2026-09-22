@@ -817,6 +817,166 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .split-wide { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; }
 
 /* ============================================================
+   昨日对比
+   ============================================================ */
+.cmp {
+  position: relative;
+  margin-bottom: 22px;
+  padding: 18px 22px 18px 25px;
+  background: var(--th-surface);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-lg);
+  box-shadow: 0 1px 2px rgba(60, 70, 150, .04), 0 10px 34px rgba(60, 70, 150, .07);
+}
+
+/* 左侧色条表达冷热方向：冷偏蓝、暖偏金、相当为中性 */
+.cmp::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: var(--th-ink-4);
+}
+.cmp-cold::before { background: var(--th-blue); }
+.cmp-warm::before { background: var(--th-gold); }
+.cmp-same::before { background: var(--th-ink-4); }
+
+.cmp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.cmp-badge {
+  font-size: 11.5px;
+  letter-spacing: .08em;
+  padding: 2px 10px;
+  border-radius: var(--th-r-sm);
+  border: 1px solid var(--th-line-2);
+  color: var(--th-ink-2);
+}
+.cmp-cold .cmp-badge { color: var(--th-blue); border-color: rgba(61, 126, 232, .35); background: rgba(61, 126, 232, .07); }
+.cmp-warm .cmp-badge { color: #8a6d1e; border-color: rgba(184, 148, 46, .38); background: var(--th-gold-soft); }
+
+.cmp-delta {
+  margin-left: auto;
+  font-family: var(--th-mono);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.cmp-cold .cmp-delta { color: var(--th-blue); }
+.cmp-warm .cmp-delta { color: #8a6d1e; }
+.cmp-same .cmp-delta { color: var(--th-ink-3); }
+
+.cmp-track {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  flex-wrap: wrap;
+}
+
+.cmp-col { flex: none; }
+.cmp-col.is-today .readout { color: var(--th-violet); }
+
+.cmp-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 2px;
+}
+
+.cmp-arrow { color: var(--th-ink-4); font-size: 15px; line-height: 1; }
+
+.cmp-date {
+  font-size: 11px;
+  letter-spacing: .05em;
+  color: var(--th-ink-3);
+  margin-top: 5px;
+}
+
+.cmp-meta {
+  margin-left: auto;
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.cmp-meta-row { display: flex; flex-direction: column; gap: 3px; }
+.cmp-meta-row .k {
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  color: var(--th-ink-3);
+}
+.cmp-meta-row .v {
+  font-family: var(--th-mono);
+  font-size: 14px;
+  color: var(--th-ink);
+}
+
+.cmp-advice {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--th-line);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--th-ink-2);
+}
+
+/* ============================================================
+   明日预报
+   ============================================================ */
+.day-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+}
+
+.day-outfit {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 15px 18px;
+  background: rgba(106, 90, 224, .05);
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-md);
+}
+
+.day-outfit-clo {
+  margin-left: auto;
+  flex: none;
+  text-align: right;
+}
+.day-outfit-clo .readout { color: var(--th-violet); }
+
+.day-hint {
+  margin-top: 15px;
+  padding: 11px 15px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #7a6321;
+  background: var(--th-gold-soft);
+  border: 1px solid rgba(184, 148, 46, .3);
+  border-radius: var(--th-r-sm);
+}
+
+@media (max-width: 620px) {
+  .cmp-track { gap: 16px; }
+  .cmp-meta { margin-left: 0; width: 100%; }
+  .day-metrics { gap: 20px; }
+  .day-outfit { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .day-outfit-clo { margin-left: 0; text-align: left; }
+}
+
+/* ============================================================
    动效：从容、有仪式感（与工业风相反的取向）
    ============================================================ */
 

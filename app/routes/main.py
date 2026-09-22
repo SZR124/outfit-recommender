@@ -1,5 +1,5 @@
 """
-首页路由 —— 今日推荐
+首页路由 —— 今日推荐 + 昨日对比 + 明日预报
 
 设计决策：把首页直接做成推荐页，而不是传统的「介绍页 + 二级页面」。
 
@@ -10,6 +10,11 @@
 
 这样未登录用户第一屏就能看到实际可用的结果，
 而不是先被要求注册——这对后续收集反馈数据也更友好。
+
+天气信息的三个时间维度都在本页闭环：
+    昨天 → 用于对比（今天比昨天冷还是暖，要不要增减衣服）
+    今天 → 用于当下的推荐（原有逻辑）
+    明天 → 用于提前准备（明天穿什么，今晚就能决定）
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ def index():
     city = request.args.get("city")
 
     # ---- 气象数据（优先使用登录用户保存的位置）----
+    # 一次请求即包含今天 / 昨天 / 明天（见 services/weather.py）
     weather = None
     error = None
     try:
@@ -51,12 +57,28 @@ def index():
 
     # ---- 推荐（访客与登录用户走同一链路）----
     result = None
+    comparison = None
+    tomorrow = None
+    tomorrow_rec = None
+
     if weather is not None:
+        comparison = weather.compare_with_yesterday()
+        tomorrow = weather.tomorrow_daily
+
         with session_scope() as s:
             result = build_recommendation(
                 s, user, weather, activity=activity, occasion=occasion,
                 persist=user is not None,
             )
+
+            if tomorrow is not None:
+                # 明日推荐不落库（persist=False）：
+                # Recommendation 记录是穿着反馈的挂载点，而明天的衣服还没穿，
+                # 落库只会产生一批永远拿不到反馈的孤儿记录，反而污染校准样本。
+                tomorrow_rec = build_recommendation(
+                    s, user, tomorrow.to_weather(city_name=weather.city_name),
+                    activity=activity, occasion=occasion, persist=False,
+                )
 
     return render_template(
         "index.html",
@@ -64,5 +86,8 @@ def index():
         weather=weather,
         error=error,
         r=result,
+        cmp=comparison,
+        tomorrow=tomorrow,
+        tomorrow_r=tomorrow_rec,
         config=current_app.config,
     )
