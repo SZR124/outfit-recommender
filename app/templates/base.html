@@ -11,7 +11,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#faf7f2">
+  <meta name="theme-color" content="#f6f7fc">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
   <link href="{{ url_for('static', filename='css/ak-base.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/ak-theme.css') }}" rel="stylesheet">
@@ -47,7 +47,7 @@
   </div>
 </div>
 
-<div class="wrap hud-in" style="padding-top:26px">
+<div class="wrap th-in" style="padding-top:26px">
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
@@ -67,7 +67,6 @@
 </div>
 
 <div class="foot">
-  <div class="hud-ruler"></div>
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
     气象数据 Open-Meteo ｜ 服装热阻 ISO 9920 ｜ REDACTED

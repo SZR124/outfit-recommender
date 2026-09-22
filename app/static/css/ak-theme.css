@@ -1,116 +1,107 @@
 /* ============================================================
-   HUD 工业主题令牌
+   主题：科技神学 Techno-theology
    ------------------------------------------------------------
-   设计约束（严格遵循）：
-     · 近黑打底，不用纯黑；面板靠比底色略亮的灰阶分层
-     · 分隔一律靠 1px 描边，不使用阴影
-     · 不使用圆角，改用 clip-path 切角
-     · 双色高对比：大面灰白 #ebebeb 对近黑
-     · 强调色只准有一个（暖琥珀），且极吝啬——
-       仅用于选中态、进度、告警，其余一律灰阶
+   整体调性：理性与神性交织，秩序与神圣感并存
+   用色：通透蓝紫，避免深色与黑色，色彩纯净
+   构图：几何范式驱动——斐波那契螺旋、同心圆、三角构图、辅助线
+   气质：高级、艺术化，像艺术博物馆而非普通二游界面
+
+   设计约束：
+     · 不使用黑色与深色底，最深仅到 #191d3a（深蓝紫，非黑）
+     · 色彩通透，面板为半透明白玻璃而非实色块
+     · 几何图形与数学曲线承担构图，不做纯装饰
+     · 金色仅用于「神性」点缀，用量极克制
    ============================================================ */
 
 :root {
-  /* ---- 灰阶底：从近黑到面板，逐级提亮 ---- */
-  --hud-bg: #141414;          /* 页面底 */
-  --hud-bg-2: #181818;        /* 次级底（顶栏、页脚） */
-  --hud-panel: #1e1e1e;       /* 一级面板 */
-  --hud-panel-2: #222222;     /* 二级面板 */
-  --hud-panel-3: #2b2b2b;     /* 抬升面板（选中、内嵌高亮） */
+  /* ---- 底：通透蓝紫白，无深色 ---- */
+  --th-bg: #f6f7fc;
+  --th-bg-2: #eef0fa;
+  --th-surface: rgba(255, 255, 255, .66);
+  --th-surface-2: rgba(255, 255, 255, .86);
+  --th-surface-3: rgba(255, 255, 255, .96);
 
-  /* ---- 1px 描边：唯一的分隔手段 ---- */
-  --hud-line: #2e2e2e;
-  --hud-line-2: #3a3a3a;
-  --hud-line-3: #4d4d4d;
+  /* ---- 描边：淡蓝紫发丝线 ---- */
+  --th-line: rgba(90, 100, 190, .15);
+  --th-line-2: rgba(90, 100, 190, .28);
+  --th-line-3: rgba(90, 100, 190, .44);
 
-  /* ---- 灰白文字：大面对比色 ---- */
-  --hud-tx: #ebebeb;
-  --hud-tx-2: #9a9a9a;
-  --hud-tx-3: #5e5e5e;
-  --hud-tx-4: #3d3d3d;        /* 极弱：刻度、装饰 */
+  /* ---- 文字：深蓝紫，不用黑 ---- */
+  --th-ink: #191d3a;
+  --th-ink-2: #565d8e;
+  --th-ink-3: #949ac6;
+  --th-ink-4: #b9bede;
 
-  /* ---- 唯一强调色：暖琥珀 ---- */
-  --hud-ac: #f0a020;
-  --hud-ac-dim: rgba(240, 160, 32, .14);
-  --hud-ac-line: rgba(240, 160, 32, .42);
+  /* ---- 主色：蓝紫通透 ---- */
+  --th-violet: #6a5ae0;
+  --th-blue: #3d7ee8;
+  --th-cyan: #35b6d4;
 
-  /* ---- 切角尺寸 ---- */
-  --cut-s: 6px;
-  --cut-m: 10px;
-  --cut-l: 16px;
+  /* ---- 神性金：极克制的点缀 ---- */
+  --th-gold: #b8942e;
+  --th-gold-soft: rgba(184, 148, 46, .16);
 
-  /* ---- 硬切动效：不用 ease ---- */
-  --hud-t: 90ms steps(3, end);
-  --hud-t-fast: 60ms steps(2, end);
+  /* ---- 光晕（通透感的来源） ---- */
+  --th-glow-v: rgba(106, 90, 224, .16);
+  --th-glow-b: rgba(61, 126, 232, .12);
+  --th-glow-c: rgba(53, 182, 212, .1);
+
+  /* ---- 圆角：介于锐利与柔和之间，博物馆气质 ---- */
+  --th-r-sm: 3px;
+  --th-r-md: 6px;
+  --th-r-lg: 10px;
 
   /* ---- 字体 ---- */
-  --hud-sans: "Bahnschrift", "Noto Sans SC", "Source Han Sans SC",
-              "Microsoft YaHei", system-ui, sans-serif;
-  --hud-mono: "Cascadia Code", "Consolas", "JetBrains Mono",
-              ui-monospace, monospace;
+  /* 标题用衬线，是「艺术博物馆 / 神学典籍」气质的核心来源 */
+  --th-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC",
+              "SimSun", "Georgia", serif;
+  --th-sans: "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+             "Microsoft YaHei", system-ui, sans-serif;
+  --th-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
 
-  /* ---- 切角形状（供 clip-path 复用） ---- */
-  /* 切掉左上与右下两角 */
-  --cut-2: polygon(
-    var(--cut-m) 0, 100% 0, 100% calc(100% - var(--cut-m)),
-    calc(100% - var(--cut-m)) 100%, 0 100%, 0 var(--cut-m)
-  );
-  /* 只切右上角 */
-  --cut-tr: polygon(0 0, calc(100% - var(--cut-l)) 0, 100% var(--cut-l), 100% 100%, 0 100%);
-  /* 只切左下角 */
-  --cut-bl: polygon(0 0, 100% 0, 100% 100%, var(--cut-m) 100%, 0 calc(100% - var(--cut-m)));
-  /* 斜切平行四边形（用于标签、按钮） */
-  --skew: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  /* ---- 动效：从容，有仪式感 ---- */
+  --th-t: 240ms cubic-bezier(.22, .61, .36, 1);
+  --th-t-slow: 520ms cubic-bezier(.22, .61, .36, 1);
 }
 
-/* ---------------- 覆盖 skill base 的令牌 ---------------- */
+/* ---------------- 覆盖 skill base 令牌 ---------------- */
 :root {
-  --ak-bg-deep: var(--hud-bg);
-  --ak-bg-primary: var(--hud-bg);
-  --ak-bg-secondary: var(--hud-bg-2);
-  --ak-bg-card: var(--hud-panel);
-  --ak-bg-card-hover: var(--hud-panel-2);
-  --ak-bg-overlay: rgba(20, 20, 20, .94);
+  --ak-bg-deep: var(--th-bg);
+  --ak-bg-primary: var(--th-bg);
+  --ak-bg-secondary: var(--th-bg-2);
+  --ak-bg-card: #ffffff;
+  --ak-bg-card-hover: var(--th-bg-2);
+  --ak-bg-overlay: rgba(255, 255, 255, .9);
 
-  --ak-text-primary: var(--hud-tx);
-  --ak-text-secondary: var(--hud-tx-2);
-  --ak-text-muted: var(--hud-tx-3);
-  --ak-text-accent: var(--hud-ac);
+  --ak-text-primary: var(--th-ink);
+  --ak-text-secondary: var(--th-ink-2);
+  --ak-text-muted: var(--th-ink-3);
+  --ak-text-accent: var(--th-violet);
 
-  /* 状态色全部收归唯一强调色，避免出现第二种彩色 */
-  --ak-accent-blue: var(--hud-ac);
-  --ak-accent-amber: var(--hud-ac);
-  --ak-accent-red: var(--hud-ac);
-  --ak-accent-green: var(--hud-ac);
+  --ak-accent-blue: var(--th-blue);
+  --ak-accent-amber: var(--th-gold);
+  --ak-accent-red: #c0576e;
+  --ak-accent-green: #3f9e7c;
 
-  --ak-border: 1px solid var(--hud-line);
-  --ak-border-active: 1px solid var(--hud-line-3);
-  --ak-border-accent: 1px solid var(--hud-ac-line);
+  --ak-border: 1px solid var(--th-line);
+  --ak-border-active: 1px solid var(--th-line-2);
+  --ak-border-accent: 1px solid var(--th-line-3);
 
-  /* 规格要求不使用阴影——统一置空，防止 skill 组件带出阴影 */
-  --ak-shadow-sm: none;
-  --ak-shadow-md: none;
-  --ak-shadow-lg: none;
-  --ak-glow-blue: none;
-  --ak-glow-amber: none;
+  --ak-shadow-sm: 0 1px 2px rgba(60, 70, 150, .05), 0 2px 8px rgba(60, 70, 150, .04);
+  --ak-shadow-md: 0 2px 6px rgba(60, 70, 150, .06), 0 10px 30px rgba(60, 70, 150, .08);
+  --ak-shadow-lg: 0 4px 12px rgba(60, 70, 150, .08), 0 22px 60px rgba(60, 70, 150, .12);
+  --ak-glow-blue: 0 0 0 3px rgba(106, 90, 224, .1);
+  --ak-glow-amber: 0 0 0 3px rgba(184, 148, 46, .12);
 
-  /* 不使用圆角 */
-  --ak-radius-sm: 0;
-  --ak-radius-md: 0;
-  --ak-radius-lg: 0;
+  --ak-radius-sm: var(--th-r-sm);
+  --ak-radius-md: var(--th-r-md);
+  --ak-radius-lg: var(--th-r-lg);
 
-  --ak-font-sans: var(--hud-sans);
-  --ak-font-mono: var(--hud-mono);
-  --ak-transition: var(--hud-t);
+  --ak-font-sans: var(--th-sans);
+  --ak-font-mono: var(--th-mono);
+  --ak-transition: var(--th-t);
 }
 
-/* skill base 中的阴影组件在本主题下需显式清除 */
-.ak-glass,
-.ak-card,
-.ak-panel {
-  box-shadow: none;
-  border-radius: 0;
-}
-
-/* 暗底上噪点需略强才有质感 */
-.ak-noise::before { opacity: .05; }
+/* 暗底专用的纹理在通透亮色主题下不适用 */
+.ak-scanlines::after { display: none; }
+.ak-noise::before { opacity: .022; }
