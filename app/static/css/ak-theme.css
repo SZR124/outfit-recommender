@@ -1,0 +1,145 @@
+/* ============================================================
+   Arknights UI — Theme: Laterano (众生行记·蓝白圣洁)
+   Inspired by Arknights Laterano Event Series
+   (Zwillingstürme / Hortus de Escapismo / The Masses' Travels)
+   ============================================================
+   Ecclesiastical blue-white-gold theme with stained glass motifs.
+   Drop after arknights-base.css to override color tokens.
+   NOTE: This is a LIGHT-MODE theme. Body text is dark on light.
+   ============================================================ */
+
+:root {
+  /* --- Background (ivory/parchment → navy) --- */
+  --ak-bg-deep: #f2efe8;
+  --ak-bg-primary: #faf7f2;
+  --ak-bg-secondary: #f0ece4;
+  --ak-bg-card: #ffffff;
+  --ak-bg-card-hover: #f7f2ea;
+  --ak-bg-overlay: rgba(250, 247, 242, 0.85);
+
+  /* --- Dark surface for contrast panels --- */
+  --ak-bg-navy: #1a2640;
+
+  /* --- Text (dark on light) --- */
+  --ak-text-primary: #1a2238;
+  --ak-text-secondary: #5c6072;
+  --ak-text-muted: #9498a8;
+  --ak-text-accent: #c9a84c;
+
+  /* --- Accent Colors (gold + stained glass blue + rose) --- */
+  --ak-accent-blue: #2e6eb0;
+  --ak-accent-amber: #c9a84c;
+  --ak-accent-red: #b8445c;
+  --ak-accent-green: #4a8c60;
+  --ak-accent-rose: #c44b6b;
+
+  /* --- Borders (visible on light surfaces) --- */
+  --ak-border: 1px solid rgba(30, 40, 60, 0.1);
+  --ak-border-active: 1px solid rgba(30, 40, 60, 0.2);
+  --ak-border-accent: 1px solid rgba(201, 168, 76, 0.4);
+
+  /* --- Shadows (lighter, softer for light theme) --- */
+  --ak-shadow-sm: 0 2px 8px rgba(30, 40, 60, 0.06);
+  --ak-shadow-md: 0 8px 24px rgba(30, 40, 60, 0.1);
+  --ak-shadow-lg: 0 16px 48px rgba(30, 40, 60, 0.15);
+  --ak-glow-blue: 0 0 16px rgba(46, 110, 176, 0.1);
+  --ak-glow-amber: 0 0 20px rgba(201, 168, 76, 0.18);
+}
+
+/* ------------------------------------------------------
+   Theme-Specific Overrides
+   ------------------------------------------------------ */
+
+/* Frosted glass is whiter for this theme */
+.ak-glass {
+  background: rgba(250, 247, 242, 0.8);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+}
+
+/* Cards get a more defined shadow on light bg */
+.ak-card {
+  box-shadow: var(--ak-shadow-sm);
+}
+
+/* ------------------------------------------------------
+   Theme-Specific: Stained Glass & Gold Filigree
+   ------------------------------------------------------ */
+
+/* Gold ornamental border — for featured panels */
+.ak-border--gold {
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  position: relative;
+}
+.ak-border--gold::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1px solid rgba(201, 168, 76, 0.1);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Stained glass panel — deep navy background with colored accents */
+.ak-glass--stained {
+  background: var(--ak-bg-navy);
+  border: 1px solid rgba(201, 168, 76, 0.25);
+  color: #e8e0d0;
+  position: relative;
+  overflow: hidden;
+}
+.ak-glass--stained::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(46, 110, 176, 0.15), transparent 60%),
+    radial-gradient(ellipse at 80% 60%, rgba(196, 75, 107, 0.1), transparent 50%),
+    radial-gradient(ellipse at 50% 20%, rgba(201, 168, 76, 0.08), transparent 50%);
+  pointer-events: none;
+}
+.ak-glass--stained > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Gold accent button */
+.ak-btn--gold {
+  background: rgba(201, 168, 76, 0.08);
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  color: #8a7030;
+}
+.ak-btn--gold:hover {
+  background: rgba(201, 168, 76, 0.15);
+  border-color: rgba(201, 168, 76, 0.5);
+  box-shadow: 0 0 16px rgba(201, 168, 76, 0.12);
+}
+
+/* Rose accent — for attention-grabbing elements */
+.ak-accent--rose {
+  color: var(--ak-accent-rose);
+}
+
+/* Gold divider */
+.ak-divider--gold {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(201, 168, 76, 0.2),
+    rgba(201, 168, 76, 0.4),
+    rgba(201, 168, 76, 0.2),
+    transparent
+  );
+  border: none;
+  margin: 16px 0;
+}
+
+/* Navy panel (for contrast on light pages) */
+.ak-panel--navy {
+  background: var(--ak-bg-navy);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e0dcd4;
+}
+.ak-panel--navy .ak-text-primary { color: #e0dcd4; }
+.ak-panel--navy .ak-text-secondary { color: #a09888; }

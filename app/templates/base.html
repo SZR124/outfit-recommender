@@ -1,17 +1,21 @@
 {# ============================================================
    基础布局
-   设计语言：明日方舟式蓝白配色
-             —— 亮色底 + 深藏青重点块 + 蓝色单一强调色
-             辅以 DeepSeek 官网的克制留白与精确排版
+   样式基于 arknights-ui-style 设计系统：
+     ak-base.css   —— 基础令牌、噪点、菱形状态点、六边形等
+     ak-theme.css  —— Laterano 众生行记（蓝白圣洁）亮色主题
+     app.css       —— 项目层布局与组件
+   规范要点：圆角不超过 8px / 卡片带噪点 / 强调色仅用于功能高亮
    ============================================================ #}
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07080b">
+  <meta name="theme-color" content="#faf7f2">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
-  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/ak-base.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/ak-theme.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
 </head>
 <body>
 

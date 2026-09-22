@@ -1,0 +1,249 @@
+/* ============================================================
+   Arknights UI Design System — Base CSS
+   "Tactical Industrial Minimalism"
+   ============================================================
+   Drop into any HTML page. No build step required.
+   Default color tokens below are overridden by theme files:
+     theme-originium.css   — 源石花海 (warm amber/violet, DEFAULT)
+     theme-blue-white.css  — 众生行记 (ecclesiastical blue-white-gold)
+     theme-industrial.css  — 终末地工业 (safety yellow-black)
+   Load one theme after this file to apply.
+   ============================================================ */
+
+/* ------------------------------------------------------
+   CSS Custom Properties (Design Tokens)
+   ------------------------------------------------------ */
+:root {
+  /* --- Background --- */
+  --ak-bg-deep: #0e0e12;
+  --ak-bg-primary: #1a1a1e;
+  --ak-bg-secondary: #1e1e24;
+  --ak-bg-card: #252532;
+  --ak-bg-card-hover: #2c2c3a;
+  --ak-bg-overlay: rgba(20, 20, 28, 0.75);
+
+  /* --- Text --- */
+  --ak-text-primary: #e8e8ec;
+  --ak-text-secondary: #9a9aa0;
+  --ak-text-muted: #6a6a78;
+  --ak-text-accent: #66d9f6;
+
+  /* --- Accent Colors --- */
+  --ak-accent-blue: #4dc9f6;
+  --ak-accent-amber: #f5a623;
+  --ak-accent-red: #d9444a;
+  --ak-accent-green: #4ec96a;
+
+  /* --- Borders --- */
+  --ak-border: 1px solid rgba(255, 255, 255, 0.08);
+  --ak-border-active: 1px solid rgba(255, 255, 255, 0.18);
+  --ak-border-accent: 1px solid rgba(102, 217, 246, 0.3);
+
+  /* --- Shadows --- */
+  --ak-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --ak-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --ak-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --ak-glow-blue: 0 0 12px rgba(77, 201, 246, 0.15);
+  --ak-glow-amber: 0 0 12px rgba(245, 166, 35, 0.15);
+
+  /* --- Spacing --- */
+  --ak-space-xs: 4px;
+  --ak-space-sm: 8px;
+  --ak-space-md: 16px;
+  --ak-space-lg: 24px;
+  --ak-space-xl: 32px;
+  --ak-space-2xl: 48px;
+
+  /* --- Border Radius --- */
+  --ak-radius-sm: 2px;
+  --ak-radius-md: 4px;
+  --ak-radius-lg: 8px;
+
+  /* --- Typography --- */
+  --ak-font-sans: "Bahnschrift", "Noto Sans SC", "Source Han Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --ak-font-mono: "Cascadia Code", "Fira Code", "JetBrains Mono", "Consolas",
+    monospace;
+  --ak-font-display: "Novecento Wide", "Bahnschrift", "Noto Sans SC", sans-serif;
+
+  --ak-text-xs: 0.75rem;
+  --ak-text-sm: 0.875rem;
+  --ak-text-base: 1rem;
+  --ak-text-lg: 1.25rem;
+  --ak-text-xl: 1.5rem;
+  --ak-text-2xl: 2rem;
+
+  /* --- Transition --- */
+  --ak-transition: 150ms ease-out;
+}
+
+/* ------------------------------------------------------
+   Reset & Base
+   ------------------------------------------------------ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--ak-font-sans);
+  font-size: var(--ak-text-base);
+  color: var(--ak-text-primary);
+  background: var(--ak-bg-deep);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------
+   Utility Classes
+   ------------------------------------------------------ */
+
+/* Frosted glass panel */
+.ak-glass {
+  background: var(--ak-bg-overlay);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: var(--ak-border);
+  border-radius: var(--ak-radius-md);
+  box-shadow: var(--ak-shadow-md);
+}
+
+/* Subtle border card */
+.ak-card {
+  background: var(--ak-bg-card);
+  border: var(--ak-border);
+  border-radius: var(--ak-radius-md);
+  padding: var(--ak-space-lg);
+  transition: border-color var(--ak-transition), background var(--ak-transition);
+}
+.ak-card:hover {
+  background: var(--ak-bg-card-hover);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Noise texture overlay — apply to a ::before or dedicated element */
+.ak-noise {
+  position: relative;
+}
+.ak-noise::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px;
+  z-index: 1;
+  border-radius: inherit;
+}
+.ak-noise > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Scanline overlay (CRT-style, use sparingly) */
+.ak-scanlines {
+  position: relative;
+}
+.ak-scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.06;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.3) 2px,
+    rgba(0, 0, 0, 0.3) 4px
+  );
+}
+
+/* Thin divider */
+.ak-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  margin: var(--ak-space-md) 0;
+}
+
+/* Glow accent on focus/hover */
+.ak-glow {
+  transition: box-shadow var(--ak-transition);
+}
+.ak-glow:focus,
+.ak-glow:hover {
+  box-shadow: var(--ak-glow-blue);
+  outline: none;
+}
+
+/* Vignette (darken edges of a card/image) */
+.ak-vignette {
+  position: relative;
+}
+.ak-vignette::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 50%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+  border-radius: inherit;
+}
+
+/* Status indicator dots */
+.ak-status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.ak-status--normal {
+  background: var(--ak-accent-green);
+  box-shadow: 0 0 6px rgba(78, 201, 106, 0.5);
+}
+.ak-status--warning {
+  background: var(--ak-accent-amber);
+  box-shadow: 0 0 6px rgba(245, 166, 35, 0.5);
+}
+.ak-status--critical {
+  background: var(--ak-accent-red);
+  box-shadow: 0 0 6px rgba(217, 68, 74, 0.5);
+}
+
+/* Hexagon icon container (inline) */
+.ak-hex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: var(--ak-bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: var(--ak-text-xs);
+}
+
+/* Dashed border utility (for HUD-style panels) */
+.ak-border-dashed {
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+/* Monospace data readout */
+.ak-data {
+  font-family: var(--ak-font-mono);
+  font-size: var(--ak-text-sm);
+  color: var(--ak-text-secondary);
+}
+.ak-data--accent {
+  color: var(--ak-accent-blue);
+}
