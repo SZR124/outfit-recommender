@@ -43,7 +43,12 @@ instance/*.db
 .env.local
 *.env
 
-# ===== 模型权重（体积大，单独管理）=====
+# ===== 数据集（体积大，用脚本下载，不入版本库）=====
+data/thermal_db/*.csv.gz
+data/thermal_db/*.csv
+!data/thermal_db/.gitkeep
+
+# ===== 模型权重（体积大，由训练脚本生成）=====
 models/*.pkl
 models/*.joblib
 models/*.pt
