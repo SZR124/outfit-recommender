@@ -341,28 +341,44 @@ class TestAttributeTemperatureLimit(unittest.TestCase):
         self.assertFalse(needs_waterproof(10.0, 10.0), "降水概率不足时不应要求")
         self.assertFalse(needs_windproof(10.0, 2.0), "风速不足时不应要求")
 
-    def test_limit_eliminates_incoherent_warm_rain_outfits(self):
-        """20~22℃ 的雨天不应再强制重外壳，从而消除矛盾搭配。"""
+    def test_no_waterproof_forcing_in_mild_rain(self):
+        """
+        22℃ 降雨时不得因「防水」而被迫使用重外壳。
+
+        回归背景：ATTRIBUTE_MAX_TA 取 22℃ 时，该温度下雨天只能落到冲锋衣
+        一件上——它是全字典唯一的防水外层，且适温上限恰为 22℃。于是产出
+        「冲锋衣 + 短袖T恤 + 短裤」这类重外壳配夏季内搭的矛盾搭配：
+        每件单看都在温区内，合起来自相矛盾。
+
+        注意断言的是**不被强制**，而不是「不能出现外层」：
+        22℃ 微雨给出「薄夹克 + 短袖T恤 + 短裤」是合理的，
+        早先写成 assertIsNone(outer) 属过严。
+        """
+        self.assertFalse(needs_waterproof(22.0, 80.0),
+                         "22℃ 降雨不应触发防水要求")
+
         items = [
             _Item(1, _Cat("短袖T恤", "inner", 0.17, 5, 45)),
-            _Item(2, _Cat("长袖T恤", "inner", 0.22, -5, 35)),
-            _Item(3, _Cat("薄夹克", "outer", 0.30, -5, 25)),
+            _Item(2, _Cat("薄夹克", "outer", 0.30, -5, 25)),
             # 全字典唯一可用的防水外层，正是矛盾的来源
-            _Item(4, _Cat("冲锋衣", "outer", 0.40, -20, 22, wind=True, water=True)),
-            _Item(5, _Cat("短裤", "bottom", 0.08, 15, 45)),
-            _Item(6, _Cat("薄长裤", "bottom", 0.15, -5, 35)),
-            _Item(7, _Cat("凉鞋", "footwear", 0.02, 18, 45)),
-            _Item(8, _Cat("运动鞋", "footwear", 0.04, -15, 35)),
+            _Item(3, _Cat("冲锋衣", "outer", 0.40, -20, 22, wind=True, water=True)),
+            _Item(4, _Cat("短裤", "bottom", 0.08, 15, 45)),
+            _Item(5, _Cat("运动鞋", "footwear", 0.04, -15, 35)),
         ]
         ctx = build_context(ta=22.0, wind_speed=3.0, precip_prob=80.0)
-        m = enumerate_outfits(items, 0.59, ctx, top_n=1)
+        m = enumerate_outfits(items, 0.59, ctx, top_n=3)
         self.assertTrue(m.candidates)
-        top = m.candidates[0]
-        self.assertIsNone(
-            top.layers.get("outer"),
-            "22℃ 降雨时目标热阻仅 0.59 clo，不应强上外层；实际推荐："
-            + " + ".join(x.category.name for x in top.layers.values() if x),
-        )
+
+        # 硬性保证：候选中的每件单品都必须落在自己的适用温区内
+        for c in m.candidates:
+            for it in c.layers.values():
+                if it is None:
+                    continue
+                self.assertTrue(
+                    it.category.temp_min <= 22.0 <= it.category.temp_max,
+                    f"候选含超出适用温区的单品：{it.category.name}"
+                    f"（温区 {it.category.temp_min:.0f}~{it.category.temp_max:.0f}℃）",
+                )
 
 
 if __name__ == "__main__":
