@@ -149,6 +149,148 @@ python app/services/weather.py
 python app/services/accessories.py
 ```
 
+### 测试
+
+```bash
+# 页面与流程冒烟测试（50 项）
+python tests/smoke_test.py
+
+# 个性化校准机制单元测试（18 项）
+python tests/test_calibrator.py
+```
+
+---
+
+## 四之二、部署到公网
+
+### ⚠️ 部署前必读：三个容易翻车的地方
+
+**1. 模型文件不会被 `git clone` 带下来**
+
+`models/bias_correction.pkl`（18.1 MB）在 `.gitignore` 中。而机器学习层
+**模型缺失时不报错**，只静默降级为纯 PMV 基线——服务看着一切正常，
+推荐结果却和你在本机看到的不是一回事。必须单独上传：
+
+```bash
+scp models/bias_correction.pkl user@your-server:/path/to/outfit-recommender/models/
+```
+
+**2. 浏览器定位必须 HTTPS**
+
+`app/static/js/location.js` 会检查 `window.isSecureContext`，非 HTTPS
+（且非 localhost）下浏览器直接禁用定位，按钮失效。所以「裸 IP + 端口」
+这种最省事的部署方式会废掉这个功能，需要配好证书。
+
+**3. 不能直接用 `python run.py` 对外服务**
+
+那是 Flask 自带的开发服务器，单线程、无并发保护、会暴露调试信息。
+公网必须用生产级 WSGI 服务器（下方 `wsgi.py`）。
+
+### 模型加载开销（决定服务器配置）
+
+实测数据，供选型参考：
+
+| 指标 | 数值 |
+|---|---|
+| 模型文件大小 | 18.1 MB |
+| 冷启动加载耗时 | 约 11 秒（含 sklearn 导入） |
+| 加载后内存驻留 | 约 198 MB |
+
+因此 `wsgi.py` 在模块导入时就**主动预热模型**——否则第一个访问的人
+要白等 11 秒。配合 gunicorn `--preload`，模型在主进程加载一次后 fork，
+各 worker 通过写时复制共享，**内存占用与 worker 数量无关**
+（不预热时 4 个 worker 会各占一份，白白多花约 600 MB）。
+
+**配置建议**：2 核 2G 足够（系统 200 MB + Python/Flask 150 MB +
+模型 198 MB ≈ 550 MB）。
+
+### 方式一：Docker（推荐）
+
+```bash
+# 构建（构建阶段会自动跑一次部署自检，模型缺失会直接构建失败）
+docker build -t outfit-recommender .
+
+# 运行
+docker run -d --name outfit \
+  -p 5000:5000 \
+  -e SECRET_KEY="$(python -c 'import secrets;print(secrets.token_hex(32))')" \
+  -v outfit-data:/app/data \
+  outfit-recommender
+```
+
+数据卷挂在 `/app/data`，使 SQLite 数据库与用户反馈在重建镜像后仍保留。
+镜像内**不含 `.env`**（已在 `.dockerignore` 排除），密钥一律运行时注入。
+
+### 方式二：直接跑在服务器上
+
+```bash
+pip install -r requirements.txt
+
+# Linux / macOS
+gunicorn --preload --workers 2 --bind 0.0.0.0:5000 \
+         --timeout 60 --access-logfile - wsgi:app
+
+# Windows（gunicorn 不支持 Windows）
+waitress-serve --host=0.0.0.0 --port=5000 --threads=4 wsgi:app
+```
+
+`wsgi.py` 与 `run.py` 的分工：前者供生产服务器导入，后者仅限本机调试。
+
+### 方式三：内网穿透（零成本做演示）
+
+不改代码，把本地服务映射到公网并自动获得 HTTPS：
+
+```bash
+# 先在本机把服务跑起来（HOST 保持 127.0.0.1）
+python run.py
+
+# 另一个终端
+cloudflared tunnel --url http://127.0.0.1:5000
+```
+
+会自动分配一个 `https://xxx.trycloudflare.com` 地址，定位功能可正常使用。
+缺点是本机必须一直开机，且免费版的随机域名重启后会变。
+
+### 上线前后都要跑一遍的自检
+
+```bash
+# 完整检查（部署后运行）：文件、模型加载与推理、数据库、目录权限、
+# SECRET_KEY 安全性、气象接口连通性
+python scripts/check_deploy.py
+
+# 仅本地检查（镜像构建阶段用，跳过外网与密钥检查）
+python scripts/check_deploy.py --local-only
+```
+
+**这个脚本存在的唯一理由就是防上面第 1 条那个坑**：模型缺失时系统
+不报错，等人发现往往已经是在答辩现场了。让它做硬性拦截。
+
+### 健康检查端点
+
+部署后访问 `/healthz`：
+
+```json
+{
+  "status": "ok",
+  "checks": {
+    "database": {"ok": true},
+    "ml_model": {"ok": true, "note": "已加载"},
+    "garment_csv": {"ok": true}
+  }
+}
+```
+
+服务正常但模型未加载时返回 `status: "degraded"`（HTTP 仍为 200），
+便于监控区分「完全不可用」与「可用但结果不对」两种情况。
+
+### 生产环境必改项
+
+| 配置 | 说明 |
+|---|---|
+| `SECRET_KEY` | 默认值可被用于伪造登录会话，必须换成随机字符串 |
+| `APP_ENV` | 设为 `production`（关闭调试信息与自动重载） |
+| MySQL | 多实例部署时把 `DATABASE_URL` 换成 MySQL，SQLite 仅适合单机 |
+
 ---
 
 ## 五、核心设计说明

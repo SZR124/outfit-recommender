@@ -151,3 +151,62 @@ def _resolve_location(user):
         return user.latitude, user.longitude, user.city_name, info
 
     return None, None, None, None
+
+
+# ----------------------------------------------------------------------
+# 健康检查
+# ----------------------------------------------------------------------
+@bp.route("/healthz")
+def healthz():
+    """
+    部署健康检查端点。
+
+    用途有三：
+      · 容器编排 / 反向代理探活（Dockerfile 的 HEALTHCHECK 会打这里）
+      · 发布后自检：一眼看出模型到底加载成功没有
+      · 排查线上问题时区分「服务挂了」和「气象接口不通」
+
+    **特别说明**：机器学习模型缺失时系统不会报错，而是静默降级为
+    纯 PMV 基线（见 correction.BiasCorrector 的容错设计）。这在开发期
+    是优点，在线上却是隐患——服务看着正常，推荐结果却和预期不同。
+    因此这里把模型状态显式暴露出来，并作为判据之一。
+
+    返回 200 表示服务可用；模型缺失时返回 200 但 status 为 degraded，
+    便于监控区分「完全不可用」与「可用但降级」两种情况。
+    """
+    from app.services.correction import get_corrector
+
+    checks: dict[str, object] = {}
+    ok = True
+
+    # ---- 数据库 ----
+    try:
+        from sqlalchemy import text
+
+        with session_scope() as s:
+            s.execute(text("SELECT 1"))
+        checks["database"] = {"ok": True}
+    except Exception as exc:  # noqa: BLE001
+        ok = False
+        checks["database"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    # ---- 机器学习模型 ----
+    c = get_corrector()
+    checks["ml_model"] = {
+        "ok": c.available,
+        "note": "已加载" if c.available else (c.reason or "不可用"),
+    }
+
+    # ---- 服装知识库 ----
+    try:
+        import config as cfg
+
+        checks["garment_csv"] = {"ok": cfg.BaseConfig.GARMENT_CSV.exists()}
+    except Exception as exc:  # noqa: BLE001
+        checks["garment_csv"] = {"ok": False, "error": str(exc)}
+
+    degraded = ok and not c.available
+    return {
+        "status": "degraded" if degraded else ("ok" if ok else "error"),
+        "checks": checks,
+    }, (200 if ok else 503)

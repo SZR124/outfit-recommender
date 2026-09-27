@@ -1,0 +1,75 @@
+# ============================================================
+#  Docker 构建上下文排除清单
+#
+#  ⚠️ 务必不要排除以下几项，它们是运行时必需的：
+#       models/bias_correction.pkl    机器学习修正模型（18 MB）
+#       data/china_cities.csv         城市检索本地库（314 KB）
+#       data/garment_categories.csv   服装热阻字典
+# ============================================================
+
+# ---- 版本控制 ----
+.git
+.gitignore
+
+# ---- 敏感配置：绝不进镜像 ----
+.env
+.env.local
+*.env
+
+# ---- Python 缓存与虚拟环境 ----
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+*.egg-info/
+
+# ---- 测试与覆盖率 ----
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ---- 训练用数据集 ----
+# 解压后超 100 MB，且只在训练阶段使用，运行时不需要。
+# 要重新训练模型请在宿主机上跑 scripts/train_correction_model.py。
+data/thermal_db/
+
+# ---- 本地数据库与缓存 ----
+# 容器内首次启动会自动建表并灌入服装字典；
+# 需要持久化时把卷挂到 /app/data。
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+instance/
+
+# ---- 脚本临时输出 ----
+scripts/_*.txt
+scripts/_*.log
+
+# ---- 实验结果与训练产物 ----
+# 论文素材，不进镜像（需要时由宿主机生成）
+results/
+runs/
+outputs/
+
+# ---- 文档与学校表格 ----
+docs/
+*.docx
+*.doc
+*.pdf
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
