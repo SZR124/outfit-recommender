@@ -1,0 +1,54 @@
+# ============================================================
+#  Git 换行符策略
+#
+#  背景：开发机是 Windows 且 core.autocrlf=true，
+#  默认行为会把仓库里的 LF 在检出处转成 CRLF。
+#  这对 Dockerfile 是致命的——反斜杠续行符后面会多出一个 \r，
+#  部分 Docker 解析器不认，构建会以莫名其妙的方式失败。
+#
+#  因此统一为：仓库内存 LF，检出处也用 LF。
+#  Python / JS / HTML / CSS / Shell 在 Windows 上均支持 LF，无副作用。
+# ============================================================
+
+* text=auto eol=lf
+
+# ---- 明确声明为文本，强制 LF ----
+Dockerfile      text eol=lf
+*.dockerfile    text eol=lf
+*.sh            text eol=lf
+*.py            text eol=lf
+*.js            text eol=lf
+*.html          text eol=lf
+*.css           text eol=lf
+*.svg           text eol=lf
+*.csv           text eol=lf
+*.md            text eol=lf
+*.txt           text eol=lf
+*.json          text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.toml          text eol=lf
+*.cfg           text eol=lf
+*.ini           text eol=lf
+
+# ---- 二进制：禁止任何转换，否则文件会损坏 ----
+*.docx          binary
+*.doc           binary
+*.xlsx          binary
+*.pdf           binary
+*.pkl           binary
+*.joblib        binary
+*.gz            binary
+*.zip           binary
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.woff          binary
+*.woff2         binary
+*.ttf           binary
+*.otf           binary
+*.db            binary
+*.sqlite        binary
+*.sqlite3       binary
