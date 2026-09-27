@@ -25,7 +25,10 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---- 几何底图：全站的秩序来源 ---- */
+/* ---- 几何底图：全站的秩序来源 ----
+   极缓的明暗呼吸（28s 一个周期）。静止的底图会让整页像一张平面海报，
+   而极慢的呼吸能让人隐约感到「空间在动」，又不会造成注意力干扰。
+   只动 opacity，不动 transform——缩放位图底图会糊。 */
 body::before {
   content: "";
   position: fixed;
@@ -37,6 +40,7 @@ body::before {
   background-position: 58% -6%;
   background-size: 1240px auto;
   opacity: .62;
+  animation: th-drift 28s ease-in-out infinite;
 }
 
 /* ---- 通透光晕：三处柔光叠加，制造空间感而非平面感 ---- */
@@ -248,15 +252,25 @@ a:hover { color: var(--th-blue); }
 }
 .hud-no::before { content: "— "; color: var(--th-gold); }
 
-/* ---------------- 面板：半透明白玻璃 ---------------- */
+/* ---------------- 面板：半透明白玻璃 ----------------
+   三件事共同构成「玻璃」而非「淡色块」：
+     顶光渐变   —— 面板上缘更亮、向下渐隐，模拟自上而下的光。
+                   写进 background 的第一层（同层叠中先写的在上面），
+                   这样它天然位于内容之下，不必用伪元素抢层。
+     内高光     —— 1px 白色内阴影勾出玻璃厚度
+     双层投影   —— 贴地 + 扩散，把面板从底色里「抬」起来
+   阴影色统一用蓝紫 (60,70,150) 而非灰黑，避免整体色调发脏。 */
 .panel {
   position: relative;
-  background: var(--th-surface);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .44), rgba(255, 255, 255, 0) 46%),
+    var(--th-surface);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-lg);
   box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .8),
     0 1px 2px rgba(60, 70, 150, .04),
     0 10px 34px rgba(60, 70, 150, .07);
 }
@@ -532,6 +546,31 @@ h1, h2, h3, h4 {
 .readout-lg { font-size: 29px; }
 .readout-md { font-size: 20px; }
 
+/* ---- 主读数下的刻度尺 ----
+   只有 Hero 里最大的那个读数（气温）配刻度尺——它是整页的「主仪表」。
+   刻度向右渐隐，暗示「这是一段可延展的量程」而不是一条下划线。
+   用重复渐变而非图片，颜色随主题变量走，也零请求。 */
+.hero-metrics .readout-xl {
+  position: relative;
+  padding-bottom: 9px;
+  display: inline-block;
+}
+.hero-metrics .readout-xl::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 0;
+  bottom: 1px;
+  height: 6px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--th-line-3) 0 1px,
+    transparent 1px 7px
+  );
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 62%, transparent 100%);
+}
+
 .unit {
   font-size: .4em;
   font-weight: 400;
@@ -554,12 +593,15 @@ h1, h2, h3, h4 {
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
   transition: border-color var(--th-t), box-shadow var(--th-t), transform var(--th-t);
 }
 
 .cell:hover {
   border-color: var(--th-line-2);
-  box-shadow: 0 6px 22px rgba(60, 70, 150, .08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 6px 22px rgba(60, 70, 150, .08);
   transform: translateY(-2px);
 }
 
@@ -643,6 +685,89 @@ h1, h2, h3, h4 {
 .btn-xs { padding: 5px 12px; font-size: 12px; }
 .btn-block { width: 100%; }
 
+/* ---------------- 按钮交互三态 ----------------
+   此前只有 :hover，缺三样东西：
+     :active        点下去没有任何反馈，手感「不跟手」
+     :focus-visible 键盘 Tab 导航看不出焦点落在哪（无障碍问题）
+     :disabled      不可用按钮与可用按钮长得一样
+   以下按「顺序即优先级」排列（同特异度下后写的胜出），
+   因此全部写在 :hover 之后，无需 !important。 */
+
+/* 按压：轻微下沉 + 过渡加快，模拟物理按键的即时回应 */
+.btn:active {
+  transform: translateY(1px);
+  transition-duration: 90ms;
+}
+
+/* 键盘焦点环：用 :focus-visible 而非 :focus，
+   鼠标点击时不显示，避免到处都是描边的视觉噪声 */
+.btn:focus-visible {
+  outline: 2px solid var(--th-violet);
+  outline-offset: 2px;
+}
+
+.btn-primary:active {
+  filter: brightness(.94);
+  box-shadow: 0 1px 3px rgba(106, 90, 224, .22);
+}
+
+.btn-quiet:active,
+.btn-ghost:active {
+  background: rgba(106, 90, 224, .1);
+}
+
+/* 禁用：降透明 + 降饱和，并抹掉一切悬停/按压反馈 */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: .45;
+  filter: grayscale(.4);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.btn:disabled:hover,
+.btn[aria-disabled="true"]:hover {
+  border-color: var(--th-line-2);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: none;
+}
+.btn-primary:disabled,
+.btn-primary[aria-disabled="true"] {
+  background: linear-gradient(150deg, var(--th-violet), var(--th-blue));
+}
+.btn-primary:disabled:hover,
+.btn-primary[aria-disabled="true"]:hover {
+  filter: grayscale(.4) brightness(.96);
+  box-shadow: none;
+}
+.btn-quiet:disabled:hover,
+.btn-quiet[aria-disabled="true"]:hover {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* 提交中：禁用交互但保留可见性，避免双击重复提交 */
+.btn.is-busy {
+  pointer-events: none;
+  opacity: .62;
+  cursor: progress;
+}
+.btn.is-busy::after {
+  content: "";
+  width: 11px;
+  height: 11px;
+  margin-left: 2px;
+  border: 1.6px solid rgba(255, 255, 255, .45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: th-spin .7s linear infinite;
+}
+.btn-quiet.is-busy::after,
+.btn-ghost.is-busy::after {
+  border-color: var(--th-line-3);
+  border-top-color: var(--th-violet);
+}
+
 /* ---------------- 表单 ---------------- */
 .field { margin-bottom: 20px; }
 
@@ -687,10 +812,23 @@ h1, h2, h3, h4 {
 
 .select option, .select optgroup { background: #fff; color: var(--th-ink); }
 
+/* 表单控件禁用态：与按钮保持同一套语义（降透明 + 禁止交互） */
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  background: var(--th-bg-2);
+}
+.input:disabled::placeholder,
+.textarea:disabled::placeholder { color: var(--th-ink-4); }
+
 .hint { font-size: 12px; color: var(--th-ink-3); margin-top: 7px; line-height: 1.65; }
 
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; }
 .check input { width: 15px; height: 15px; accent-color: var(--th-violet); cursor: pointer; }
+/* 键盘聚焦到复选框时，给外层文字也加一圈焦点提示 */
+.check:has(input:focus-visible) { outline: 2px solid var(--th-violet); outline-offset: 3px; border-radius: var(--th-r-sm); }
 
 /* 分段选择 */
 .seg { display: inline-flex; gap: 7px; flex-wrap: wrap; }
@@ -722,6 +860,17 @@ h1, h2, h3, h4 {
   background: linear-gradient(150deg, var(--th-violet), var(--th-blue));
   border-color: transparent;
   box-shadow: 0 2px 6px rgba(106, 90, 224, .2);
+}
+
+/* 分段控件的按压与键盘焦点：与按钮同一套语义 */
+.seg label:active, .seg a:active {
+  transform: translateY(1px);
+  transition-duration: 90ms;
+}
+.seg input:focus-visible + label,
+.seg a:focus-visible {
+  outline: 2px solid var(--th-violet);
+  outline-offset: 2px;
 }
 
 .seg-scroll { overflow-x: auto; padding-bottom: 3px; }
@@ -757,6 +906,19 @@ h1, h2, h3, h4 {
     0 0 0 3px rgba(106, 90, 224, .1),
     0 10px 32px rgba(106, 90, 224, .14);
 }
+
+/* 按压与键盘焦点：卡片本身是 label，聚焦落在隐藏的 radio 上 */
+.outfit:active {
+  transform: translateY(0);
+  transition-duration: 90ms;
+}
+.outfit:has(input:focus-visible) {
+  outline: 2px solid var(--th-violet);
+  outline-offset: 2px;
+}
+
+/* 展开区内的卡片不做悬浮抬升——它们本就在折叠层里，抬升会显得躁动 */
+.more-body .outfit:hover { transform: none; }
 
 .outfit input[type="radio"] { display: none; }
 
@@ -1492,10 +1654,42 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   50%      { opacity: .9; }
 }
 
+/* 几何底图的极缓呼吸——幅度刻意做小，只求「活着」而非「在动」 */
+@keyframes th-drift {
+  0%, 100% { opacity: .62; }
+  50%      { opacity: .48; }
+}
+
+/* 提交中的旋转指示 */
+@keyframes th-spin {
+  to { transform: rotate(360deg); }
+}
+
 .th-breathe { animation: th-breathe 5.5s ease-in-out infinite; }
+
+/* 网格错峰入场：依次浮起而非整块同时出现，读起来更有节奏 */
+@keyframes th-rise-stagger {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.th-in .grid > * {
+  animation: th-rise-stagger var(--th-t-slow) both;
+}
+.th-in .grid > *:nth-child(1) { animation-delay: 40ms; }
+.th-in .grid > *:nth-child(2) { animation-delay: 100ms; }
+.th-in .grid > *:nth-child(3) { animation-delay: 160ms; }
+.th-in .grid > *:nth-child(4) { animation-delay: 220ms; }
+.th-in .grid > *:nth-child(5) { animation-delay: 280ms; }
+.th-in .grid > *:nth-child(6) { animation-delay: 340ms; }
+.th-in .grid > *:nth-child(n+7) { animation-delay: 380ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .th-in, .th-breathe { animation: none; }
+  body::before { animation: none; }
+  .th-in .grid > * { animation: none; }
+  .btn.is-busy::after { animation-duration: 1.6s; }
+  * { transition-duration: .01ms !important; }
 }
 
 /* ---------------- 滚动条 ---------------- */

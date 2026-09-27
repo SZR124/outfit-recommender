@@ -69,7 +69,7 @@
 <div class="foot">
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
-    气象数据 Open-Meteo ｜ 服装热阻 ISO 9920 ｜ REDACTED
+    气象数据 Open-Meteo ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2 ｜ REDACTED
   </div>
 </div>
 
@@ -82,6 +82,21 @@ document.addEventListener('click', function (e) {
   var url = new URL(window.location.href);
   url.searchParams.set(a.dataset.param, a.dataset.value);
   window.location.href = url.toString();
+});
+
+/* 提交反馈：整页 POST 期间按钮进入 is-busy，防止双击重复提交。
+   用事件委托挂在 document 上——表单是服务端渲染的，逐个绑定容易漏。
+
+   判 defaultPrevented 是必要的：inline 的 onsubmit="return confirm(...)"
+   属于目标元素自身的监听器，在事件冒泡到 document 之前就已执行完，
+   用户点「取消」时这里能据此跳过，否则按钮会卡在提交态。 */
+document.addEventListener('submit', function (e) {
+  if (e.defaultPrevented) return;
+  var btn = e.target.querySelector('button[type="submit"], button:not([type])');
+  if (btn) {
+    btn.classList.add('is-busy');
+    btn.setAttribute('aria-busy', 'true');
+  }
 });
 </script>
 {% block scripts %}{% endblock %}
