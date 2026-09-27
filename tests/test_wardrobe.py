@@ -167,12 +167,47 @@ class TestWardrobeTemplates(unittest.TestCase):
         """清空与套用模板都必须带确认，避免误操作。"""
         self._apply("full")
         html = self.client.get("/wardrobe/").get_data(as_text=True)
-        # 每个套用表单与清空表单都应带 onsubmit 确认
         n_forms = html.count("apply-template")
-        n_confirm = html.count("return confirm(")
+        n_confirm = html.count("data-confirm=")
         self.assertGreaterEqual(n_confirm, n_forms,
                                 "存在未加确认的套用模板表单")
         self.assertIn("确定清空衣柜", html, "清空操作缺少确认文案")
+
+    def test_confirm_uses_data_attribute_not_inline_handler(self):
+        """
+        确认逻辑必须走 data-confirm，不能写成内联事件里的 confirm 调用。
+
+        回归背景：内联事件的属性值要先经 HTML 解析、再交给 JS 解析，
+        两层转义叠加极易出错。曾在属性里用 &#10; 表示换行，HTML 将其
+        解码成**真实换行**，导致 JS 字符串字面量跨行、产生 SyntaxError——
+        处理器根本没装上，表单不经确认就直接提交（用户反馈「点清空就
+        直接清空了，没有提醒」）。
+        浏览器实测：&#10; 版本 handler=object，\\n 版本 handler=function。
+        """
+        import re
+        from pathlib import Path as _P
+
+        tpl_dir = _P(__file__).resolve().parent.parent / "app" / "templates"
+        offenders = []
+        for p in tpl_dir.glob("*.html"):
+            text = p.read_text(encoding="utf-8")
+            for m in re.finditer(r'onsubmit\s*=\s*"[^"]*confirm', text):
+                offenders.append(f"{p.name}: {m.group(0)[:60]}")
+        self.assertEqual(
+            offenders, [],
+            "以下位置仍在用内联事件做确认，存在两层转义风险：\n  "
+            + "\n  ".join(offenders),
+        )
+
+    def test_rendered_confirm_attribute_has_no_raw_html_entities(self):
+        """确认文案里不应残留 &#10; 之类实体——那正是上次出错的原因。"""
+        self._apply("full")
+        html = self.client.get("/wardrobe/").get_data(as_text=True)
+        import re
+
+        for m in re.finditer(r'data-confirm="([^"]*)"', html):
+            self.assertNotIn("&#10;", m.group(1),
+                             f"data-confirm 中残留换行实体：{m.group(1)[:60]}")
 
 
 if __name__ == "__main__":

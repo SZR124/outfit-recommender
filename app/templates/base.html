@@ -84,15 +84,28 @@ document.addEventListener('click', function (e) {
   window.location.href = url.toString();
 });
 
-/* 提交反馈：整页 POST 期间按钮进入 is-busy，防止双击重复提交。
-   用事件委托挂在 document 上——表单是服务端渲染的，逐个绑定容易漏。
+/* 提交反馈：统一处理二次确认，并让按钮进入 is-busy 防止双击重复提交。
 
-   判 defaultPrevented 是必要的：inline 的 onsubmit="return confirm(...)"
-   属于目标元素自身的监听器，在事件冒泡到 document 之前就已执行完，
-   用户点「取消」时这里能据此跳过，否则按钮会卡在提交态。 */
+   为什么用 data-confirm 而不是内联事件里调用 confirm
+   --------------------------------------------------------------
+   内联事件的属性值要先经 HTML 解析、再交给 JS 解析，两层转义叠加极易出错：
+   在属性里写 &#10; 表示换行，HTML 会把它解码成**真实换行**，于是 JS 的
+   字符串字面量跨了行，产生 SyntaxError——处理器根本没装上，表单不经确认
+   就直接提交。实测（Edge）：&#10; 版本 handler=object，\n 版本 handler=function。
+   放到 data-confirm 里由 JS 读取则没有这层叠加：属性值解码后的换行直接
+   交给 confirm()，它本来就接受多行文本。
+
+   用事件委托挂在 document 上——表单是服务端渲染的，逐个绑定容易漏。 */
 document.addEventListener('submit', function (e) {
-  if (e.defaultPrevented) return;
-  var btn = e.target.querySelector('button[type="submit"], button:not([type])');
+  var form = e.target;
+  var msg = form.getAttribute && form.getAttribute('data-confirm');
+  if (msg && !window.confirm(msg)) {
+    e.preventDefault();          // 用户取消：拦住提交，且不进入提交态
+    return;
+  }
+  if (e.defaultPrevented) return; // 其它处理器已拦下
+
+  var btn = form.querySelector('button[type="submit"], button:not([type])');
   if (btn) {
     btn.classList.add('is-busy');
     btn.setAttribute('aria-busy', 'true');
