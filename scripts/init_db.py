@@ -67,16 +67,18 @@ def seed_categories(verbose: bool = False) -> int:
 
 
 def create_demo_user(username: str = "demo", password: str = "demo123") -> None:
-    """创建演示用户并套用一套基础衣柜，便于快速验证功能。"""
+    """
+    创建演示用户并套用一套基础衣柜，便于快速验证功能。
+
+    衣柜清单直接复用 guest.DEFAULT_WARDROBE（服装字典全部 26 类），
+    避免两处各维护一份——早先这里只有 12 件且与访客衣柜不一致，
+    实测有 56.4% 的工况触发约束放宽，默认体验因此偏差。
+    """
     from werkzeug.security import generate_password_hash
 
-    demo_items = [
-        "短袖T恤", "长袖T恤", "衬衫",
-        "薄毛衣", "卫衣",
-        "薄夹克", "棉服/薄羽绒服", "厚羽绒服",
-        "薄长裤", "牛仔裤", "加绒裤",
-        "运动鞋",
-    ]
+    from app.services.guest import DEFAULT_WARDROBE
+
+    demo_items = list(DEFAULT_WARDROBE)
 
     with session_scope() as s:
         user = s.query(User).filter_by(username=username).one_or_none()

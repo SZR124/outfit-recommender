@@ -23,6 +23,28 @@ from app.services.correction import get_corrector
 from app.services.matcher import build_context, enumerate_outfits
 from app.services.thermal import ACTIVITY_LEVELS, estimate_vr, met_of, solve_optimal_clo
 
+# ----------------------------------------------------------------------
+# 机器学习修正层的升温方向限幅（clo）
+#
+# 训练数据以室内办公环境为主（20~25℃ 占 44%），故模型学到的「典型着装」
+# 在该区间最可靠。而在高温端会出现一个副作用：
+# 气温 30℃ 以上时 PMV 基线已降到 0（物理上无法再少穿），
+# 而模型仍给出约 0.55 clo（室内人群的实际着装），
+# 直接采纳会导致「35℃ 反而推荐长袖衬衫」这类不合理结果。
+#
+# 处理原则：**只信任模型在降温方向的修正，限制其升温方向的幅度**。
+# 依据是两端误差的性质不同——
+#   · 降温方向（低温端）：已有实测证据，5~15℃ 区间 PMV 基线 MAE 达 1.201 clo，
+#     而模型仅 0.228，修正带来的是确定性收益；
+#   · 升温方向（高温端）：PMV 的偏差方向本身是安全的（偏少穿），
+#     而模型的偏高来自训练集分布，修正反而有害。
+#
+# 说明：该常量原先定义在 build_recommendation 内部，
+# 导致离线分析脚本无法复用同一口径、只能硬编码数值，
+# 故提升为模块级常量。
+# ----------------------------------------------------------------------
+ML_MAX_INCREASE = 0.20
+
 
 @dataclass
 class RecommendationResult:
@@ -108,22 +130,7 @@ def build_recommendation(
     ml_applied = ml_value is not None
     ml_raw = ml_value if ml_applied else baseline_clo
 
-    # 升温方向限幅
-    # ─────────────
-    # 训练数据以室内办公环境为主（20~25℃ 占 44%），故模型学到的「典型着装」
-    # 在该区间最可靠。而在高温端会出现一个副作用：
-    # 气温 30℃ 以上时 PMV 基线已降到 0（物理上无法再少穿），
-    # 而模型仍给出约 0.55 clo（室内人群的实际着装），
-    # 直接采纳会导致「35℃ 反而推荐长袖衬衫」这类不合理结果。
-    #
-    # 处理原则：**只信任模型在降温方向的修正，限制其升温方向的幅度**。
-    # 依据是两端误差的性质不同——
-    #   · 降温方向（低温端）：已有实测证据，5~15℃ 区间 PMV 基线 MAE 达 1.201 clo，
-    #     而模型仅 0.228，修正带来的是确定性收益；
-    #   · 升温方向（高温端）：PMV 的偏差方向本身是安全的（偏少穿），
-    #     而模型的偏高来自训练集分布，修正反而有害。
-    ML_MAX_INCREASE = 0.20
-
+    # 升温方向限幅（阈值与依据见模块级常量 ML_MAX_INCREASE 的说明）
     target_ml = min(ml_raw, baseline_clo + ML_MAX_INCREASE)
     clamped = target_ml < ml_raw - 1e-9
     ml_delta = target_ml - baseline_clo
