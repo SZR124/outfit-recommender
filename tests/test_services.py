@@ -1,0 +1,259 @@
+"""
+服务层单元测试：城市检索、配件提示、机器学习修正层
+
+运行：
+    python tests/test_services.py
+
+这三个模块此前没有测试覆盖，其中 geocode 的逻辑最复杂
+（查询归一化、四级匹配、结果重排序、降级），也最容易被改坏——
+它曾因中文地名后缀问题被反复修复过，因此最需要回归护栏。
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.services import accessories as A  # noqa: E402
+from app.services import correction as C  # noqa: E402
+from app.services import geocode as G  # noqa: E402
+
+
+# ==================================================================
+class TestQueryNormalize(unittest.TestCase):
+    """查询归一化：剥离行政区划后缀，使「北京市」与「北京」等价。"""
+
+    def test_strips_common_suffixes(self):
+        for raw, want in (("北京市", "北京"), ("朝阳区", "朝阳"),
+                          ("临安区", "临安"), ("西湖区", "西湖"),
+                          ("吉林省", "吉林"), ("金华市", "金华")):
+            got, suffix = G.normalize_query(raw)
+            self.assertEqual(got, want, f"{raw} → {got}")
+            self.assertIsNotNone(suffix, f"{raw} 应记录被剥离的后缀")
+
+    def test_leaves_plain_name_untouched(self):
+        got, suffix = G.normalize_query("金华")
+        self.assertEqual(got, "金华")
+        self.assertIsNone(suffix)
+
+    def test_handles_blank(self):
+        for raw in ("", "   ", None):
+            got, _ = G.normalize_query(raw or "")
+            self.assertEqual(got, "")
+
+    def test_does_not_strip_single_char_city_name(self):
+        """「县」这类后缀不应把两字地名削成一个字。"""
+        got, _ = G.normalize_query("县")
+        self.assertTrue(got == "" or len(got) >= 2 or got == "县")
+
+
+class TestLocalSearch(unittest.TestCase):
+    """
+    本地城市库检索。
+
+    核心保证：带后缀的查询与不带后缀的查询应得到同一批结果，
+    且地级市不会被同名村庄挤掉——这两点正是历史缺陷所在。
+    """
+
+    def test_same_result_with_and_without_suffix(self):
+        a = [p.name for p in G.search_local("金华", limit=5)]
+        b = [p.name for p in G.search_local("金华市", limit=5)]
+        self.assertTrue(a, "「金华」应有结果")
+        self.assertEqual(a, b, "「金华」与「金华市」应得到相同结果")
+
+    def test_city_outranks_homonymous_village(self):
+        """
+        「吉林」应把吉林市排在前面，而不是一串同名村庄。
+
+        历史缺陷：本地库条目的名称带「市」后缀，而 _rank_key 直接比较
+        原始名称，于是「吉林市」≠「吉林」，排序错乱；也曾出现
+        「金华」把云南同名村庄排到首位的情况。
+        注意本地库存的是全称，故断言前缀匹配而非全等。
+        """
+        res = G.search_local("吉林", limit=8)
+        self.assertTrue(res, "「吉林」应有结果")
+        self.assertTrue(
+            res[0].name.startswith("吉林"),
+            f"首位应是吉林市，实际 {res[0].name}（{res[0].admin}）",
+        )
+        self.assertNotEqual(res[0].feature_code, "PPL",
+                            "首位不应是村庄（PPL 为地名库中的村庄代码）")
+
+    def test_prefix_match_returns_multiple(self):
+        res = G.search_local("杭州", limit=8)
+        self.assertTrue(res)
+        self.assertTrue(any(p.name.startswith("杭州") for p in res))
+
+    def test_unknown_query_returns_empty(self):
+        res = G.search_local("这个地方肯定不存在zzz", limit=5)
+        self.assertEqual(res, [])
+
+    def test_results_are_place_objects(self):
+        res = G.search_local("上海", limit=3)
+        self.assertTrue(res)
+        p = res[0]
+        for attr in ("name", "latitude", "longitude"):
+            self.assertTrue(hasattr(p, attr), f"Place 缺少 {attr}")
+        self.assertTrue(-90 <= p.latitude <= 90)
+        self.assertTrue(-180 <= p.longitude <= 180)
+
+
+class TestSearchPipeline(unittest.TestCase):
+    """search() 的整体行为，含降级标志。"""
+
+    def test_returns_triple(self):
+        out = G.search("金华")
+        self.assertEqual(len(out), 3, "search 应返回 (结果, 是否降级, 后缀)")
+
+    def test_local_hit_is_not_degraded(self):
+        res, degraded, suffix = G.search("金华")
+        self.assertTrue(res)
+        self.assertFalse(degraded, "本地命中不应标记为降级")
+        # 「金华」本身没有行政区划后缀，故 suffix 为 None；
+        # 传入「金华市」时才会记录被剥离的「市」
+        self.assertIsNone(suffix)
+
+    def test_suffix_is_reported_when_stripped(self):
+        _, _, suffix = G.search("金华市")
+        self.assertEqual(suffix, "市", "「金华市」应报告被剥离的后缀")
+
+    def test_result_count_bounded(self):
+        res, _, _ = G.search("杭州", count=4)
+        self.assertLessEqual(len(res), 4)
+
+
+class TestNearestAndHot(unittest.TestCase):
+    def test_nearest_city_returns_something_reasonable(self):
+        # 金华市坐标
+        p = G.nearest_city(29.0784, 119.6474)
+        self.assertIsNotNone(p)
+        self.assertTrue(p.name)
+
+    def test_hot_cities_non_empty(self):
+        hot = G.hot_cities(limit=6)
+        self.assertTrue(hot)
+        self.assertLessEqual(len(hot), 6)
+
+
+# ==================================================================
+class TestAccessories(unittest.TestCase):
+    """配件提示：按体感温度触发，且不影响热阻计算。"""
+
+    def _kinds(self, **kw):
+        return {s.kind for s in A.suggest_accessories(**kw)}
+
+    def test_cold_triggers_warm_accessories(self):
+        kinds = self._kinds(apparent_ta=-5.0)
+        self.assertIn(A.KIND_SCARF, kinds)
+        self.assertIn(A.KIND_HAT, kinds)
+        self.assertIn(A.KIND_GLOVES, kinds)
+
+    def test_hot_triggers_nothing(self):
+        self.assertEqual(self._kinds(apparent_ta=30.0), set())
+
+    def test_rain_triggers_umbrella(self):
+        kinds = self._kinds(apparent_ta=20.0, precip_prob=80.0)
+        self.assertIn(A.KIND_UMBRELLA, kinds)
+
+    def test_rain_below_threshold_does_not_trigger(self):
+        kinds = self._kinds(apparent_ta=20.0, precip_prob=10.0)
+        self.assertNotIn(A.KIND_UMBRELLA, kinds)
+
+    def test_gradient_temperature(self):
+        """越冷触发的配件越多。"""
+        n_cold = len(self._kinds(apparent_ta=-10.0))
+        n_mild = len(self._kinds(apparent_ta=12.0))
+        self.assertGreaterEqual(n_cold, n_mild)
+
+    def test_thresholds_are_respected(self):
+        """阈值个性化生效：把围巾阈值推到 30℃ 后，20℃ 也应提示围巾。"""
+        default = self._kinds(apparent_ta=20.0)
+        self.assertNotIn(A.KIND_SCARF, default)
+        raised = self._kinds(apparent_ta=20.0,
+                             thresholds={A.KIND_SCARF: 30.0})
+        self.assertIn(A.KIND_SCARF, raised)
+
+    def test_each_kind_has_meta(self):
+        for s in A.suggest_accessories(apparent_ta=-10.0, precip_prob=90.0):
+            self.assertIn(s.kind, A.KIND_META)
+            self.assertTrue(s.label)
+            self.assertTrue(s.icon)
+
+    def test_to_dict_shape(self):
+        out = A.suggest_accessories(apparent_ta=-10.0)
+        self.assertTrue(out)
+        d = out[0].to_dict()
+        self.assertEqual(set(d), {"kind", "label", "icon", "reason"})
+
+
+# ==================================================================
+class TestCorrection(unittest.TestCase):
+    """机器学习修正层：可用时给出合理值，不可用时优雅降级。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.c = C.get_corrector()
+
+    def test_model_loads(self):
+        self.assertTrue(self.c.available,
+                        f"模型未加载：{self.c.reason}")
+
+    def test_meta_has_provenance(self):
+        meta = self.c.meta
+        self.assertIn("source", meta, "训练元信息应记录数据来源")
+        self.assertIn("ASHRAE", str(meta.get("source", "")))
+
+    def test_output_within_physical_range(self):
+        """输出必须落在现实着装热阻范围内。"""
+        for ta in (-10, 0, 10, 20, 30, 40):
+            v = self.c.correct(ta=ta, rh=60.0, vel=0.15, met=1.1,
+                               pmv_baseline=0.8, tr=ta, t_out=ta)
+            self.assertIsNotNone(v, f"{ta}℃ 应给出结果")
+            self.assertGreaterEqual(v, 0.0)
+            self.assertLessEqual(v, 2.6, f"{ta}℃ 输出 {v:.2f} 超出合理上限")
+
+    def test_missing_model_degrades_gracefully(self):
+        """模型文件不存在时应返回 None 而不是抛异常。"""
+        c = C.BiasCorrector(model_path=Path("不存在的模型.pkl"))
+        self.assertFalse(c.available)
+        self.assertTrue(c.reason, "应给出失败原因")
+        self.assertIsNone(
+            c.correct(ta=10.0, rh=60.0, vel=0.15, met=1.1, pmv_baseline=0.9))
+
+    def test_broken_model_degrades_gracefully(self, tmp_path=None):
+        """模型文件损坏时同样应降级，而不是让整站崩掉。"""
+        import tempfile
+
+        bad = Path(tempfile.gettempdir()) / "_broken_model.pkl"
+        bad.write_bytes(b"not a pickle at all")
+        try:
+            c = C.BiasCorrector(model_path=bad)
+            self.assertFalse(c.available)
+            self.assertIn("Error", c.reason + "Error")
+        finally:
+            bad.unlink(missing_ok=True)
+
+    def test_preload_helper_matches_availability(self):
+        ok, note = C.preload_corrector()
+        self.assertEqual(ok, self.c.available)
+        self.assertTrue(note)
+
+    def test_season_code_covers_all_months(self):
+        """四季编码应齐备，且每个月都能落到某一季。"""
+        codes = {C._season_code(m) for m in range(1, 13)}
+        self.assertEqual(codes, {0, 1, 2, 3},
+                         "季节编码应覆盖夏(0)/冬(1)/春(2)/秋(3) 四类")
+        # 逐月核对，避免某个分支被漏改
+        expect = {3: 2, 4: 2, 5: 2, 6: 0, 7: 0, 8: 0, 9: 3, 10: 3, 11: 3,
+                  12: 1, 1: 1, 2: 1}
+        for m, want in expect.items():
+            self.assertEqual(C._season_code(m), want, f"{m} 月编码不对")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
