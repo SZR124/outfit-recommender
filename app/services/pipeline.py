@@ -72,6 +72,39 @@ ML_MAX_INCREASE = 0.20
 MIN_TARGET_CLO = 0.20
 
 
+def _recent_outfit_keys(session, user_id: int, limit: int = 5) -> set[str]:
+    """
+    读取用户最近若干次推荐中出现过的组合标识，供重复推荐降权使用。
+
+    为什么需要
+    ----------
+    搭配搜素里早已实现「近期推荐过的组合降权」（见 matcher 中的 recency
+    惩罚与 OutfitCandidate.key），但**从未有人给它喂数据**——
+    build_context 的 recent_outfit_keys 参数始终为空集，该机制实际
+    从未生效。后果是连续几天天气相近时，首页推荐几乎一模一样。
+
+    数据本来就在：Recommendation.candidates 保存的候选字典里已含 "key"
+    字段（见 OutfitCandidate.to_dict），这里只需读回来。
+
+    只取最近 limit 次，是因为目的限于「避免与最近几天重复」；
+    取太长的历史会让降权面过宽，反而把自己逼到次优搭配上。
+    """
+    rows = (
+        session.query(Recommendation.candidates)
+        .filter(Recommendation.user_id == user_id)
+        .order_by(Recommendation.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    keys: set[str] = set()
+    for (cands,) in rows:
+        for c in (cands or []):
+            k = (c or {}).get("key")
+            if k:
+                keys.add(k)
+    return keys
+
+
 def resolve_target(target_ml: float, delta: float) -> float:
     """
     由 ML 修正后的目标与个性化偏移，解出最终目标热阻。
@@ -212,6 +245,7 @@ def build_recommendation(
         wind_speed=weather.wind_speed,
         precip_prob=weather.precip_prob,
         occasion=occasion,
+        recent_outfit_keys=_recent_outfit_keys(session, user.id) if not is_guest else None,
     )
     # 相对/绝对容差与候选数均取自配置，避免与 config.py 各写一份而失同步
     _cfg = config_module.BaseConfig
