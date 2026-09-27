@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.services.matcher import (  # noqa: E402
+    ATTRIBUTE_MAX_TA,
     CLO_FILL_WINDOW,
     CLO_TOLERANCE_ABS,
     MIN_LAYER_DIFF,
@@ -31,7 +32,10 @@ from app.services.matcher import (  # noqa: E402
     WearContext,
     _pick_diverse,
     _suitability_penalty,
+    build_context,
     enumerate_outfits,
+    needs_waterproof,
+    needs_windproof,
 )
 
 
@@ -43,7 +47,6 @@ class _Cat:
         self.name, self.layer, self.clo = name, layer, clo
         self.temp_min, self.temp_max = tmin, tmax
         self.windproof, self.waterproof = wind, water
-
 
 class _Item:
     def __init__(self, iid, cat):
@@ -309,6 +312,57 @@ class TestGapHint(unittest.TestCase):
         hint = m.gap_hint or ""
         self.assertIn("0.29", hint,
                       f"28℃ 下厚羽绒服不可穿，上限应为 0.29；实际：{hint}")
+
+
+class TestAttributeTemperatureLimit(unittest.TestCase):
+    """
+    防风/防水的温度上限。
+
+    回归背景：上限取 22℃ 时，20~22℃ 的雨天会产出
+    「冲锋衣 + 短袖T恤 + 短裤 + 运动鞋」这类矛盾搭配——
+    该温度下目标热阻仅 0.6 clo 左右（相当于单穿短袖短裤），
+    而硬约束要求的防水外层冲锋衣一件就 0.40 clo，剩余只能配夏季内搭。
+    """
+
+    def test_required_below_limit(self):
+        self.assertTrue(needs_waterproof(10.0, 80.0))
+        self.assertTrue(needs_windproof(10.0, 8.0))
+        self.assertTrue(needs_waterproof(ATTRIBUTE_MAX_TA, 80.0),
+                        "恰好等于上限时应仍然生效")
+        self.assertTrue(needs_windproof(ATTRIBUTE_MAX_TA, 8.0))
+
+    def test_not_required_above_limit(self):
+        above = ATTRIBUTE_MAX_TA + 0.1
+        self.assertFalse(needs_waterproof(above, 80.0))
+        self.assertFalse(needs_windproof(above, 8.0))
+
+    def test_other_conditions_still_apply(self):
+        """上限只管温度，风力与降水阈值不受影响。"""
+        self.assertFalse(needs_waterproof(10.0, 10.0), "降水概率不足时不应要求")
+        self.assertFalse(needs_windproof(10.0, 2.0), "风速不足时不应要求")
+
+    def test_limit_eliminates_incoherent_warm_rain_outfits(self):
+        """20~22℃ 的雨天不应再强制重外壳，从而消除矛盾搭配。"""
+        items = [
+            _Item(1, _Cat("短袖T恤", "inner", 0.17, 5, 45)),
+            _Item(2, _Cat("长袖T恤", "inner", 0.22, -5, 35)),
+            _Item(3, _Cat("薄夹克", "outer", 0.30, -5, 25)),
+            # 全字典唯一可用的防水外层，正是矛盾的来源
+            _Item(4, _Cat("冲锋衣", "outer", 0.40, -20, 22, wind=True, water=True)),
+            _Item(5, _Cat("短裤", "bottom", 0.08, 15, 45)),
+            _Item(6, _Cat("薄长裤", "bottom", 0.15, -5, 35)),
+            _Item(7, _Cat("凉鞋", "footwear", 0.02, 18, 45)),
+            _Item(8, _Cat("运动鞋", "footwear", 0.04, -15, 35)),
+        ]
+        ctx = build_context(ta=22.0, wind_speed=3.0, precip_prob=80.0)
+        m = enumerate_outfits(items, 0.59, ctx, top_n=1)
+        self.assertTrue(m.candidates)
+        top = m.candidates[0]
+        self.assertIsNone(
+            top.layers.get("outer"),
+            "22℃ 降雨时目标热阻仅 0.59 clo，不应强上外层；实际推荐："
+            + " + ".join(x.category.name for x in top.layers.values() if x),
+        )
 
 
 if __name__ == "__main__":
