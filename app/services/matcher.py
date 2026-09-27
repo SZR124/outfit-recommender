@@ -525,12 +525,13 @@ def enumerate_outfits(
             # 严格合格者全部排在兜底候选之前——_pick_diverse 按顺序贪心，
             # 因此只有严格合格者凑不满 top_n 时才会用到兜底候选。
             top = _pick_diverse(collected + filler, top_n)
-            best_clo = top[0].total_clo
+            # 缺口提示依据「衣柜能否达到目标」，与最终选中哪套搭配无关
+            max_clo, per_layer_max = _max_achievable_clo(grouped, ctx)
             return MatchResult(
                 candidates=top,
                 target_clo=target_clo,
                 all_layers_available=True,
-                gap_hint=_gap_hint(best_clo, target_clo),
+                gap_hint=_gap_hint(max_clo, target_clo, per_layer_max),
                 relaxation_level=level,
                 searched_combinations=searched,
                 feasible_combinations=feasible,
@@ -546,14 +547,51 @@ def enumerate_outfits(
     )
 
 
-def _gap_hint(best_clo: float, target_clo: float) -> str | None:
+def _max_achievable_clo(grouped: dict[str, list], ctx: WearContext) -> tuple[float, dict[str, float]]:
+    """
+    当前气温下衣柜能达到的最大总热阻，以及各层的贡献。
+
+    做法：每层各取「温区内最厚的一件」再相加。各层相互独立，
+    故逐层取最大值即为全局最大值。
+
+    为什么需要它
+    ------------
+    缺口提示原先用「最佳候选的热阻」冒充「衣柜最保暖的组合」，这是错的。
+    最佳候选是按综合打分选出的，可能明显低于衣柜真实上限：
+
+        实测 10℃、目标 1.30 clo：系统推荐 1.15 clo（薄夹克 + 针织开衫 +
+        衬衫 + 运动裤 + 运动鞋），而衣柜实际能到 1.56 clo
+        （厚羽绒服 0.55 + 抓绒衣 0.36 + 衬衫 0.25 + 加绒裤 0.30 + 靴子 0.10）。
+
+    于是出现自相矛盾的提示——系统放着用户的厚羽绒服不用，却建议他去买厚羽绒服。
+    原因在适合度惩罚：厚羽绒服适温上限恰为 10℃，在此判定为「贴边」而被降权，
+    系统因此选了更轻的搭配。这属于打分层面的取舍，不代表衣柜有缺口。
+
+    只有「衣柜真实上限都够不到目标」时，才应判定为缺口。
+    """
+    per_layer: dict[str, float] = {}
+    for layer in LAYER_ORDER:
+        opts = [it for it in grouped.get(layer, []) if _temp_ok(it, ctx.ta)]
+        if opts:
+            per_layer[layer] = max(float(it.effective_clo) for it in opts)
+    return sum(per_layer.values()), per_layer
+
+
+def _gap_hint(
+    max_clo: float,
+    target_clo: float,
+    per_layer: dict[str, float] | None = None,
+) -> str | None:
     """
     生成衣柜缺口提示。
 
-    当衣柜中最保暖的组合仍达不到目标热阻时，直接说明缺口并给出添置建议，
-    而不是让用户挨冻或返回失败——把「推荐不出来」转化为有用的信息。
+    仅当**衣柜当前能达到的最大热阻**仍低于目标时才提示——而不是看
+    最佳候选是否够暖（详见 _max_achievable_clo 的说明）。
+
+    提示除缺口数值外还列出各层最厚单品的热阻，让用户能自己看出
+    短板在哪一层，而不是只拿到一句可能对不上号的笼统建议。
     """
-    deficit = target_clo - best_clo
+    deficit = target_clo - max_clo
     if deficit <= 0.15:
         return None
 
@@ -564,9 +602,17 @@ def _gap_hint(best_clo: float, target_clo: float) -> str | None:
     else:
         suggestion = "当前衣柜保暖能力与天气差距较大，建议添置厚羽绒服并搭配保暖内衣"
 
+    detail = ""
+    if per_layer:
+        order = [ly for ly in LAYER_ORDER if ly in per_layer]
+        parts = "、".join(
+            f"{LAYER_LABELS.get(ly, ly)} {per_layer[ly]:.2f}" for ly in order
+        )
+        detail = f"（各层最厚：{parts}）"
+
     return (
-        f"当前衣柜最保暖的组合热阻约 {best_clo:.2f} clo，"
-        f"低于目标 {target_clo:.2f} clo，缺口 {deficit:.2f} clo。{suggestion}。"
+        f"当前衣柜能达到的最保暖组合约 {max_clo:.2f} clo，"
+        f"低于目标 {target_clo:.2f} clo，缺口 {deficit:.2f} clo{detail}。{suggestion}。"
     )
 
 

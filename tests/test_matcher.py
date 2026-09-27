@@ -225,5 +225,91 @@ class TestFillerCandidates(unittest.TestCase):
                 f"{CLO_FILL_WINDOW}（目标 0.20）")
 
 
+class TestGapHint(unittest.TestCase):
+    """
+    缺口提示必须依据「衣柜能否达到目标」，而不是「最终选中哪套搭配」。
+
+    回归背景：用户衣柜里有厚羽绒服，却收到
+    「当前衣柜最保暖的组合热阻约 1.15 clo，低于目标 1.30 clo，
+      建议添置一件厚羽绒服」——而该衣柜实际能达到 1.56 clo。
+    原因是提示用了最佳候选的热阻冒充衣柜上限；而最佳候选是按综合打分
+    选出的，可能明显低于真实上限（10℃ 时厚羽绒服恰好贴在其适温上限，
+    被适合度惩罚降权而落选）。
+    """
+
+    # 冬季衣柜：能凑到 0.55 + 0.36 + 0.25 + 0.30 + 0.10 = 1.56 clo
+    WINTER = [
+        ("衬衫", "inner", 0.25, -5, 32),
+        ("抓绒衣", "mid", 0.36, -15, 18),
+        ("厚羽绒服", "outer", 0.55, -30, 10),
+        ("加绒裤", "bottom", 0.30, -30, 15),
+        ("靴子", "footwear", 0.10, -25, 20),
+    ]
+
+    def _items(self, spec):
+        return [_Item(i + 1, _Cat(n, ly, c, lo, hi))
+                for i, (n, ly, c, lo, hi) in enumerate(spec)]
+
+    def _run(self, spec, ta, target):
+        return enumerate_outfits(self._items(spec), target,
+                                 WearContext(ta=ta), top_n=3)
+
+    def test_no_gap_when_wardrobe_reaches_target(self):
+        """衣柜上限高于目标时不得报缺口，哪怕选中搭配偏轻。"""
+        m = self._run(self.WINTER, 10.0, 1.30)
+        self.assertIsNone(
+            m.gap_hint,
+            f"衣柜可达 1.56 clo 高于目标 1.30，不应报缺口；实际：{m.gap_hint}",
+        )
+
+    def test_gap_hint_reports_wardrobe_max_not_chosen_outfit(self):
+        """衣柜确实不足时，提示里的数值必须是衣柜上限。"""
+        thin = [
+            ("长袖T恤", "inner", 0.22, -5, 35),
+            ("薄夹克", "outer", 0.30, -5, 25),
+            ("薄长裤", "bottom", 0.15, -5, 35),
+            ("运动鞋", "footwear", 0.04, -15, 35),
+        ]
+        m = self._run(thin, 10.0, 1.30)
+        self.assertIsNotNone(m.gap_hint, "衣柜上限 0.71 远低于目标 1.30，应报缺口")
+        # 0.22 + 0.30 + 0.15 + 0.04 = 0.71
+        self.assertIn("0.71", m.gap_hint,
+                      f"提示应给出衣柜上限 0.71；实际：{m.gap_hint}")
+
+    def test_gap_hint_lists_per_layer_maxima(self):
+        """提示应列出各层最厚值，便于用户看出短板在哪一层。"""
+        thin = [
+            ("长袖T恤", "inner", 0.22, -5, 35),
+            ("薄夹克", "outer", 0.30, -5, 25),
+            ("薄长裤", "bottom", 0.15, -5, 35),
+            ("运动鞋", "footwear", 0.04, -15, 35),
+        ]
+        hint = self._run(thin, 10.0, 1.30).gap_hint or ""
+        for label in ("外层", "内层", "下装", "鞋履"):
+            self.assertIn(label, hint, f"提示缺少「{label}」的明细")
+
+    def test_gap_hint_ignores_items_outside_temp_range(self):
+        """
+        衣柜上限只统计当前温区内可穿的衣物。
+
+        否则夏天会因为「衣柜里有厚羽绒服」而认为保暖能力充足，
+        掩盖真实的缺口。
+        """
+        spec = [
+            ("短袖T恤", "inner", 0.17, 5, 45),
+            ("短裤", "bottom", 0.08, 15, 45),
+            ("运动鞋", "footwear", 0.04, -15, 35),
+            ("厚羽绒服", "outer", 0.55, -30, 10),   # 28℃ 不可穿
+            ("抓绒衣", "mid", 0.36, -15, 18),        # 28℃ 不可穿
+        ]
+        m = self._run(spec, 28.0, 0.60)
+        cls = [c.total_clo for c in m.candidates]
+        self.assertTrue(cls)
+        # 28℃ 下可用最厚组合仅 0.17 + 0.08 + 0.04 = 0.29
+        hint = m.gap_hint or ""
+        self.assertIn("0.29", hint,
+                      f"28℃ 下厚羽绒服不可穿，上限应为 0.29；实际：{hint}")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
