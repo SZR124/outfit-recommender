@@ -5,8 +5,15 @@ from __future__ import annotations
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from app.db import session_scope
-from app.models import GarmentCategory, LAYERS, WardrobeItem
+from app.models import (
+    LEVEL_ITEM,
+    GarmentCategory,
+    LAYERS,
+    UserParam,
+    WardrobeItem,
+)
 from app.routes import current_user, login_required
+from app.services.guest import DEFAULT_WARDROBE
 
 bp = Blueprint("wardrobe", __name__)
 
@@ -29,11 +36,28 @@ bp = Blueprint("wardrobe", __name__)
 #
 # 4. 标签中的件数由 _tpl() 自动生成，避免改动清单后标签与实际不符。
 def _tpl(name: str, desc: str, items: list[str]) -> dict:
-    """构造模板条目；件数由清单长度推导，不手工维护。"""
-    return {"label": f"{name}（{len(items)} 件）", "desc": desc, "items": items}
+    """
+    构造模板条目；件数由清单长度推导，不手工维护。
+
+    额外提供 count 字段：模板里不能写 `tpl.items`——Jinja 的属性查找
+    优先于键查找，`tpl.items` 会解析成 dict 的 items() **方法**而非
+    "items" 键，`|length` 随即报
+    「object of type 'builtin_function_or_method' has no len()」。
+    """
+    return {
+        "label": f"{name}（{len(items)} 件）",
+        "desc": desc,
+        "items": items,
+        "count": len(items),
+    }
 
 
 TEMPLATES: dict[str, dict] = {
+    "full": _tpl(
+        "全类别",
+        "覆盖服装字典全部类别，冷热两端与雨雪天均无缺口，推荐质量最好",
+        list(DEFAULT_WARDROBE),
+    ),
     "student_basic": _tpl(
         "学生基础款",
         "冷热两端与雨雪天都能覆盖，通用性最好",
@@ -193,6 +217,41 @@ def toggle(item_id: int):
         it = s.query(WardrobeItem).filter_by(id=item_id, user_id=user.id).one_or_none()
         if it is not None:
             it.active = not it.active
+    return redirect(url_for("wardrobe.index"))
+
+
+@bp.route("/clear", methods=["POST"])
+@login_required
+def clear():
+    """
+    清空衣柜。
+
+    除衣物本身外，还会一并删除该用户的**单品级校准参数**，原因是
+    WardrobeItem.id 在 SQLite 下是普通自增主键（未使用 AUTOINCREMENT），
+    清空后新添加的衣物会从 1 重新分配 id。若保留旧的单品级参数行
+    （level='item'，scope_key 存的是旧衣物 id），新衣物就可能命中
+    旧衣物的校准值——把别人（其实是过去的自己）的偏移套到一件
+    完全不同的衣服上，且用户完全无从察觉。
+
+    类别级与全局级参数**保留**：它们描述的是「这个人整体怕冷/怕热多少」
+    以及「对某一着装层的偏好」，与衣柜里具体有哪些衣物无关。
+    """
+    user = current_user()
+    with session_scope() as s:
+        items = s.query(WardrobeItem).filter_by(user_id=user.id).all()
+        removed = len(items)
+        for it in items:
+            s.delete(it)
+
+        # 单品级参数随衣物一起失效（详见本函数 docstring）
+        s.query(UserParam).filter_by(user_id=user.id, level=LEVEL_ITEM).delete(
+            synchronize_session=False
+        )
+
+    if removed:
+        flash(f"已清空衣柜，移除 {removed} 件衣物；单品级校准已重置", "info")
+    else:
+        flash("衣柜本来就是空的", "info")
     return redirect(url_for("wardrobe.index"))
 
 

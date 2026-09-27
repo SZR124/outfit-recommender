@@ -24,7 +24,8 @@
     <div class="cell" style="display:flex; flex-direction:column">
       <div style="font-size:14.5px; font-weight:550; margin-bottom:6px">{{ tpl.label }}</div>
       <div class="tiny dim" style="flex:1; margin-bottom:14px">{{ tpl.desc }}</div>
-      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}">
+      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}"
+            onsubmit="return confirm('确定套用「{{ tpl.label }}」？&#10;&#10;将新增最多 {{ tpl.count }} 件衣物到你的衣柜。&#10;已存在的类别不会重复添加。');">
         <button class="btn btn-ghost btn-sm btn-block">套用此模板</button>
       </form>
     </div>
@@ -81,7 +82,8 @@
     <div class="panel pad-sm">
       <div class="tech" style="margin-bottom:14px">补充模板</div>
       {% for key, tpl in templates.items() %}
-      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" style="margin-bottom:8px">
+      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" style="margin-bottom:8px"
+            onsubmit="return confirm('确定套用「{{ tpl.label }}」？&#10;&#10;将新增最多 {{ tpl.count }} 件衣物到你的衣柜。&#10;已存在的类别不会重复添加。');">
         <button class="btn btn-quiet btn-sm btn-block" style="justify-content:flex-start">
           + {{ tpl.label }}
         </button>
@@ -89,6 +91,20 @@
       {% endfor %}
       <div class="hint">已存在的类别不会重复添加</div>
     </div>
+
+    {% if total > 0 %}
+    <div class="panel pad-sm" style="margin-top:14px">
+      <div class="tech" style="margin-bottom:12px">危险操作</div>
+      <form method="post" action="{{ url_for('wardrobe.clear') }}"
+            onsubmit="return confirm('确定清空衣柜？&#10;&#10;将移除全部 {{ total }} 件衣物，此操作不可撤销。&#10;&#10;· 已积累的冷暖偏好参数会保留&#10;· 单品级校准将被重置（衣物已不存在）');">
+        <button class="btn btn-quiet btn-sm btn-block"
+                style="justify-content:flex-start; color:var(--ak-accent-red)">
+          清空衣柜（{{ total }} 件）
+        </button>
+      </form>
+      <div class="hint">想重新开始时使用；单件衣物可逐个「移除」</div>
+    </div>
+    {% endif %}
   </div>
 
   {# ==================== 右：清单 ==================== #}
