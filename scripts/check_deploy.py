@@ -111,16 +111,51 @@ def check_files() -> None:
 def check_model() -> None:
     print("\n[3] 模型加载与推理")
     try:
-        from app.services.correction import get_corrector
+        from app.services.correction import BiasCorrector, get_corrector
     except Exception as exc:  # noqa: BLE001
         bad("导入修正服务", f"{type(exc).__name__}: {exc}")
         return
+
+    # ---- 先独立加载一次，捕获 pickle 的跨版本反序列化告警 ----
+    #
+    # 模型是用 pickle 序列化的。若运行环境的 scikit-learn 版本与训练时不同，
+    # sklearn 会抛 InconsistentVersionWarning，官方提示「可能导致代码失效
+    # 或结果错误」。这类问题不会让服务崩溃，只会让推荐结果悄悄变得不可信，
+    # 正好属于本脚本要拦下的那类隐患。
+    try:
+        import warnings
+
+        from sklearn.exceptions import InconsistentVersionWarning
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            BiasCorrector()  # 重新加载以触发告警（get_corrector 会缓存，抓不到）
+        mismatches = [w for w in caught
+                      if issubclass(w.category, InconsistentVersionWarning)]
+
+        if mismatches:
+            w0 = mismatches[0]
+            bad(
+                "scikit-learn 版本与训练模型时不一致",
+                f"模型由 {getattr(w0, 'original_version', '?')} 训练，"
+                f"当前环境为 {getattr(w0, 'current_version', '?')}"
+                f"（涉及 {len(mismatches)} 个估计器）。"
+                "跨版本反序列化官方提示可能导致结果错误。"
+                "解决办法：把 requirements.txt 中的 scikit-learn 锁到训练版本，"
+                "或在当前环境重新运行 scripts/train_correction_model.py。",
+            )
+        else:
+            import sklearn
+
+            ok("scikit-learn 版本与模型匹配", f"v{sklearn.__version__}")
+    except ImportError:
+        pass  # 未安装 sklearn 时由后续检查兜住
 
     c = get_corrector()
     if not c.available:
         bad("模型加载", c.reason or "不可用")
         return
-    ok("模型加载", f"耗时已在上方预热日志中体现；训练元信息 {c.meta or '（无）'}")
+    ok("模型加载", f"训练元信息 {c.meta or '（无）'}")
 
     # 真实推理一次，确认模型能跑而不只是能读
     from app.services.thermal import solve_optimal_clo
@@ -231,27 +266,38 @@ def check_network() -> None:
     import requests
 
     url = cfg.BaseConfig.WEATHER_BASE_URL
-    try:
-        t0 = time.perf_counter()
-        r = requests.get(
-            url,
-            params={"latitude": 29.0784, "longitude": 119.6474,
-                    "current": "temperature_2m"},
-            timeout=cfg.BaseConfig.WEATHER_TIMEOUT,
-        )
-        cost = time.perf_counter() - t0
-        if r.status_code == 200:
-            tmp = r.json().get("current", {}).get("temperature_2m")
-            ok("气象接口", f"Open-Meteo 可达，金华当前 {tmp}℃（{cost:.1f}s）")
-        else:
-            bad("气象接口", f"HTTP {r.status_code}")
-    except Exception as exc:  # noqa: BLE001
-        bad(
-            "气象接口不可达",
-            f"{type(exc).__name__}: {exc}。"
-            "服务不会崩溃（首页会显示取数失败提示），但核心功能不可用。"
-            "注意：国内服务器出网通常正常，若失败请检查安全组出方向规则。",
-        )
+    params = {"latitude": 29.0784, "longitude": 119.6474,
+              "current": "temperature_2m"}
+    timeout = cfg.BaseConfig.WEATHER_TIMEOUT
+
+    # Open-Meteo 在国内网络下偶发连接超时（实测约三次里有一次），
+    # 单次失败不足以判定「接口不可用」。因此重试三次再下结论，
+    # 避免自动化部署流程被偶发网络抖动误判为失败。
+    last_err = ""
+    for attempt in range(1, 4):
+        try:
+            t0 = time.perf_counter()
+            r = requests.get(url, params=params, timeout=timeout)
+            cost = time.perf_counter() - t0
+            if r.status_code == 200:
+                tmp = r.json().get("current", {}).get("temperature_2m")
+                retry_note = f"，第 {attempt} 次尝试才成功" if attempt > 1 else ""
+                ok("气象接口", f"Open-Meteo 可达，金华当前 {tmp}℃"
+                               f"（{cost:.1f}s{retry_note}）")
+                return
+            last_err = f"HTTP {r.status_code}"
+        except Exception as exc:  # noqa: BLE001
+            last_err = f"{type(exc).__name__}: {exc}"
+        if attempt < 3:
+            time.sleep(2)
+
+    bad(
+        "气象接口不可达",
+        f"连续 3 次失败，最后一次：{last_err}。"
+        "服务不会崩溃（首页会显示取数失败提示），但核心功能不可用。"
+        "注意：国内服务器出网通常正常，若持续失败请检查安全组出方向规则；"
+        "若只是偶发超时，可忽略——系统有 30 分钟气象缓存兜底。",
+    )
 
 
 # ==================================================================

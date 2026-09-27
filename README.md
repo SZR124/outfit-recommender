@@ -197,12 +197,33 @@ scp models/bias_correction.pkl user@your-server:/path/to/outfit-recommender/mode
 | 加载后内存驻留 | 约 198 MB |
 
 因此 `wsgi.py` 在模块导入时就**主动预热模型**——否则第一个访问的人
-要白等 11 秒。配合 gunicorn `--preload`，模型在主进程加载一次后 fork，
-各 worker 通过写时复制共享，**内存占用与 worker 数量无关**
-（不预热时 4 个 worker 会各占一份，白白多花约 600 MB）。
+要白等 11 秒。
 
-**配置建议**：2 核 2G 足够（系统 200 MB + Python/Flask 150 MB +
-模型 198 MB ≈ 550 MB）。
+**`--preload` 到底省多少内存（实测）**：
+
+| 启动方式 | 容器内存占用 | 模型加载次数 |
+|---|---|---|
+| `gunicorn --preload` | **310 MiB** | 1 次（主进程加载后 fork 共享） |
+| `gunicorn`（不带该参数） | **540 MiB** | 2 次（每个 worker 各加载一份） |
+
+2 个 worker 时相差 230 MB，worker 越多差距越大。原理是主进程先加载模型，
+fork 出的 worker 通过写时复制共享同一份物理内存，
+因此**内存占用基本不随 worker 数量增长**。
+
+**配置建议**：2 核 2G 足够（实测容器稳态约 310 MiB）。
+
+### ⚠️ scikit-learn 版本必须与训练模型时一致
+
+`models/bias_correction.pkl` 是用 pickle 序列化的，由 scikit-learn **1.6.1**
+训练。若运行环境的 sklearn 版本不同，加载时会抛
+`InconsistentVersionWarning`，官方明确提示「可能导致代码失效或结果错误」。
+
+实测 1.6.1 与 1.9.1 在本项目 24 组工况下输出完全一致，暂无实际影响，
+但 pickle 格式不保证向前兼容（将来若装到 2.x 后果不可预期），
+因此 `requirements.txt` 中已锁定 `scikit-learn==1.6.1`。
+
+`scripts/check_deploy.py` 会自动检测这一项，版本不符时直接报错。
+**若要升级 sklearn，必须同时重新运行 `scripts/train_correction_model.py`。**
 
 ### 方式一：Docker（推荐）
 

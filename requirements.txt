@@ -21,7 +21,15 @@ numpy>=1.26
 pandas>=2.1
 
 # ---- 机器学习（偏差修正模型 + 多算法对比实验）----
-scikit-learn>=1.4
+# ⚠️ scikit-learn 必须与训练模型时使用的版本一致。
+#
+# models/bias_correction.pkl 由 scikit-learn 1.6.1 训练。跨版本反序列化会触发
+# InconsistentVersionWarning，官方明确提示「可能导致代码失效或结果错误」。
+#
+# 实测：1.6.1 与 1.9.1 在本项目 24 组工况下输出完全一致，暂无实际影响。
+# 但 pickle 格式不保证向前兼容，将来重建镜像若装到 2.x 后果不可预期，
+# 因此锁定版本。若需升级，请重新运行 scripts/train_correction_model.py 训练模型。
+scikit-learn==1.6.1
 joblib>=1.3
 
 # ---- 实验图表（论文用）----
