@@ -309,6 +309,89 @@ def score_outfit(
 CLO_TOLERANCE_ABS = 0.10
 
 
+# ------------------------------------------------------------------
+# 候选多样性：两个候选至少要在几个层级上不同
+#
+# 问题
+# ----
+# 纯按分数取 Top-N 会产出高度同质的候选。实测 27.9℃、目标 0.20 clo 时，
+# 三个候选分别是：
+#     无袖背心 + 短裤 + 凉鞋   0.22 clo
+#     短袖T恤 + 短裤 + 凉鞋   0.27 clo   ← 只换了内层
+#     无袖背心 + 短裤 + 运动鞋  0.24 clo   ← 只换了鞋
+# 两两只差一件、热阻相差 0.02~0.05 clo（约 0.15~0.35℃ 的中性温度差），
+# 在用户看来就是同一套衣服列了三遍，等于没有选择。
+#
+# 该现象在适合度惩罚修正后更明显：此前超出温区的单品惩罚不足，
+# 偶尔会挤进候选并「撑开」差异，但那是错误带来的假多样性。
+#
+# 做法
+# ----
+# 分数降序排列后，逐个检查候选是否与已选中的每一个都至少在
+# MIN_LAYER_DIFF 个层级上不同（含「不穿中层/外层」这一状态本身）；
+# 不满足则跳过。若因此凑不满 top_n，再按分数补齐——
+# 宁可出现少量近似候选，也不要少于用户预期的方案数。
+MIN_LAYER_DIFF = 2
+
+# ------------------------------------------------------------------
+# 兜底候选的热阻偏离窗口（clo）
+#
+# 严格合格者不足 top_n 时，从「温区与属性都合格、仅热阻偏差略超容差」
+# 的组合里补齐，窗口即本值。
+#
+# 必要性来自实测：某账号衣柜缺薄件，27.9℃ 下满足严格容差的组合
+# **只有 1 种**（短袖T恤 + 短裤 + 运动鞋 = 0.29 clo），于是页面只显示
+# 一张卡片、折叠区还因候选数为 1 而隐藏，用户看到的确实是「只有一种推荐」。
+# 窗口取 0.20 clo（约合 1.3℃ 的中性温度差），既能补出更多选择，
+# 又不会把明显不合适的搭配塞进来——它们仍须通过温区与属性两道硬约束。
+CLO_FILL_WINDOW = 0.20
+
+
+def _layer_diff(a: OutfitCandidate, b: OutfitCandidate) -> int:
+    """统计两个候选在多少个层级上不同（含 None 与非 None 的差异）。"""
+    diff = 0
+    for layer in LAYER_ORDER:
+        ia, ib = a.layers.get(layer), b.layers.get(layer)
+        if (ia is None) != (ib is None):
+            diff += 1
+        elif ia is not None and getattr(ia, "id", None) != getattr(ib, "id", None):
+            diff += 1
+    return diff
+
+
+def _pick_diverse(cands: list[OutfitCandidate], top_n: int) -> list[OutfitCandidate]:
+    """
+    在分数排序结果上做多样性重排，返回至多 top_n 个候选。
+
+    cands 必须已按 score 降序排列。返回值同样保持该顺序。
+
+    两轮筛选：
+      1. 严格轮——只收与已选候选处处相差 ≥ MIN_LAYER_DIFF 个层级的；
+      2. 兜底轮——若严格轮凑不满，从剩余候选中挑「与已选差异最大」的补齐。
+
+    兜底轮特意按差异而非分数挑选。以 27.9℃、目标 0.20 clo 为例，
+    硬约束把可行热阻卡在 0.10~0.30 clo，全部候选都含短裤且内层只有
+    无袖背心/短袖T恤两种，物理上凑不出三套差异化搭配；此时按分数补
+    只会得到「只换一双鞋」的近似重复，按差异补至少能挑出换了两处的。
+    """
+    picked: list[OutfitCandidate] = []
+    for c in cands:
+        if all(_layer_diff(c, p) >= MIN_LAYER_DIFF for p in picked):
+            picked.append(c)
+            if len(picked) == top_n:
+                return picked
+
+    while len(picked) < top_n:
+        remaining = [c for c in cands if c not in picked]
+        if not remaining:
+            break
+        # 差异最大者优先；差异相同时取分数更高者（cands 已按分数降序）
+        picked.append(max(remaining,
+                          key=lambda c: min(_layer_diff(c, p) for p in picked)
+                          if picked else 0))
+    return picked
+
+
 def enumerate_outfits(
     items: Sequence,
     target_clo: float,
@@ -365,6 +448,9 @@ def enumerate_outfits(
     # 逐级放宽：0=全部约束  1=放宽属性  2=放宽温区  3=不做过滤
     for level in range(4):
         collected: list[OutfitCandidate] = []
+        # 温区与属性都合格、仅热阻偏差略超容差的组合，用于在严格合格者
+        # 不足 top_n 时补齐（见 _pick_diverse 与 CLO_FILL_WINDOW 说明）
+        filler: list[OutfitCandidate] = []
 
         for combo in product(*[opts for _, opts in layer_choices]):
             searched += 1
@@ -399,11 +485,15 @@ def enumerate_outfits(
                 float(item.effective_clo) for item in layers.values() if item is not None
             )
             safe_target = max(target_clo, 1e-6)
-            if level < 2:
-                clo_dev_raw = abs(total_clo - safe_target)
-                if (clo_dev_raw > clo_tolerance_abs
-                        and clo_dev_raw / safe_target > clo_tolerance):
-                    continue
+            clo_dev_raw = abs(total_clo - safe_target)
+
+            strict = level >= 2 or not (
+                clo_dev_raw > clo_tolerance_abs
+                and clo_dev_raw / safe_target > clo_tolerance
+            )
+            if not strict and clo_dev_raw > CLO_FILL_WINDOW:
+                # 偏离过大，连兜底名额也不给
+                continue
 
             feasible += 1
             score, clo_dev, penalties = score_outfit(
@@ -418,7 +508,7 @@ def enumerate_outfits(
                     penalties["recency"] = rep * weights.recency
                     score -= penalties["recency"]
 
-            collected.append(
+            (collected if strict else filler).append(
                 OutfitCandidate(
                     layers=layers,
                     total_clo=total_clo,
@@ -431,7 +521,10 @@ def enumerate_outfits(
 
         if collected:
             collected.sort(key=lambda c: c.score, reverse=True)
-            top = collected[:top_n]
+            filler.sort(key=lambda c: c.score, reverse=True)
+            # 严格合格者全部排在兜底候选之前——_pick_diverse 按顺序贪心，
+            # 因此只有严格合格者凑不满 top_n 时才会用到兜底候选。
+            top = _pick_diverse(collected + filler, top_n)
             best_clo = top[0].total_clo
             return MatchResult(
                 candidates=top,
