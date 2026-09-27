@@ -1692,6 +1692,127 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   * { transition-duration: .01ms !important; }
 }
 
+/* ============================================================
+   确认弹窗（页内模态）
+   ------------------------------------------------------------
+   为什么不用原生 confirm()：
+     · 它是浏览器级弹窗，样式完全不受控，与全站的通透玻璃风格脱节；
+     · 会阻塞页面渲染，移动端样式尤其突兀；
+     · 无法表达「危险操作」这类语义（比如把确定键染成朱红）。
+   因此改为页内模态：居中、玻璃质感、沿用全站圆角与色调。
+   ============================================================ */
+.modal {
+  position: fixed;
+  inset: 0;
+  /* 高于顶栏（100），低于任何调试浮层 */
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal[hidden] { display: none; }
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(25, 29, 58, .26);
+  backdrop-filter: blur(3px) saturate(120%);
+  -webkit-backdrop-filter: blur(3px) saturate(120%);
+  animation: th-fade var(--th-t) both;
+}
+
+.modal-box {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  padding: 22px 26px 20px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, 0) 54%),
+    var(--th-surface-3);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-lg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 2px 8px rgba(60, 70, 150, .10),
+    0 28px 70px rgba(60, 70, 150, .22);
+  animation: th-pop var(--th-t) both;
+}
+
+/* 顶缘金色发丝线：与顶栏的「神性一线」呼应 */
+.modal-box::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--th-gold), transparent);
+  opacity: .6;
+}
+
+.modal-title {
+  font-family: var(--th-serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--th-ink);
+}
+
+/* white-space: pre-line 让文案里的换行原样呈现，无需 <br> */
+.modal-text {
+  margin: 11px 0 22px;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--th-ink-2);
+  white-space: pre-line;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* 危险操作：确定键换成朱红，与「清空衣柜」按钮的语义一致 */
+.modal-box.is-danger .modal-ok {
+  background: linear-gradient(150deg, #c4596e, #a8455c);
+  border-color: transparent;
+  color: #fff;
+  box-shadow:
+    0 2px 6px rgba(192, 87, 110, .22),
+    0 10px 28px rgba(192, 87, 110, .24);
+}
+.modal-box.is-danger .modal-ok:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 4px 10px rgba(192, 87, 110, .26),
+    0 14px 36px rgba(192, 87, 110, .3);
+}
+
+@keyframes th-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes th-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop, .modal-box { animation: none; }
+}
+
+@media (max-width: 620px) {
+  .modal { padding: 18px; align-items: flex-end; }
+  .modal-box { padding: 20px 20px 18px; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-actions .btn { width: 100%; justify-content: center; }
+}
+
 /* ---------------- 滚动条 ---------------- */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }

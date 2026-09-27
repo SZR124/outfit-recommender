@@ -73,6 +73,28 @@
   </div>
 </div>
 
+{# ============================================================
+   确认弹窗
+   ------------------------------------------------------------
+   直接挂在 body 下（而非 .wrap 内），避免被任何祖先的
+   transform / filter / backdrop-filter 形成的层叠上下文困住。
+
+   由 JS 复用同一个实例：表单只需写 data-confirm="多行文案"，
+   需要危险样式时再加 data-confirm-danger。
+   ============================================================ #}
+<div class="modal" id="confirmModal" hidden>
+  <div class="modal-backdrop" data-modal-cancel></div>
+  <div class="modal-box" role="dialog" aria-modal="true"
+       aria-labelledby="modalTitle" aria-describedby="modalText">
+    <div class="modal-title" id="modalTitle">确认操作</div>
+    <p class="modal-text" id="modalText"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-quiet btn-sm" data-modal-cancel>取消</button>
+      <button type="button" class="btn btn-primary btn-sm modal-ok">确定</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* 活动强度切换：点击分段按钮时以查询参数重新请求，保持页面无刷新外的依赖 */
 document.addEventListener('click', function (e) {
@@ -84,33 +106,124 @@ document.addEventListener('click', function (e) {
   window.location.href = url.toString();
 });
 
-/* 提交反馈：统一处理二次确认，并让按钮进入 is-busy 防止双击重复提交。
+/* ============================================================
+   表单提交：确认弹窗 + 提交态
+   ------------------------------------------------------------
+   为什么用 data-confirm 而不是原生 confirm()
+   ------------------------------------------------
+   其一，原生 confirm() 是浏览器级弹窗，样式不受控，与全站的通透
+   玻璃风格脱节，也无法表达「危险操作」这类语义。
 
-   为什么用 data-confirm 而不是内联事件里调用 confirm
-   --------------------------------------------------------------
-   内联事件的属性值要先经 HTML 解析、再交给 JS 解析，两层转义叠加极易出错：
-   在属性里写 &#10; 表示换行，HTML 会把它解码成**真实换行**，于是 JS 的
-   字符串字面量跨了行，产生 SyntaxError——处理器根本没装上，表单不经确认
-   就直接提交。实测（Edge）：&#10; 版本 handler=object，\n 版本 handler=function。
-   放到 data-confirm 里由 JS 读取则没有这层叠加：属性值解码后的换行直接
-   交给 confirm()，它本来就接受多行文本。
+   其二，内联事件的属性值要先经 HTML 解析、再交给 JS 解析，两层
+   转义叠加极易出错：曾在属性里写 &#10; 表示换行，HTML 把它解码成
+   **真实换行**，导致 JS 字符串字面量跨行、产生 SyntaxError，
+   处理器根本没装上，表单不经确认就直接提交。浏览器实测：
+   &#10; 版本 handler=object，\n 版本 handler=function。
+   放进 data-confirm 则只有一层：属性解码后的换行直接交给弹窗文案。
+   ============================================================ */
+(function () {
+  var modal = document.getElementById('confirmModal');
+  var box = modal && modal.querySelector('.modal-box');
+  var textEl = modal && modal.querySelector('.modal-text');
+  var okBtn = modal && modal.querySelector('.modal-ok');
+  var pending = null;      // 等待确认的表单
+  var lastFocus = null;    // 打开前的焦点，关闭后归还
 
-   用事件委托挂在 document 上——表单是服务端渲染的，逐个绑定容易漏。 */
-document.addEventListener('submit', function (e) {
-  var form = e.target;
-  var msg = form.getAttribute && form.getAttribute('data-confirm');
-  if (msg && !window.confirm(msg)) {
-    e.preventDefault();          // 用户取消：拦住提交，且不进入提交态
-    return;
+  function busy(form) {
+    var b = form.querySelector('button[type="submit"], button:not([type])');
+    if (b) { b.classList.add('is-busy'); b.setAttribute('aria-busy', 'true'); }
   }
-  if (e.defaultPrevented) return; // 其它处理器已拦下
 
-  var btn = form.querySelector('button[type="submit"], button:not([type])');
-  if (btn) {
-    btn.classList.add('is-busy');
-    btn.setAttribute('aria-busy', 'true');
+  function open(form, msg) {
+    pending = form;
+    lastFocus = document.activeElement;
+    textEl.textContent = msg;
+    var titleEl = modal.querySelector('.modal-title');
+    if (titleEl) {
+      var t = form.getAttribute('data-confirm-title');
+      if (t) titleEl.textContent = t;
+    }
+    box.classList.toggle('is-danger', form.hasAttribute('data-confirm-danger'));
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';   // 锁滚动，避免背景跟着动
+    okBtn.focus();                             // 焦点移入弹窗，便于键盘操作
   }
-});
+
+  function close() {
+    modal.hidden = true;
+    pending = null;
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  if (modal) {
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      var msg = form.getAttribute && form.getAttribute('data-confirm');
+
+      if (!msg || form.dataset.confirmed === '1') {
+        // 无需确认，或已在弹窗里点过确定 —— 放行并进入提交态
+        delete form.dataset.confirmed;
+        busy(form);
+        return;
+      }
+
+      e.preventDefault();                 // 先拦住，等用户在弹窗里选择
+      open(form, msg);
+    });
+
+    okBtn.addEventListener('click', function () {
+      if (!pending) { close(); return; }
+      var form = pending;
+      form.dataset.confirmed = '1';       // 标记为已确认，放行下一次 submit
+      close();
+      // requestSubmit 会重新派发 submit 事件，走上面的放行分支，
+      // 从而保留表单自身的校验与提交语义
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    });
+
+    Array.prototype.forEach.call(
+      modal.querySelectorAll('[data-modal-cancel]'),
+      function (el) { el.addEventListener('click', close); }
+    );
+
+    document.addEventListener('keydown', function (e) {
+      if (modal.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'Enter' && document.activeElement !== okBtn
+               && modal.contains(document.activeElement)) {
+        e.preventDefault();
+        okBtn.click();
+      }
+    });
+
+    /* 焦点陷阱：Tab 在弹窗内循环，不让焦点跑到背后的页面上 */
+    modal.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var f = modal.querySelectorAll('button');
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    });
+  } else {
+    // 兜底：弹窗节点缺失时退回原生确认，避免误触清空
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      var msg = form.getAttribute && form.getAttribute('data-confirm');
+      if (msg && form.dataset.confirmed !== '1') {
+        if (!window.confirm(msg)) { e.preventDefault(); return; }
+        form.dataset.confirmed = '1';
+      }
+      delete form.dataset.confirmed;
+      busy(form);
+    });
+  }
+})();
 </script>
 {% block scripts %}{% endblock %}
 <script src="{{ url_for('static', filename='js/location.js') }}"></script>

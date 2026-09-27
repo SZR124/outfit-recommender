@@ -171,7 +171,18 @@ class TestWardrobeTemplates(unittest.TestCase):
         n_confirm = html.count("data-confirm=")
         self.assertGreaterEqual(n_confirm, n_forms,
                                 "存在未加确认的套用模板表单")
-        self.assertIn("确定清空衣柜", html, "清空操作缺少确认文案")
+        self.assertIn("清空衣柜", html, "清空操作缺少入口")
+        # 危险操作需标出，以便弹窗把确定键染成朱红
+        self.assertIn("data-confirm-danger", html,
+                      "清空衣柜未标记为危险操作")
+
+    def test_confirm_modal_present(self):
+        """确认走页内模态，而非浏览器原生 confirm()。"""
+        html = self.client.get("/wardrobe/").get_data(as_text=True)
+        for token in ('id="confirmModal"', 'class="modal-backdrop"',
+                      'role="dialog"', 'aria-modal="true"',
+                      'class="btn btn-primary btn-sm modal-ok"'):
+            self.assertIn(token, html, f"确认弹窗缺少：{token}")
 
     def test_confirm_uses_data_attribute_not_inline_handler(self):
         """

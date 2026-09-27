@@ -25,7 +25,8 @@
       <div style="font-size:14.5px; font-weight:550; margin-bottom:6px">{{ tpl.label }}</div>
       <div class="tiny dim" style="flex:1; margin-bottom:14px">{{ tpl.desc }}</div>
       <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}"
-            data-confirm="确定套用「{{ tpl.label }}」？
+            data-confirm-title="套用模板"
+            data-confirm="将套用「{{ tpl.label }}」
 将新增最多 {{ tpl.count }} 件衣物到你的衣柜。
 已存在的类别不会重复添加。">
         <button class="btn btn-ghost btn-sm btn-block">套用此模板</button>
@@ -85,7 +86,8 @@
       <div class="tech" style="margin-bottom:14px">补充模板</div>
       {% for key, tpl in templates.items() %}
       <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" style="margin-bottom:8px"
-            data-confirm="确定套用「{{ tpl.label }}」？
+            data-confirm-title="套用模板"
+            data-confirm="将套用「{{ tpl.label }}」
 将新增最多 {{ tpl.count }} 件衣物到你的衣柜。
 已存在的类别不会重复添加。">
         <button class="btn btn-quiet btn-sm btn-block" style="justify-content:flex-start">
@@ -100,8 +102,9 @@
     <div class="panel pad-sm" style="margin-top:14px">
       <div class="tech" style="margin-bottom:12px">危险操作</div>
       <form method="post" action="{{ url_for('wardrobe.clear') }}"
-            data-confirm="确定清空衣柜？
-将移除全部 {{ total }} 件衣物，此操作不可撤销。
+            data-confirm-title="清空衣柜"
+            data-confirm-danger
+            data-confirm="将移除全部 {{ total }} 件衣物，此操作不可撤销。
 
 · 已积累的冷暖偏好参数会保留
 · 单品级校准将被重置（衣物已不存在）">
@@ -154,7 +157,9 @@
                   <button class="btn btn-quiet btn-xs">{{ '启用' if not it.active else '停用' }}</button>
                 </form>
                 <form method="post" action="{{ url_for('wardrobe.delete', item_id=it.id) }}"
-                      data-confirm="确定移除「{{ it.name }}」？">
+                      data-confirm-title="移除衣物"
+                      data-confirm-danger
+                      data-confirm="将把「{{ it.name }}」移出衣柜。">
                   <button class="btn btn-quiet btn-xs" style="color:var(--ak-accent-red)">移除</button>
                 </form>
               </div>
