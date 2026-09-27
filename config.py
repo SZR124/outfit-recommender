@@ -61,6 +61,9 @@ class BaseConfig:
     # ---- 推荐参数 ----
     TOP_N = int(os.getenv("TOP_N", "3"))  # 返回候选搭配数
     CLO_TOLERANCE = float(os.getenv("CLO_TOLERANCE", "0.35"))  # 硬约束最大相对偏差
+    # 绝对偏差下限（clo）：与相对容差满足其一即通过。
+    # 仅作用于高温端低目标热阻的场景，理由见 services/matcher.py 的说明。
+    CLO_TOLERANCE_ABS = float(os.getenv("CLO_TOLERANCE_ABS", "0.10"))
 
     # ---- 分层校准的启用门槛 ----
     # 数据稀疏是本项目的核心约束：反馈量不足时不应做无依据的参数调整，

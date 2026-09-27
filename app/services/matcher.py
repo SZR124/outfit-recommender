@@ -288,6 +288,27 @@ def score_outfit(
     return score, clo_dev, penalties
 
 
+# ------------------------------------------------------------------
+# 热阻偏差硬约束的绝对容差下限（clo）
+#
+# 为什么仅有相对容差不够
+# ----------------------
+# 相对容差在目标热阻很低时会退化成过严的条件。以 27.9℃ 为例，
+# 目标热阻经机器学习修正与升温限幅后为 0.20 clo，35% 即 0.07 clo——
+# 这比服装字典最细的档位差还小（凉鞋 0.02、内层之间约 0.05），
+# 也就是说「换一件衣服」产生的热阻变化就已超出容差。
+#
+# 实测案例：用户衣柜最薄组合为 0.29 clo，与目标 0.20 相差 0.09 clo，
+# 相对偏差 45% 因此判定不通过，一路放宽到 2 级并弹出
+# 「⚠ 衣柜条件受限」。但 0.09 clo 约相当于 0.6℃ 的中性温度差，
+# 在热感觉上无法察觉，该提示纯属噪声。
+#
+# 判据取「相对与绝对二者满足其一即可」：只有同时超出两者才判不合格。
+# 由于 0.35 × 目标 < 0.10 只在目标 < 0.286 clo 时成立，
+# 本下限仅作用于高温端的低目标场景，不影响其余区间。
+CLO_TOLERANCE_ABS = 0.10
+
+
 def enumerate_outfits(
     items: Sequence,
     target_clo: float,
@@ -295,6 +316,7 @@ def enumerate_outfits(
     top_n: int = 3,
     weights: ScoringWeights | None = None,
     clo_tolerance: float = 0.35,
+    clo_tolerance_abs: float = CLO_TOLERANCE_ABS,
 ) -> MatchResult:
     """
     在用户衣柜中搜索最优搭配（精确枚举）。
@@ -306,7 +328,9 @@ def enumerate_outfits(
     ctx           : 穿着场景上下文
     top_n         : 返回候选数
     weights       : 软约束权重
-    clo_tolerance : 硬约束允许的最大相对热阻偏差
+    clo_tolerance : 硬约束允许的最大**相对**热阻偏差
+    clo_tolerance_abs : 硬约束允许的最大**绝对**热阻偏差（clo），
+                        与相对容差满足其一即可（见 CLO_TOLERANCE_ABS 说明）
 
     返回
     ----
@@ -370,12 +394,16 @@ def enumerate_outfits(
                         continue
 
             # ---- 热阻偏差硬约束 ----
+            # 相对容差与绝对容差满足其一即通过（见 CLO_TOLERANCE_ABS 说明）
             total_clo = sum(
                 float(item.effective_clo) for item in layers.values() if item is not None
             )
             safe_target = max(target_clo, 1e-6)
-            if level < 2 and abs(total_clo - safe_target) / safe_target > clo_tolerance:
-                continue
+            if level < 2:
+                clo_dev_raw = abs(total_clo - safe_target)
+                if (clo_dev_raw > clo_tolerance_abs
+                        and clo_dev_raw / safe_target > clo_tolerance):
+                    continue
 
             feasible += 1
             score, clo_dev, penalties = score_outfit(

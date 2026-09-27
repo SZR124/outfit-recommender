@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import config as config_module
 from app.models import Recommendation, WardrobeItem
 from app.services import calibrator
 from app.services.accessories import suggest_accessories
@@ -174,7 +175,13 @@ def build_recommendation(
         precip_prob=weather.precip_prob,
         occasion=occasion,
     )
-    match = enumerate_outfits(items, target_user, ctx, top_n=3, clo_tolerance=0.35)
+    # 相对/绝对容差与候选数均取自配置，避免与 config.py 各写一份而失同步
+    _cfg = config_module.BaseConfig
+    match = enumerate_outfits(
+        items, target_user, ctx, top_n=_cfg.TOP_N,
+        clo_tolerance=_cfg.CLO_TOLERANCE,
+        clo_tolerance_abs=_cfg.CLO_TOLERANCE_ABS,
+    )
 
     # ---- 5. 配件提示（独立规则线，不计入热阻）----
     accessories = [
