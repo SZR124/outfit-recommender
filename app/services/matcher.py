@@ -440,8 +440,42 @@ def build_context(
     return WearContext(
         ta=ta,
         need_windproof=wind_speed >= 5.5,
-        need_waterproof=precip_prob > 40.0,
+        need_waterproof=needs_waterproof(ta, precip_prob),
         occasion=occasion,
         disliked_item_ids=disliked_item_ids or set(),
         recent_outfit_keys=recent_outfit_keys or set(),
     )
+
+
+# ------------------------------------------------------------------
+# 防水属性的适用温度上限
+# ------------------------------------------------------------------
+# 超过该气温后不再**强制**要求防水着装。
+#
+# 依据 data/garment_categories.csv：字典中具备防水属性的类别只有
+#     冲锋衣（适温上限 22℃）、厚羽绒服（10℃）、雪地靴（5℃，鞋履）
+# 气温高于 22℃ 时没有任何防水衣物处于适穿温区，继续硬性要求必然
+# 触发约束放宽，界面弹出「衣柜条件受限，该方案在放宽 N 级约束后生成」。
+#
+# 但该提示在此情形下**指向的补救措施是错的**：实测金华 25.6℃、
+# 降水概率 42% 时，系统要求防水外层，实际热阻 0.47 与目标 0.52 几乎
+# 无差，问题只出在属性上；而界面底部同时又会提示「记得带伞」，
+# 两条建议互相矛盾。真实结论应当是「这个温度该带伞，而不是穿防水衣」。
+#
+# 高温下的正确应对本就是雨伞，配件提示模块（services/accessories.py）
+# 已覆盖该场景，因此放弃硬约束不会丢失功能，只是把建议的载体
+# 从衣物换成配件。
+#
+# 说明：防风属性**特意不做**同样处理，原因有二——
+#   1. 风速对目标热阻的影响只在户外活动（步行/骑行）中由 estimate_vr()
+#      体现；静坐与站立时该函数返回固定值，不随室外风变化。也就是说
+#      静坐场景下 need_windproof 是风速唯一的体现渠道，去掉它会让
+#      「大风天静坐」的建议退化成与无风时完全相同。
+#   2. 大风没有「雨伞」这类等效替代物，放宽后提示虽显粗略，
+#      但方向不算误导。
+WATERPROOF_MAX_TA = 22.0
+
+
+def needs_waterproof(ta: float, precip_prob: float) -> bool:
+    """是否需要强制防水着装（降雨且气温仍在防水衣物的适穿范围内）。"""
+    return precip_prob > 40.0 and ta <= WATERPROOF_MAX_TA
