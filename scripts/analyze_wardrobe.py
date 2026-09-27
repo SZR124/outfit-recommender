@@ -60,7 +60,7 @@ def target_clo(ta: float, wind: float, precip: float) -> float:
     return min(ml_raw, baseline + ML_MAX_INCREASE)
 
 
-def analyse(label: str, items: list, show_details: bool = False) -> None:
+def analyse(label: str, items: list, show_details: bool = False) -> dict:
     counter: Counter = Counter()
     details = []
     for ta in TEMPS:
@@ -99,6 +99,16 @@ def analyse(label: str, items: list, show_details: bool = False) -> None:
         for ta, w, tgt, lvl, got in sorted(details)[:16]:
             g = f"{got:.2f}" if got is not None else "—"
             print(f"    {ta:>5} {w:<5} {tgt:>8.2f} {lvl:>4} {g:>8}")
+
+    # 供 gen_thesis_figures.py 出图
+    return {
+        "衣柜": label,
+        "件数": len(items),
+        "工况数": total,
+        "未放宽占比": round(by_level.get(0, 0) / total, 4) if total else 0,
+        "需放宽占比": round(relaxed / total, 4) if total else 0,
+        "放宽至2级占比": round(by_level.get(2, 0) / total, 4) if total else 0,
+    }
 
 
 def completeness() -> int:
@@ -174,23 +184,31 @@ def main() -> int:
         templates = [(k, v["label"], virt(list(v["items"])))
                      for k, v in TEMPLATES.items()]
 
-    analyse("访客预置衣柜（= 演示用户衣柜）", guest, show_details=True)
+    summary = [analyse("访客预置衣柜", guest, show_details=True)]
 
     print(f"\n{'=' * 74}")
     print("衣柜页快捷模板表现")
     print("=" * 74)
     for key, label, items in templates:
-        analyse(f"模板 {key} · {label}", items, show_details=(key == "student_basic"))
+        summary.append(analyse(f"模板 {label}",
+                               items, show_details=(key == "student_basic")))
+
+    # 落盘供 gen_thesis_figures.py 出图
+    out_dir = ROOT / "results"
+    out_dir.mkdir(exist_ok=True)
+    csv_path = out_dir / "wardrobe_sufficiency.csv"
+    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
+        w.writeheader()
+        w.writerows(summary)
+    print(f"\n  已写入 {csv_path.relative_to(ROOT)}")
 
     print("\n" + "=" * 74)
     print("结论")
     print("=" * 74)
     print(
-        "  深度枚举仍会命中的放宽，全部集中在大风/降雨的高温端：\n"
-        "  服装字典中只有「冲锋衣」和「雪地靴」两件防水，适温上限分别为\n"
-        "  22℃ 与 5℃，因此 26℃ 以上的雨天无法在属性约束内满足。\n"
-        "  这属于合理设计——热天淋雨的正解是打伞（系统有雨伞配件提示），\n"
-        "  而非穿防水衣。故此处保留放宽，不做进一步补件。"
+        "  衣柜是否够用，取决于「当前温度下能达到的最大热阻」能否覆盖目标，\n"
+        "  而非某个具体筛选条件。详见 README「衣柜充分性」一节。"
     )
     return rc
 
