@@ -57,6 +57,7 @@ from app.services.calibrator import (  # noqa: E402
     pmv_sensitivity,
     tsv_to_clo_delta,
 )
+from app.services.pipeline import MIN_TARGET_CLO, resolve_target  # noqa: E402
 from app.services.thermal import pmv_iso7730, solve_optimal_clo  # noqa: E402
 
 # 标准工况：26℃、静坐、穿薄装 —— PMV ≈ −0.1，处于热中性附近。
@@ -374,6 +375,93 @@ class TestAccessoryThreshold(_Base):
             self.get_param(uid, LEVEL_GLOBAL) is None,
             "仅局部不适反馈不应创建热阻参数行",
         )
+
+
+# ==================================================================
+class TestStaleParameterRepair(_Base):
+    """
+    历史脏数据的自愈。
+
+    参数更新式在修正前存在发散缺陷（δ += step·lr，lr = η/√n，
+    而 Σ1/√n 发散），曾把 δ 累积到超出 MAX_STEP 的值并落库。
+    修复更新式只能约束**新写入**的值，数据库里早已存在的旧值
+    仍会参与推荐，故 get_param 在读取时将其夹紧。
+    """
+
+    def _seed(self, uid: int, level: str, scope: str, value: float) -> None:
+        with session_scope() as s:
+            s.add(UserParam(user_id=uid, level=level, scope_key=scope,
+                            delta=value, sample_count=10))
+
+    def test_stale_global_delta_is_clamped_on_read(self):
+        uid = self.make_user("stale_global")
+        self._seed(uid, LEVEL_GLOBAL, "", 0.5552)      # 旧实现遗留的超界值
+        with session_scope() as s:
+            p = effective_delta(s, uid, None, None)
+        self.assertLessEqual(abs(p.delta), MAX_STEP + 1e-12,
+                             f"遗留 δ={p.delta:.4f} 未被夹紧")
+
+    def test_stale_negative_delta_is_clamped_on_read(self):
+        uid = self.make_user("stale_neg")
+        self._seed(uid, LEVEL_GLOBAL, "", -1.8)
+        with session_scope() as s:
+            p = effective_delta(s, uid, None, None)
+        self.assertGreaterEqual(p.delta, -MAX_STEP - 1e-12)
+
+    def test_stale_accessory_delta_uses_celsius_bound(self):
+        """配件阈值单位是 ℃，上界为 LOCAL_PART_MAX，不能套用 MAX_STEP。"""
+        uid = self.make_user("stale_acc")
+        self._seed(uid, "accessory", "neck", 999.0)
+        with session_scope() as s:
+            val = accessory_threshold(s, uid, "neck")
+        self.assertLessEqual(val, 10.0 + LOCAL_PART_MAX + 1e-9,
+                             "配件阈值未被夹到 LOCAL_PART_MAX 上限")
+
+    def test_in_range_value_untouched(self):
+        uid = self.make_user("stale_ok")
+        self._seed(uid, LEVEL_GLOBAL, "", 0.23)
+        with session_scope() as s:
+            p = effective_delta(s, uid, None, None)
+        self.assertAlmostEqual(p.delta, 0.23, places=9)
+
+
+# ==================================================================
+class TestTargetFloor(_Base):
+    """
+    最终目标热阻的下限。
+
+    target_ml 只设了上限（基线 + ML_MAX_INCREASE），没有下限；当用户反馈
+    「偏热」使 δ 为负时，高温端会把目标压到物理上不可能的值（实测 27.9℃
+    下得到 0.034 clo，而字典最薄的组合是 0.22 clo），任何衣柜都够不着，
+    于是每一次推荐都放宽到 2 级并弹出「衣柜条件受限」——而问题出在目标本身。
+
+    直接对 resolve_target 做单元测试，而不经由 build_recommendation：
+    后者在用户衣柜为空时 total_delta_for_outfit 会返回 0，
+    δ 根本不会被应用，用例会「假通过」。
+    """
+
+    def test_negative_delta_cannot_push_target_below_floor(self):
+        """怕热的用户（δ 为负）也不能把目标压到物理下限以下。"""
+        self.assertAlmostEqual(
+            resolve_target(0.20, -MAX_STEP), MIN_TARGET_CLO, places=9)
+
+    def test_real_world_case_from_bug_report(self):
+        """复现实测链路：基线 0.000 → ML 限幅 0.200 → δ −0.166。"""
+        self.assertAlmostEqual(resolve_target(0.20, -0.166), MIN_TARGET_CLO, places=9)
+
+    def test_positive_delta_still_raises_target(self):
+        """怕冷的用户（δ 为正）不受下限压制。"""
+        self.assertAlmostEqual(resolve_target(0.20, MAX_STEP), 0.70, places=9)
+
+    def test_cold_condition_unaffected(self):
+        """低温目标远高于下限，本机制不应介入。"""
+        self.assertAlmostEqual(resolve_target(1.20, -0.30), 0.90, places=9)
+
+    def test_floor_never_lowers_a_valid_target(self):
+        """下限只做保护，不得反过来压低本来就合格的目标。"""
+        for tml, d in [(0.55, 0.0), (0.80, -0.10), (0.20, 0.15), (1.50, 0.25)]:
+            self.assertAlmostEqual(resolve_target(tml, d), tml + d, places=9,
+                                   msg=f"target_ml={tml} δ={d} 被下限误改")
 
 
 if __name__ == "__main__":

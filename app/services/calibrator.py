@@ -59,6 +59,7 @@ from app.models import (
     LAYER_INNER,
     LAYER_MID,
     LAYER_OUTER,
+    LEVEL_ACCESSORY,
     LEVEL_CATEGORY,
     LEVEL_GLOBAL,
     LEVEL_ITEM,
@@ -165,8 +166,32 @@ class EffectiveDelta:
         )
 
 
+def _delta_bound(level: str) -> float:
+    """各层级 δ 的合理上界（配件阈值为 ℃，其余为 clo）。"""
+    return LOCAL_PART_MAX if level == LEVEL_ACCESSORY else MAX_STEP
+
+
+def _clamp_delta(value: float, level: str) -> float:
+    """把 δ 夹到该层级的合理上界。所有读路径都应经过它。"""
+    bound = _delta_bound(level)
+    return max(-bound, min(bound, value))
+
+
 def get_param(session, user_id: int, level: str, scope_key: str = "") -> UserParam:
-    """读取参数行，不存在则创建零值行。"""
+    """
+    读取参数行，不存在则创建零值行。
+
+    读取时会**夹紧**存量 δ 到该层级的合理上界，用于自愈历史脏数据。
+
+    背景：参数更新式在修正前存在发散缺陷（δ += step·lr，lr = η/√n，
+    而 Σ1/√n 发散），曾把 δ 累积到超出 MAX_STEP 的值并落库。
+    修复更新式后新写入的值已有界，但**数据库里早已存在的旧值不会自动
+    变干净**——实测某账号 global 层 δ = +0.5552，仍高于 MAX_STEP = 0.50
+    并持续参与推荐。
+
+    选择在读取时夹紧而非写迁移脚本，是因为本函数是所有读写路径的唯一
+    入口：被夹紧的值会随下一次写回自然持久化，无需额外运维步骤。
+    """
     row = (
         session.query(UserParam)
         .filter_by(user_id=user_id, level=level, scope_key=scope_key)
@@ -177,6 +202,11 @@ def get_param(session, user_id: int, level: str, scope_key: str = "") -> UserPar
                         sample_count=0)
         session.add(row)
         session.flush()
+        return row
+
+    bound = _delta_bound(level)
+    if abs(row.delta) > bound:
+        row.delta = _clamp_delta(row.delta, level)
     return row
 
 
@@ -311,7 +341,7 @@ def apply_feedback(
     # ---- 局部热不适 → 配件触发阈值个性化 ----
     if local_parts:
         for part in local_parts:
-            p = get_param(session, user_id, "accessory", part)
+            p = get_param(session, user_id, LEVEL_ACCESSORY, part)
             p.sample_count += 1
             lr = BASE_LEARNING_RATE / (p.sample_count ** 0.5)
             # 出现局部不适，说明该部位的配件提示阈值应提前（提高温度阈值）。
@@ -436,13 +466,21 @@ DEFAULT_ACCESSORY_THRESHOLDS: dict[str, float] = {
 def accessory_threshold(session, user_id: int, kind: str) -> float:
     """
     返回某用户某类配件的实际触发阈值（默认值 + 个性化偏移）。
+
+    这里刻意不调用 get_param，因为它会在参数行缺失时**创建**零值行，
+    而本函数处于读路径上，不应产生写副作用（否则每个用户第一次打开
+    首页就会多出三行 scarf/hat/gloves）。
+
+    但夹紧逻辑必须与 get_param 保持一致，故共用 _clamp_delta。
+    早先的实现自行 query 且不做夹紧，实测把 delta 人工置为 999 后，
+    阈值被算成 1009℃ 而非夹到 LOCAL_PART_MAX 上限。
     """
     base = DEFAULT_ACCESSORY_THRESHOLDS.get(kind, 10.0)
     row = (
         session.query(UserParam)
-        .filter_by(user_id=user_id, level="accessory", scope_key=kind)
+        .filter_by(user_id=user_id, level=LEVEL_ACCESSORY, scope_key=kind)
         .one_or_none()
     )
     if row is None or row.sample_count == 0:
         return base
-    return base + row.delta
+    return base + _clamp_delta(row.delta, LEVEL_ACCESSORY)

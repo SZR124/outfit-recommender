@@ -64,6 +64,9 @@ OPTIONAL_LAYERS = (LAYER_MID, LAYER_OUTER)
 LEVEL_GLOBAL = "global"      # 全局：所有用户共有的整体偏差
 LEVEL_CATEGORY = "category"  # 类别：某用户对某一层的偏差
 LEVEL_ITEM = "item"          # 单品：某用户对某件具体衣物的偏差
+# 配件触发阈值的个性化偏移。与上面三个层级不同量纲——单位是 ℃ 而非 clo，
+# 因此合理上界也不同，见 calibrator._delta_bound。
+LEVEL_ACCESSORY = "accessory"
 
 # 反馈类型
 FB_THERMAL = "thermal"       # 热舒适反馈（冷/热）
