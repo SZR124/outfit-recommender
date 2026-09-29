@@ -212,7 +212,11 @@ def experiment1(df: pd.DataFrame, out: list) -> tuple:
     out.append(("", ""))
     out.append((f"  → 最优模型：{best['模型']}（MAE {best['MAE']:.4f}）", ""))
     out.append(("", ""))
-    return best, fitted, (X_tr, X_te, y_tr, y_te), scaler
+    # 同时返回全部模型的结果：论文要的是「多算法对比」，
+    # 只留最优那一个会让对比表只剩一行（早先 main() 就是这么写的，
+    # 导致 exp1_model_comparison.csv 只有随机森林一行，
+    # 而图表标题却写着「六种算法对比」）。
+    return best, fitted, (X_tr, X_te, y_tr, y_te), scaler, results
 
 
 def experiment2(df, baseline, best_name, fitted, split, scaler, out):
@@ -333,7 +337,7 @@ def main() -> int:
     print()
 
     out: list[tuple[str, str]] = []
-    best, fitted, split, scaler = experiment1(df, out)
+    best, fitted, split, scaler, rows1 = experiment1(df, out)
     rows2, hyb, te_idx, base_te, ml_pred, hyb_pred = experiment2(
         df, baseline, best["模型"], fitted, split, scaler, out
     )
@@ -343,8 +347,11 @@ def main() -> int:
         print(left + (("  " + right) if right else ""))
 
     # ---------- 保存 ----------
-    pd.DataFrame([r for r in [best]], columns=["模型", "MAE", "RMSE", "R2", "训练秒"]) \
-        .to_csv(OUT_DIR / "exp1_model_comparison.csv", index=False, encoding="utf-8-sig")
+    # 保存**全部**模型的对比结果，而非只存最优那一个：
+    # 实验一的结论是「多算法对比」，只存一行会让对比表与图表失去意义。
+    pd.DataFrame(rows1, columns=["模型", "MAE", "RMSE", "R2", "训练秒"]) \
+        .sort_values("MAE").to_csv(OUT_DIR / "exp1_model_comparison.csv",
+                                   index=False, encoding="utf-8-sig")
     pd.DataFrame(rows2).to_csv(OUT_DIR / "exp2_baseline_comparison.csv",
                                index=False, encoding="utf-8-sig")
     pd.DataFrame(rows3).to_csv(OUT_DIR / "exp3_stratified_error.csv",
