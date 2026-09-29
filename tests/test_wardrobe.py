@@ -6,8 +6,8 @@
 
 覆盖：
   · 四个模板（含全类别）的套用与幂等性
-  · 清空衣柜，以及随之重置的单品级校准参数
-  · 清空后新建衣物的 id 复用问题（详见 routes/wardrobe.py 的说明）
+  · 重置衣柜，以及随之重置的单品级校准参数
+  · 重置后新建衣物的 id 复用问题（详见 routes/wardrobe.py 的说明）
 
 使用独立的临时数据库，不会影响开发库。
 """
@@ -63,13 +63,13 @@ class TestWardrobeTemplates(unittest.TestCase):
         return self.client.post(f"/wardrobe/apply-template/{key}",
                                 follow_redirects=True)
 
-    def _clear(self):
-        return self.client.post("/wardrobe/clear", follow_redirects=True)
+    def _reset(self):
+        return self.client.post("/wardrobe/reset", follow_redirects=True)
 
     # ---------------- 模板 ----------------
     def test_full_template_covers_all_categories(self):
         """全类别模板必须与服装字典的类别集合完全一致。"""
-        self._clear()
+        self._reset()
         self._apply("full")
         self.assertEqual(self._count(), len(DEFAULT_WARDROBE),
                          "全类别模板的件数与 DEFAULT_WARDROBE 不符")
@@ -77,7 +77,7 @@ class TestWardrobeTemplates(unittest.TestCase):
 
     def test_apply_template_is_idempotent(self):
         """重复套用同一模板不应重复添加。"""
-        self._clear()
+        self._reset()
         self._apply("full")
         n1 = self._count()
         self._apply("full")
@@ -85,7 +85,7 @@ class TestWardrobeTemplates(unittest.TestCase):
 
     def test_apply_minimal_after_full_adds_nothing(self):
         """全类别已覆盖全部类别，再套用任何模板都不该新增。"""
-        self._clear()
+        self._reset()
         self._apply("full")
         before = self._count()
         for key in TEMPLATES:
@@ -94,7 +94,7 @@ class TestWardrobeTemplates(unittest.TestCase):
                          "全类别仍在时套用其他模板不应新增衣物")
 
     def test_partial_template_only_fills_gaps(self):
-        self._clear()
+        self._reset()
         self._apply("minimal")
         n_min = self._count()
         self._apply("full")
@@ -102,22 +102,22 @@ class TestWardrobeTemplates(unittest.TestCase):
                            "套用全类别模板应补上极简款缺少的类别")
         self.assertEqual(self._count(), len(DEFAULT_WARDROBE))
 
-    # ---------------- 清空 ----------------
+    # ---------------- 重置 ----------------
     def test_clear_empties_wardrobe(self):
         self._apply("full")
         self.assertGreater(self._count(), 0)
-        self._clear()
-        self.assertEqual(self._count(), 0, "清空后衣柜应无衣物")
+        self._reset()
+        self.assertEqual(self._count(), 0, "重置后衣柜应无衣物")
 
     def test_clear_resets_item_level_params_only(self):
         """
-        清空必须重置单品级校准，但保留类别级与全局级。
+        重置必须重置单品级校准，但保留类别级与全局级。
 
         单品级参数的 scope_key 存的是衣物 id，而 SQLite 的自增主键
-        在表清空后会从头分配，旧参数会错误命中新衣物。
+        在表重置后会从头分配，旧参数会错误命中新衣物。
         类别/全局参数描述的是人而非衣物，应保留。
         """
-        self._clear()
+        self._reset()
         self._apply("minimal")
         from app.models import User
 
@@ -136,7 +136,7 @@ class TestWardrobeTemplates(unittest.TestCase):
             else:
                 g.delta, g.sample_count = 0.25, 30
 
-        self._clear()
+        self._reset()
 
         with session_scope() as s:
             uid = s.query(User).filter_by(username=USER).one().id
@@ -145,13 +145,13 @@ class TestWardrobeTemplates(unittest.TestCase):
             g = s.query(UserParam).filter_by(user_id=uid, level=LEVEL_GLOBAL,
                                              scope_key="").one_or_none()
         self.assertEqual(items, 0, "单品级校准未被重置")
-        self.assertEqual(cats, 1, "类别级校准不该被清空")
-        self.assertIsNotNone(g, "全局级校准不该被清空")
+        self.assertEqual(cats, 1, "类别级校准不该被重置")
+        self.assertIsNotNone(g, "全局级校准不该被重置")
         self.assertAlmostEqual(g.delta, 0.25, places=6)
 
     def test_clear_on_empty_wardrobe_is_safe(self):
-        self._clear()
-        r = self._clear()
+        self._reset()
+        r = self._reset()
         self.assertEqual(r.status_code, 200)
 
     # ---------------- 页面 ----------------
@@ -160,21 +160,21 @@ class TestWardrobeTemplates(unittest.TestCase):
         html = self.client.get("/wardrobe/").get_data(as_text=True)
         for key, tpl in TEMPLATES.items():
             self.assertIn(tpl["label"], html, f"模板 {key} 未出现在页面上")
-        self.assertIn("清空衣柜", html)
-        self.assertIn("/wardrobe/clear", html)
+        self.assertIn("重置衣柜", html)
+        self.assertIn("/wardrobe/reset", html)
 
     def test_destructive_actions_are_confirmed(self):
-        """清空与套用模板都必须带确认，避免误操作。"""
+        """重置与套用模板都必须带确认，避免误操作。"""
         self._apply("full")
         html = self.client.get("/wardrobe/").get_data(as_text=True)
         n_forms = html.count("apply-template")
         n_confirm = html.count("data-confirm=")
         self.assertGreaterEqual(n_confirm, n_forms,
                                 "存在未加确认的套用模板表单")
-        self.assertIn("清空衣柜", html, "清空操作缺少入口")
+        self.assertIn("重置衣柜", html, "重置操作缺少入口")
         # 危险操作需标出，以便弹窗把确定键染成朱红
         self.assertIn("data-confirm-danger", html,
-                      "清空衣柜未标记为危险操作")
+                      "重置衣柜未标记为危险操作")
 
     def test_confirm_modal_present(self):
         """确认走页内模态，而非浏览器原生 confirm()。"""
@@ -191,8 +191,8 @@ class TestWardrobeTemplates(unittest.TestCase):
         回归背景：内联事件的属性值要先经 HTML 解析、再交给 JS 解析，
         两层转义叠加极易出错。曾在属性里用 &#10; 表示换行，HTML 将其
         解码成**真实换行**，导致 JS 字符串字面量跨行、产生 SyntaxError——
-        处理器根本没装上，表单不经确认就直接提交（用户反馈「点清空就
-        直接清空了，没有提醒」）。
+        处理器根本没装上，表单不经确认就直接提交（用户反馈「点重置就
+        直接重置了，没有提醒」）。
         浏览器实测：&#10; 版本 handler=object，\\n 版本 handler=function。
         """
         import re

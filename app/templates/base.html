@@ -211,7 +211,7 @@ document.addEventListener('click', function (e) {
       }
     });
   } else {
-    // 兜底：弹窗节点缺失时退回原生确认，避免误触清空
+    // 兜底：弹窗节点缺失时退回原生确认，避免误触重置
     document.addEventListener('submit', function (e) {
       var form = e.target;
       var msg = form.getAttribute && form.getAttribute('data-confirm');

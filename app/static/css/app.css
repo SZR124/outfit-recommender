@@ -1827,7 +1827,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   gap: 10px;
 }
 
-/* 危险操作：确定键换成朱红，与「清空衣柜」按钮的语义一致 */
+/* 危险操作：确定键换成朱红，与「重置衣柜」按钮的语义一致 */
 .modal-box.is-danger .modal-ok {
   background: linear-gradient(150deg, #c4596e, #a8455c);
   border-color: transparent;

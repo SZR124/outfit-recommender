@@ -269,21 +269,25 @@ def rename(item_id: int):
     return redirect(url_for("wardrobe.index"))
 
 
-@bp.route("/clear", methods=["POST"])
+@bp.route("/reset", methods=["POST"])
 @login_required
-def clear():
+def reset():
     """
-    清空衣柜。
+    重置衣柜：移除全部衣物，回到未录入的状态。
+
+    命名说明：界面上叫「重置」而非「清空」——它做的确实是恢复初始状态，
+    而不是单纯把列表删空（见下面「保留」一段，能看出区别）。
 
     除衣物本身外，还会一并删除该用户的**单品级校准参数**，原因是
     WardrobeItem.id 在 SQLite 下是普通自增主键（未使用 AUTOINCREMENT），
-    清空后新添加的衣物会从 1 重新分配 id。若保留旧的单品级参数行
+    重置后新添加的衣物会从 1 重新分配 id。若保留旧的单品级参数行
     （level='item'，scope_key 存的是旧衣物 id），新衣物就可能命中
     旧衣物的校准值——把别人（其实是过去的自己）的偏移套到一件
     完全不同的衣服上，且用户完全无从察觉。
 
     类别级与全局级参数**保留**：它们描述的是「这个人整体怕冷/怕热多少」
     以及「对某一着装层的偏好」，与衣柜里具体有哪些衣物无关。
+    保留它们也意味着：重置只影响衣柜，不会把用户的冷热习惯一起抹掉。
     """
     user = current_user()
     with session_scope() as s:
@@ -298,7 +302,7 @@ def clear():
         )
 
     if removed:
-        flash(f"已清空衣柜，移除 {removed} 件衣物；单品级校准已重置", "info")
+        flash(f"已重置衣柜，移除 {removed} 件衣物；单品级校准已重置", "info")
     else:
         flash("衣柜本来就是空的", "info")
     return redirect(url_for("wardrobe.index"))

@@ -101,19 +101,19 @@
     {% if total > 0 %}
     <div class="panel pad-sm" style="margin-top:14px">
       <div class="tech" style="margin-bottom:12px">危险操作</div>
-      <form method="post" action="{{ url_for('wardrobe.clear') }}"
-            data-confirm-title="清空衣柜"
+      <form method="post" action="{{ url_for('wardrobe.reset') }}"
+            data-confirm-title="重置衣柜"
             data-confirm-danger
-            data-confirm="将移除全部 {{ total }} 件衣物，此操作不可撤销。
+            data-confirm="将移除全部 {{ total }} 件衣物，回到未录入的状态，此操作不可撤销。
 
 · 已积累的冷暖偏好参数会保留
 · 单品级校准将被重置（衣物已不存在）">
         <button class="btn btn-quiet btn-sm btn-block"
                 style="justify-content:flex-start; color:var(--ak-accent-red)">
-          清空衣柜（{{ total }} 件）
+          重置衣柜（{{ total }} 件）
         </button>
       </form>
-      <div class="hint">想重新开始时使用；单件衣物可逐个「移除」</div>
+      <div class="hint">想从零重新录入时使用；单件衣物可逐个「移除」</div>
     </div>
     {% endif %}
   </div>
