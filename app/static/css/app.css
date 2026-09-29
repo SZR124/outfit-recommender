@@ -1108,7 +1108,58 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   display: flex;
   align-items: center;
   gap: 8px;
+  /* 允许换行：备注编辑框展开时整条占满一行，不与衣物名挤在一起 */
+  flex-wrap: wrap;
 }
+
+/* ---------------- 衣柜备注就地编辑 ----------------
+   用原生 <details>/<summary> 而非 JS 显隐：无脚本也能用，键盘可达，
+   且不引入额外的点击处理逻辑。展开时 flex-basis 占满整行。 */
+.nick-edit { display: inline-flex; }
+/* 展开时整条占满一行。
+   注意 details 内部是 shadow DOM + slot，写在表单上的 flex 属性不起作用
+   ——表单不是 details 的 flex 子项，slot 才是。所以展开后把 details 改成
+   块级：summary 仍保持小胶囊（inline-block），表单按块级自然占满整行。 */
+.nick-edit[open] {
+  flex-basis: 100%;
+  display: block;
+}
+.nick-edit[open] > summary { display: inline-block; }
+
+.nick-btn {
+  list-style: none;              /* 去掉 details 默认的三角标记 */
+  cursor: pointer;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--th-ink-3);
+  padding: 0 7px;
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-sm);
+  transition: color var(--th-t), border-color var(--th-t);
+}
+.nick-btn::-webkit-details-marker { display: none; }
+.nick-btn:hover,
+.nick-edit[open] .nick-btn {
+  color: var(--th-violet);
+  border-color: var(--th-violet);
+}
+
+.nick-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+.nick-input {
+  flex: 1;
+  min-width: 150px;
+  max-width: 280px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.nick-hint { margin-top: 0; }
 
 .item-meta {
   font-family: var(--th-mono);

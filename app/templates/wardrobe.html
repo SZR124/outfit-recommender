@@ -140,10 +140,24 @@
             {% for it in items %}
             <li style="{{ 'opacity:.42' if not it.active }}">
               <div style="flex:1; min-width:0">
+                {# 备注可就地编辑：显示态点「改」展开输入框，取消可收回。
+                   用 details/summary 而非 JS 显隐——原生元素即可用，
+                   键盘可达，也不依赖脚本。 #}
                 <div class="item-name">
-                  {{ it.name }}
+                  <span class="nick-view">{{ it.name }}</span>
                   {% if it.clo_override is not none %}<span class="tag tag-cy">已校准</span>{% endif %}
                   {% if not it.active %}<span class="tag tag-off">停用</span>{% endif %}
+                  <details class="nick-edit">
+                    <summary class="nick-btn" title="修改备注">改备注</summary>
+                    <form method="post" action="{{ url_for('wardrobe.rename', item_id=it.id) }}"
+                          class="nick-form">
+                      <input type="text" name="nickname" class="input nick-input"
+                             value="{{ it.nickname }}" maxlength="16"
+                             placeholder="{{ it.category }}" autocomplete="off">
+                      <button class="btn btn-primary btn-xs">保存</button>
+                      <span class="hint nick-hint">留空则恢复显示类别名</span>
+                    </form>
+                  </details>
                 </div>
                 <div class="item-meta">
                   {{ it.category }} · {{ '%.2f'|format(it.clo) }} clo

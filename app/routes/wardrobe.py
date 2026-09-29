@@ -17,6 +17,11 @@ from app.services.guest import DEFAULT_WARDROBE
 
 bp = Blueprint("wardrobe", __name__)
 
+# 备注名长度上限。
+# 模型字段是 String(64)，但备注的用途是「在同类多件之间区分」——
+# 「那件黑色羽绒服」这类叫法 16 字足够，再长会把列表撑乱。
+MAX_NICKNAME_LEN = 16
+
 # 预设模板衣柜：解决「不录衣柜就无法推荐」的冷启动问题。
 # 关键点：让用户「修改」一套模板，远比让用户「从零录入」容易得多。
 #
@@ -118,6 +123,9 @@ def index():
                 {
                     "id": it.id,
                     "name": it.nickname or it.category.name,
+                    # 原始备注单独传：显示用 name（无备注时回落类别名），
+                    # 编辑框预填必须用原始值，否则一进编辑态就把类别名当备注填进去了
+                    "nickname": it.nickname or "",
                     "category": it.category.name,
                     "clo": round(it.effective_clo, 3),
                     "clo_override": it.clo_override,
@@ -158,6 +166,11 @@ def add():
         flash("请选择衣物类别", "danger")
         return redirect(url_for("wardrobe.index"))
 
+    nickname = (request.form.get("nickname") or "").strip()
+    if len(nickname) > MAX_NICKNAME_LEN:
+        flash(f"备注名最多 {MAX_NICKNAME_LEN} 个字符", "danger")
+        return redirect(url_for("wardrobe.index"))
+
     with session_scope() as s:
         cat = s.get(GarmentCategory, category_id)
         if cat is None:
@@ -168,7 +181,7 @@ def add():
             WardrobeItem(
                 user_id=user.id,
                 category_id=category_id,
-                nickname=(request.form.get("nickname") or "").strip() or None,
+                nickname=nickname or None,
                 windproof=bool(request.form.get("windproof")),
                 waterproof=bool(request.form.get("waterproof")),
                 active=True,
@@ -217,6 +230,42 @@ def toggle(item_id: int):
         it = s.query(WardrobeItem).filter_by(id=item_id, user_id=user.id).one_or_none()
         if it is not None:
             it.active = not it.active
+    return redirect(url_for("wardrobe.index"))
+
+
+@bp.route("/<int:item_id>/rename", methods=["POST"])
+@login_required
+def rename(item_id: int):
+    """
+    修改单件衣物的备注名。
+
+    为什么需要这个功能
+    ------------------
+    同一类别可以录入多件（比如三件短袖），此时列表里三件都显示「短袖T恤」，
+    用户根本分不清哪件是哪件。备注名是唯一的区分手段，而原先只能在「添加」
+    时填一次，填错了只能删掉重加——连带着丢掉这件衣物积累的单品级校准。
+
+    留空表示清除备注，回落到类别名，与添加时留空的行为一致。
+    """
+    user = current_user()
+    nickname = (request.form.get("nickname") or "").strip()
+
+    if len(nickname) > MAX_NICKNAME_LEN:
+        flash(f"备注名最多 {MAX_NICKNAME_LEN} 个字符", "danger")
+        return redirect(url_for("wardrobe.index"))
+
+    with session_scope() as s:
+        it = s.query(WardrobeItem).filter_by(id=item_id, user_id=user.id).one_or_none()
+        if it is None:
+            flash("衣物不存在", "danger")
+            return redirect(url_for("wardrobe.index"))
+
+        # 与添加时一致：空字符串一律存 None，避免出现「有备注但显示为空」的状态
+        it.nickname = nickname or None
+        shown = it.nickname or it.category.name
+
+    flash(f"备注已更新为「{shown}」" if nickname else "备注已清除，恢复显示类别名",
+          "success")
     return redirect(url_for("wardrobe.index"))
 
 

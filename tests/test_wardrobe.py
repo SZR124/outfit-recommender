@@ -221,5 +221,108 @@ class TestWardrobeTemplates(unittest.TestCase):
                              f"data-confirm 中残留换行实体：{m.group(1)[:60]}")
 
 
+class TestRenameNickname(unittest.TestCase):
+    """
+    衣柜备注的就地修改。
+
+    为什么需要：同一类别可以录入多件（比如三件短袖），列表里都显示
+    「短袖T恤」时分不清哪件是哪件，备注名是唯一的区分手段。
+    原先只能在「添加」时填一次，填错只能删掉重加——连带丢掉这件衣物
+    积累的单品级校准。故补一个改备注的入口。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app()
+        cls.app.config["TESTING"] = True
+        cls.client = cls.app.test_client()
+        cls.client.post("/auth/register",
+                        data={"username": "rtest", "password": "rtest123",
+                              "password2": "rtest123"}, follow_redirects=True)
+        cls.client.post("/auth/login",
+                        data={"username": "rtest", "password": "rtest123"},
+                        follow_redirects=True)
+
+    def _uid(self):
+        from app.models import User
+        with session_scope() as s:
+            return s.query(User).filter_by(username="rtest").one().id
+
+    def _add(self, nickname: str = "", **kw) -> int:
+        from app.models import GarmentCategory
+        with session_scope() as s:
+            cid = s.query(GarmentCategory).filter_by(name="短袖T恤").one().id
+        data = {"category_id": str(cid), "nickname": nickname}
+        data.update({k: "on" for k, v in kw.items() if v})
+        self.client.post("/wardrobe/add", data=data, follow_redirects=True)
+        with session_scope() as s:
+            return (s.query(WardrobeItem)
+                    .filter_by(user_id=self._uid())
+                    .order_by(WardrobeItem.id.desc()).first().id)
+
+    def _nick(self, item_id: int):
+        with session_scope() as s:
+            return s.get(WardrobeItem, item_id).nickname
+
+    def test_set_nickname(self):
+        iid = self._add()
+        self.client.post(f"/wardrobe/{iid}/rename",
+                         data={"nickname": "那件黑色羽绒服"} if False else
+                         {"nickname": "纯棉短袖"}, follow_redirects=True)
+        self.assertEqual(self._nick(iid), "纯棉短袖")
+
+    def test_rename_does_not_touch_other_items(self):
+        a = self._add("甲")
+        b = self._add("乙")
+        self.client.post(f"/wardrobe/{a}/rename", data={"nickname": "甲改"},
+                         follow_redirects=True)
+        self.assertEqual(self._nick(a), "甲改")
+        self.assertEqual(self._nick(b), "乙")
+
+    def test_empty_nickname_falls_back_to_category(self):
+        iid = self._add("临时备注")
+        self.client.post(f"/wardrobe/{iid}/rename", data={"nickname": "   "},
+                         follow_redirects=True)
+        self.assertIsNone(self._nick(iid), "留空应存 None，而不是空字符串")
+
+    def test_nickname_length_is_capped(self):
+        from app.routes.wardrobe import MAX_NICKNAME_LEN
+        iid = self._add("原名")
+        self.client.post(f"/wardrobe/{iid}/rename",
+                         data={"nickname": "长" * (MAX_NICKNAME_LEN + 1)},
+                         follow_redirects=True)
+        self.assertEqual(self._nick(iid), "原名", "超长备注应被拒绝、原值不变")
+
+    def test_cannot_rename_other_users_item(self):
+        iid = self._add("我的")
+        client2 = self.app.test_client()
+        client2.post("/auth/register",
+                     data={"username": "rtest2", "password": "rtest123",
+                           "password2": "rtest123"}, follow_redirects=True)
+        client2.post("/auth/login",
+                     data={"username": "rtest2", "password": "rtest123"},
+                     follow_redirects=True)
+        client2.post(f"/wardrobe/{iid}/rename", data={"nickname": "被别人改了"},
+                     follow_redirects=True)
+        self.assertEqual(self._nick(iid), "我的", "不应能改到别人的衣物")
+
+    def test_page_shows_edit_entry_and_prefills_value(self):
+        iid = self._add("我的短袖")
+        html = self.client.get("/wardrobe/").get_data(as_text=True)
+        self.assertIn(f"/wardrobe/{iid}/rename", html, "页面缺少改备注的入口")
+        self.assertIn('name="nickname"', html)
+        self.assertIn('value="我的短袖"', html, "编辑框应预填现有备注")
+
+    def test_edit_entry_available_without_javascript(self):
+        """
+        编辑入口用原生 details/summary，不依赖脚本显隐——
+        无 JS 环境（或脚本加载失败）下仍应能看到并展开。
+        """
+        self._add("无脚本也要能用")
+        html = self.client.get("/wardrobe/").get_data(as_text=True)
+        self.assertIn("<details", html)
+        self.assertIn("<summary", html)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
