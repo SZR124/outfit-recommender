@@ -66,6 +66,12 @@
     {% endfor %}
   {% endwith %}
 
+  {# 每个页面恰好一个 h1。各页面的视觉标题用的是 h2/h3（版式需要），
+     这里补一个视觉隐藏的 h1 保证文档大纲完整——屏幕阅读器与搜索引擎
+     都依赖标题层级来判断页面主题。用 sr-only 而非 display:none，
+     因为后者会让辅助技术直接忽略该节点。 #}
+  <h1 class="sr-only">{% block h1 %}智能着装推荐系统{% endblock %}</h1>
+
   {% block content %}{% endblock %}
 </div>
 

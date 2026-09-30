@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}注册 · 智能着装推荐{% endblock %}
 
+{% block h1 %}注册 · 智能着装推荐{% endblock %}
 {% block content %}
 <div style="max-width:400px; margin:48px auto 0">
   <div class="panel pad">
@@ -13,18 +14,18 @@
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
-        <label class="label">用户名</label>
-        <input type="text" name="username" class="input" minlength="3" required autofocus autocomplete="username">
+        <label class="label" for="username">用户名</label>
+        <input type="text" name="username" class="input" minlength="3" required autofocus autocomplete="username" id="username">
         <div class="hint">至少 3 个字符</div>
       </div>
       <div class="field">
-        <label class="label">密码</label>
-        <input type="password" name="password" class="input" minlength="6" required autocomplete="new-password">
+        <label class="label" for="password">密码</label>
+        <input type="password" name="password" class="input" minlength="6" required autocomplete="new-password" id="password">
         <div class="hint">至少 6 位</div>
       </div>
       <div class="field">
-        <label class="label">确认密码</label>
-        <input type="password" name="password2" class="input" minlength="6" required autocomplete="new-password">
+        <label class="label" for="password2">确认密码</label>
+        <input type="password" name="password2" class="input" minlength="6" required autocomplete="new-password" id="password2">
       </div>
       <button type="submit" class="btn btn-primary btn-block">注册并开始使用</button>
     </form>

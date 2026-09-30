@@ -176,6 +176,25 @@ tail -f logs/app.log          # Linux / macOS
 Get-Content logs\app.log -Wait -Tail 20    # Windows
 ```
 
+### 断网时的降级
+
+气象数据来自外部接口（Open-Meteo）。接口不通时系统按以下顺序降级：
+
+| 情况 | 行为 |
+|---|---|
+| 缓存新鲜（TTL 30 分钟内） | 直接用缓存，正常展示 |
+| 缓存过期 + 接口不通 | **退回该缓存**，页面显示「离线数据 · N 小时前」提示 |
+| 缓存键对不上但同坐标有缓存 | 按坐标前缀兜底查找（见下） |
+| 无任何缓存 + 接口不通 | 展示友好错误页，可点「重试」 |
+
+> **为什么需要坐标兜底**：缓存键里含 city_name（为避免「谁先访问、其地名就
+> 展示给所有人」的串号问题），但同一地点在不同路径下传入的地名可能不同——
+> 首次访问时 session 里还没有地名、传 None，用户选过城市后才传「金华」。
+> 键对不上会让回退在真实路径上悄悄失效，实测过这种情况。
+>
+> 另外，面向用户的错误消息**不含**库名、URL、查询参数等技术细节，
+> 那些只会写进 logs/app.log（见 WeatherError 的说明）。
+
 ### 错误页
 
 `app/errors.py` 注册了 400 / 404 / 500 的错误处理，页面风格与全站一致
@@ -212,13 +231,16 @@ python tests/test_calibrator.py
 # 搭配搜索与打分（18 项）
 python tests/test_matcher.py
 
+# 热舒适引擎：PMV 计算、反解、越界退化、与参考库交叉验证（19 项）
+python tests/test_thermal.py
+
 # 衣柜管理与模板、备注编辑（19 项）
 python tests/test_wardrobe.py
 
 # 推荐流水线（7 项）
 python tests/test_pipeline.py
 
-# 城市检索 / 配件提示 / 机器学习修正层 / CSRF / 训练域外回退（43 项）
+# 城市检索 / 配件提示 / 修正层 / CSRF / 训练域外回退 / 断网降级（49 项）
 python tests/test_services.py
 
 # 全部一起跑

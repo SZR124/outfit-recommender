@@ -47,6 +47,19 @@
 
 {% else %}
 
+{# 数据来自过期缓存时明确告知，避免把旧温度当成实时值看 #}
+{% if weather and weather.stale_seconds %}
+  <div class="panel pad-sm" style="margin-bottom:16px;
+              border-left:3px solid var(--th-gold)">
+    <div class="tech" style="color:var(--th-gold)">离线数据</div>
+    <div class="small" style="margin-top:6px">
+      气象接口暂时连不上，当前展示的是
+      <b>{% if weather.stale_seconds >= 86400 %}{{ (weather.stale_seconds / 86400) | round(1) }} 天{% elif weather.stale_seconds >= 3600 %}{{ (weather.stale_seconds / 3600) | round(1) }} 小时{% else %}{{ (weather.stale_seconds / 60) | round(0) | int }} 分钟{% endif %}前</b>
+      的数据，推荐结果据此生成，仅供参考。
+    </div>
+  </div>
+{% endif %}
+
 {# ==================== 气象 HERO（通透玻璃浮于几何之上） ==================== #}
 <div class="hero pad gilt" style="margin-bottom:22px">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">

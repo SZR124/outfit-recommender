@@ -50,7 +50,10 @@ def index():
     try:
         weather = get_weather_cached(lat, lon, city_name=city)
     except WeatherError as exc:
-        error = str(exc)
+        # 页面上只显示面向用户的短句；技术细节（接口地址、库名、堆栈）
+        # 写进日志，不渲染出去（详见 WeatherError 的说明）
+        current_app.logger.warning("气象数据不可用：%s", exc.detail)
+        error = exc.message
 
     result = None
     comparison = None

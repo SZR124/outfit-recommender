@@ -11,8 +11,10 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -20,7 +22,19 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# ⚠ 必须在导入任何 app.* 之前设置：app/db.py 在**模块导入时**就用
+# config.BaseConfig.DATABASE_URL 建好了引擎。若沿用默认值，引擎指向的是
+# data/outfit_rec.db（真实数据库）——测试里但凡做一次建表/清表就会把它毁掉。
+# 本文件原先没有这一步，而 TestWeatherOfflineFallback 需要重建表，
+# 因此补上临时库。
+_TMP_DB = Path(tempfile.gettempdir()) / "outfit_test_services.db"
+if _TMP_DB.exists():
+    _TMP_DB.unlink()
+os.environ["DATABASE_URL"] = "sqlite:///" + _TMP_DB.as_posix()
+
 import config  # noqa: E402
+import config as cfg_module  # noqa: E402
+from app import create_app  # noqa: E402
 from app.services import accessories as A  # noqa: E402
 from app.services import correction as C  # noqa: E402
 from app.services import geocode as G  # noqa: E402
@@ -340,9 +354,6 @@ class TestCsrfProtection(unittest.TestCase):
         import os
 
         os.environ.setdefault("SECRET_KEY", "test-secret-for-csrf")
-        import config as cfg_module
-        from app import create_app
-
         cls.app = create_app(cfg_module.ProductionConfig)
         cls.app.config["WTF_CSRF_ENABLED"] = True
         cls.client = cls.app.test_client()
@@ -400,6 +411,140 @@ class TestCsrfProtection(unittest.TestCase):
         """JS 的 fetch 从 meta 标签取令牌，缺了会让定位功能失效。"""
         html = self.client.get("/auth/login").get_data(as_text=True)
         self.assertIn('name="csrf-token"', html)
+
+
+class TestWeatherOfflineFallback(unittest.TestCase):
+    """
+    断网时的降级路径。
+
+    背景：get_weather_cached 的文档一直写着「保证断网时仍能使用最近一次的
+    数据完成演示」，但代码只在 TTL 内采用缓存，过期即直连接口、失败即报错——
+    承诺并未实现。这里锁住修复后的行为。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app(cfg_module.TestingConfig)
+        cls.app.config["WTF_CSRF_ENABLED"] = False
+
+    def setUp(self):
+        from app.db import engine
+        from app.models import Base
+
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+        self._saved = (
+            config.BaseConfig.WEATHER_BASE_URL,
+            config.BaseConfig.WEATHER_ARCHIVE_URL,
+            config.BaseConfig.WEATHER_TIMEOUT,
+        )
+
+    def tearDown(self):
+        (config.BaseConfig.WEATHER_BASE_URL,
+         config.BaseConfig.WEATHER_ARCHIVE_URL,
+         config.BaseConfig.WEATHER_TIMEOUT) = self._saved
+
+    def _go_offline(self):
+        """把接口指向必然连不上的地址。"""
+        config.BaseConfig.WEATHER_BASE_URL = "https://127.0.0.1:9/nope"
+        config.BaseConfig.WEATHER_ARCHIVE_URL = "https://127.0.0.1:9/nope"
+        config.BaseConfig.WEATHER_TIMEOUT = 2
+
+    def _seed_cache(self, key: str, hours_old: float, ta: float = 12.5):
+        import datetime as dt
+
+        from app.db import session_scope
+        from app.models import WeatherCache
+
+        payload = {
+            "ta": ta, "apparent_ta": ta - 1, "rh": 60.0, "wind_speed": 2.0,
+            "precip_prob": 10.0, "precip": 0.0, "weather_code": 1,
+            "temp_max": ta + 3, "temp_min": ta - 3, "city_name": "金华",
+        }
+        with session_scope() as s:
+            s.add(WeatherCache(
+                cache_key=key, payload=payload,
+                fetched_at=dt.datetime.now() - dt.timedelta(hours=hours_old),
+            ))
+
+    # ---------------- 错误信息不得泄漏内部细节 ----------------
+    def test_error_message_hides_internals(self):
+        """用户可见的消息里不能出现库名、URL、查询参数。"""
+        from app.services.weather import WeatherError, fetch_current
+
+        self._go_offline()
+        with self.app.app_context():
+            with self.assertRaises(WeatherError) as cm:
+                fetch_current(29.0784, 119.6474, "金华")
+        exc = cm.exception
+        for leak in ("HTTPSConnection", "urllib3", "url:", "latitude=",
+                     "port=", "Max retries"):
+            self.assertNotIn(leak, exc.message,
+                             f"用户可见消息里出现了内部细节：{leak}")
+        # 技术细节仍应保留在 detail 里供日志使用
+        self.assertIn("HTTPSConnection", exc.detail)
+
+    # ---------------- 缓存回退 ----------------
+    def test_stale_cache_used_when_offline(self):
+        """缓存过期但接口不通时，应退回该缓存并标记陈旧。"""
+        from app.services.weather import get_weather_cached
+
+        self._seed_cache("wx3_29.08_119.65_金华", hours_old=5, ta=12.5)
+        self._go_offline()
+        with self.app.app_context():
+            w = get_weather_cached(29.0784, 119.6474, city_name="金华")
+        self.assertAlmostEqual(w.ta, 12.5)
+        self.assertIsNotNone(w.stale_seconds, "退回旧数据时必须标记陈旧")
+        self.assertAlmostEqual(w.stale_seconds / 3600, 5.0, delta=0.1)
+
+    def test_fresh_cache_not_marked_stale(self):
+        """TTL 内的缓存直接用，不应标记为陈旧。"""
+        from app.services.weather import get_weather_cached
+
+        self._seed_cache("wx3_29.08_119.65_金华", hours_old=0.1, ta=18.0)
+        self._go_offline()
+        with self.app.app_context():
+            w = get_weather_cached(29.0784, 119.6474, city_name="金华")
+        self.assertAlmostEqual(w.ta, 18.0)
+        self.assertIsNone(w.stale_seconds, "新鲜缓存不应标记陈旧")
+
+    def test_fallback_matches_by_coordinates(self):
+        """
+        city_name 不一致时仍应退回。
+
+        缓存键含 city_name（避免地名串号），但同一地点在不同路径下传入的
+        地名可能不同——首次访问时 session 尚无地名、传 None，用户选过城市
+        后才传「金华」。键对不上就会让回退在真实路径上悄悄失效
+        （实测：写入用「金华」、页面读取用 None）。
+        """
+        from app.services.weather import get_weather_cached
+
+        self._seed_cache("wx3_29.08_119.65_金华", hours_old=5, ta=9.0)
+        self._go_offline()
+        with self.app.app_context():
+            w = get_weather_cached(29.0784, 119.6474, city_name=None)
+        self.assertAlmostEqual(w.ta, 9.0, msg="应能按坐标前缀找到同坐标的缓存")
+        self.assertIsNotNone(w.stale_seconds)
+
+    def test_raises_when_no_cache_at_all(self):
+        """既无缓存又断网时才抛异常。"""
+        from app.services.weather import WeatherError, get_weather_cached
+
+        self._go_offline()
+        with self.app.app_context():
+            with self.assertRaises(WeatherError):
+                get_weather_cached(29.0784, 119.6474, city_name="金华")
+
+    def test_fallback_picks_newest_among_coordinates(self):
+        """同坐标多条缓存时取最新的一条。"""
+        from app.services.weather import get_weather_cached
+
+        self._seed_cache("wx3_29.08_119.65_杭州", hours_old=40, ta=1.0)
+        self._seed_cache("wx3_29.08_119.65_金华", hours_old=3, ta=22.0)
+        self._go_offline()
+        with self.app.app_context():
+            w = get_weather_cached(29.0784, 119.6474, city_name=None)
+        self.assertAlmostEqual(w.ta, 22.0, msg="应取最新的那条")
 
 
 if __name__ == "__main__":

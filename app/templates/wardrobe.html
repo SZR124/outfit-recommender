@@ -67,8 +67,8 @@
         </div>
 
         <div class="field">
-          <label class="label">备注名称</label>
-          <input type="text" name="nickname" class="input" placeholder="如：那件黑色羽绒服">
+          <label class="label" for="nickname">备注名称</label>
+          <input type="text" name="nickname" class="input" placeholder="如：那件黑色羽绒服" id="nickname">
         </div>
 
         <div class="field">
@@ -156,7 +156,7 @@
                     <form method="post" action="{{ url_for('wardrobe.rename', item_id=it.id) }}"
                           class="nick-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      <input type="text" name="nickname" class="input nick-input"
+                      <input type="text" name="nickname" class="input nick-input" aria-label="备注名称"
                              value="{{ it.nickname }}" maxlength="16"
                              placeholder="{{ it.category }}" autocomplete="off">
                       <button class="btn btn-primary btn-xs">保存</button>

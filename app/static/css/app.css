@@ -1916,3 +1916,18 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   .metric { flex: 0 0 50%; padding: 0 15px; }
   .metric:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
+
+/* ---------------- 无障碍 ---------------- */
+/* 仅供辅助技术读取、视觉上不可见。不能用 display:none 或 visibility:hidden，
+   那会让屏幕阅读器一并忽略该节点。 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

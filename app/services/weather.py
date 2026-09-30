@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
@@ -50,6 +51,9 @@ class Weather:
     temp_min: float | None = None   # 当日最低温
     city_name: str | None = None
     fetched_at: str | None = None
+    # 该数据来自**过期缓存**时，记录其年龄（秒）；实时取到的为 None。
+    # 用于在页面上标注「数据为 X 前的缓存」，避免把旧数据当成实时值展示。
+    stale_seconds: float | None = None
 
     # ---- 昨日 / 明日摘要（与 today 同出一批 daily 数据，见 fetch_current）----
     # 三者都是可选：接口缺字段时对应项为 None，页面按需降级显示，不影响主流程。
@@ -316,7 +320,28 @@ WMO_CODES: dict[int, str] = {
 
 
 class WeatherError(RuntimeError):
-    """气象服务异常。"""
+    """
+    气象服务异常。
+
+    分两条信息，**不要混用**：
+
+        message  给用户看的短句。不含库名、URL、端口、堆栈等技术细节。
+        detail   给日志用的完整技术信息。只写日志，绝不渲染到页面上。
+
+    为什么这样分：原先直接把原始异常拼进消息并渲染——
+    `raise WeatherError(f"气象接口请求失败：{exc}")`，而路由把 str(exc)
+    交给模板。实测断网时用户看到的是：
+
+        HTTPSConnectionPool(host='127.0.0.1', port=9): Max retries exceeded
+        with url: /nope?latitude=29.0784&longitude=119.6474&current=...
+
+    既看不懂，又把内部接口地址与查询参数一并暴露了。
+    """
+
+    def __init__(self, message: str, detail: str = "") -> None:
+        super().__init__(message)
+        self.message = message
+        self.detail = detail or message
 
 
 # ------------------------------------------------------------------
@@ -407,9 +432,16 @@ def fetch_current(
         resp.raise_for_status()
         data: dict[str, Any] = resp.json()
     except requests.RequestException as exc:
-        raise WeatherError(f"气象接口请求失败：{exc}") from exc
+        # 用户看到的是短句；技术细节走 detail 进日志（见 WeatherError 的说明）
+        raise WeatherError(
+            "暂时无法获取气象数据，请检查网络后重试",
+            detail=f"气象接口请求失败：{exc}",
+        ) from exc
     except ValueError as exc:
-        raise WeatherError(f"气象接口返回内容无法解析：{exc}") from exc
+        raise WeatherError(
+            "气象数据格式异常，暂时无法解析",
+            detail=f"气象接口返回内容无法解析：{exc}",
+        ) from exc
 
     return _parse_weather(data, city_name)
 
@@ -450,7 +482,10 @@ def fetch_historical(
         resp.raise_for_status()
         data = resp.json()
     except requests.RequestException as exc:
-        raise WeatherError(f"历史气象接口请求失败：{exc}") from exc
+        raise WeatherError(
+            "暂时无法获取历史气象数据",
+            detail=f"历史气象接口请求失败：{exc}",
+        ) from exc
 
     daily = data.get("daily") or {}
     temps_mean = daily.get("temperature_2m_mean") or [None]
@@ -617,8 +652,22 @@ def get_weather_cached(
     """
     获取实时气象数据，优先读数据库缓存。
 
-    缓存的意义：一是避免频繁调用外部接口被限流，
-    二是保证系统在断网时仍能使用最近一次的数据完成演示。
+    缓存有两重作用：
+      1. 避免频繁调用外部接口被限流；
+      2. **断网时用最近一次的数据把演示撑过去**。
+
+    第 2 点原先只是文档里的承诺、代码里并没有实现：缓存只在 TTL（默认
+    30 分钟）内被采用，一旦过期就直连接口，接口不通则整个页面报错。
+    也就是说，只要演示前半小时内没刷过页面，断网就必挂。
+
+    现在的顺序是：
+        缓存新鲜 → 直接用
+        缓存过期 → 先留着；尝试取实时数据
+        实时失败 → **退回那条过期缓存**并在结果上标记 stale_seconds
+        无缓存可退 → 才抛出异常
+
+    退回旧数据时必须让用户知道，否则会把过期温度当成实时值展示，
+    因此 Weather.stale_seconds 会带上年龄，页面据此给出提示。
     """
     from app.db import session_scope
     from app.models import WeatherCache
@@ -636,6 +685,39 @@ def get_weather_cached(
     # 写入的「金华」而非「当前位置」。键里带上地名即可消除该串号。
     key = f"wx3_{round(lat, 2)}_{round(lon, 2)}_{city_name or ''}"
 
+    stale: tuple[Weather, float] | None = None
+    prefix = f"wx3_{round(lat, 2)}_{round(lon, 2)}_"
+
+    def _load_stale_any() -> tuple[Weather, float] | None:
+        """
+        按坐标前缀找**任意**一条缓存，取最新的一条。
+
+        为什么需要这一步：缓存键里带了 city_name（见下方注释，是为了避免
+        「谁先访问、其地名就展示给所有人」的串号问题），但同一个地点在不同
+        路径下传进来的 city_name 可能不同——例如首次访问时 session 里还没有
+        地名、传 None，之后用户选了城市才传 '金华'。键因此对不上，
+        **断网回退会在真实路径上悄悄失效**（实测：写入用 '金华'、
+        页面读取用 None，取不到缓存直接报错）。
+
+        所以精确键之外再按坐标兜底：宁可展示同坐标下的旧数据，
+        也好过整个页面不可用。地名串号的风险仅限这一条降级路径，
+        且展示的是同一坐标的数据，影响可接受。
+        """
+        try:
+            with session_scope() as s:
+                row = (
+                    s.query(WeatherCache)
+                    .filter(WeatherCache.cache_key.like(prefix + "%"))
+                    .order_by(WeatherCache.fetched_at.desc())
+                    .first()
+                )
+                if row is None:
+                    return None
+                age = (dt.datetime.now() - row.fetched_at).total_seconds()
+                return Weather.from_payload(row.payload), age
+        except Exception:  # noqa: BLE001 - 兜底路径，任何异常都不应阻断
+            return None
+
     try:
         with session_scope() as s:
             row = s.query(WeatherCache).filter_by(cache_key=key).one_or_none()
@@ -643,10 +725,25 @@ def get_weather_cached(
                 age = (dt.datetime.now() - row.fetched_at).total_seconds()
                 if age < ttl:
                     return Weather.from_payload(row.payload)
+                # 已过期但先留着——下面取实时数据失败时用它兜底
+                stale = (Weather.from_payload(row.payload), age)
     except Exception:  # noqa: BLE001 - 缓存不可用时不应阻断主流程
         pass
 
-    weather = fetch_current(lat, lon, city_name)
+    try:
+        weather = fetch_current(lat, lon, city_name)
+    except WeatherError as exc:
+        if stale is None:
+            stale = _load_stale_any()
+        if stale is None:
+            raise
+        cached_weather, age = stale
+        logging.getLogger(__name__).warning(
+            "气象接口不可用，退回 %.0f 分钟前的缓存数据（%s）",
+            age / 60.0, exc.detail,
+        )
+        cached_weather.stale_seconds = age
+        return cached_weather
 
     try:
         with session_scope() as s:
