@@ -44,6 +44,9 @@ class TestWardrobeTemplates(unittest.TestCase):
     def setUpClass(cls):
         cls.app = create_app()
         cls.app.config["TESTING"] = True
+        # 关闭 CSRF：测试客户端不是浏览器、拿不到令牌。
+        # CSRF 本身由 tests/test_services.py 的 TestCsrfProtection 单独验证。
+        cls.app.config["WTF_CSRF_ENABLED"] = False
         cls.client = cls.app.test_client()
         cls.client.post("/auth/register",
                         data={"username": USER, "password": PWD, "password2": PWD},
@@ -235,6 +238,9 @@ class TestRenameNickname(unittest.TestCase):
     def setUpClass(cls):
         cls.app = create_app()
         cls.app.config["TESTING"] = True
+        # 关闭 CSRF：测试客户端不是浏览器、拿不到令牌。
+        # CSRF 本身由 tests/test_services.py 的 TestCsrfProtection 单独验证。
+        cls.app.config["WTF_CSRF_ENABLED"] = False
         cls.client = cls.app.test_client()
         cls.client.post("/auth/register",
                         data={"username": "rtest", "password": "rtest123",

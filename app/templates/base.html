@@ -12,6 +12,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f7fc">
+  {# CSRF 令牌：fetch 请求从这读取后放进 X-CSRFToken 头；
+     普通表单则由各自的隐藏字段携带（见各模板的 <form> 内） #}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
   <link href="{{ url_for('static', filename='css/ak-base.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/ak-theme.css') }}" rel="stylesheet">

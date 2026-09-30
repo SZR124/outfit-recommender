@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -253,6 +254,82 @@ class TestCorrection(unittest.TestCase):
                   12: 1, 1: 1, 2: 1}
         for m, want in expect.items():
             self.assertEqual(C._season_code(m), want, f"{m} 月编码不对")
+
+
+class TestCsrfProtection(unittest.TestCase):
+    """
+    CSRF 防护：POST 必须携带令牌。
+
+    测试套件整体跑在 TestingConfig 下（WTF_CSRF_ENABLED=False），
+    否则每个用例都要先取一次令牌。因此这里**单独用生产配置**建一个应用，
+    专门验证防护确实开着、且带令牌的请求能正常通过。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+
+        os.environ.setdefault("SECRET_KEY", "test-secret-for-csrf")
+        import config as cfg_module
+        from app import create_app
+
+        cls.app = create_app(cfg_module.ProductionConfig)
+        cls.app.config["WTF_CSRF_ENABLED"] = True
+        cls.client = cls.app.test_client()
+
+    def _token(self, path: str) -> str | None:
+        html = self.client.get(path).get_data(as_text=True)
+        m = re.search(r'name="csrf_token" value="([^"]+)"', html)
+        return m.group(1) if m else None
+
+    def test_csrf_is_enabled_in_production(self):
+        self.assertTrue(self.app.config.get("WTF_CSRF_ENABLED"))
+
+    def test_post_without_token_is_rejected(self):
+        r = self.client.post("/auth/login",
+                             data={"username": "x", "password": "y"})
+        self.assertEqual(r.status_code, 400, "无令牌的 POST 应被拒绝")
+        self.assertIn("提交没能通过校验", r.get_data(as_text=True),
+                      "应渲染自定义的 400 页面，而不是 Werkzeug 默认页")
+
+    def test_post_with_bad_token_is_rejected(self):
+        r = self.client.post("/auth/login",
+                             data={"username": "x", "password": "y",
+                                   "csrf_token": "obviously-wrong"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_post_with_token_succeeds(self):
+        token = self._token("/auth/register")
+        self.assertIsNotNone(token, "页面应带有 csrf_token 隐藏字段")
+        r = self.client.post(
+            "/auth/register",
+            data={"username": "csrftest", "password": "csrf123456",
+                  "password2": "csrf123456", "csrf_token": token},
+            follow_redirects=True,
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("提交没能通过校验", r.get_data(as_text=True))
+
+    def test_every_form_carries_a_token(self):
+        """所有模板里的 <form> 都必须带令牌，漏一个就会在提交时报 400。"""
+        tpl_dir = ROOT / "app" / "templates"
+        missing = []
+        for p in sorted(tpl_dir.glob("*.html")):
+            text = p.read_text(encoding="utf-8")
+            # 跳过 Jinja 注释里的示例文本
+            body = re.sub(r"\{#.*?#\}", "", text, flags=re.S)
+            for m in re.finditer(r"<form\b[^>]*>", body, re.S):
+                after = body[m.end():m.end() + 200]
+                if "csrf_token" not in after:
+                    snippet = re.sub(r"\s+", " ", m.group(0))[:56]
+                    missing.append(f"{p.name}: {snippet}")
+        self.assertEqual(missing, [],
+                         "以下表单缺少 CSRF 令牌：\n  " + "\n  ".join(missing))
+
+    def test_token_meta_present_for_fetch(self):
+        """JS 的 fetch 从 meta 标签取令牌，缺了会让定位功能失效。"""
+        html = self.client.get("/auth/login").get_data(as_text=True)
+        self.assertIn('name="csrf-token"', html)
 
 
 if __name__ == "__main__":

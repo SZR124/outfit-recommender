@@ -9,6 +9,7 @@
     <p class="muted small" style="margin:0 0 26px">登录后即可使用你自己的衣柜与个性化推荐</p>
 
     <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label class="label">用户名</label>
         <input type="text" name="username" class="input" required autofocus autocomplete="username">

@@ -9,6 +9,8 @@ Flask 应用工厂
 
 from __future__ import annotations
 
+import os
+
 from flask import Flask
 
 import config as config_module
@@ -21,6 +23,12 @@ def create_app(config_object=None) -> Flask:
     cfg = config_object or config_module.get_config()
     app.config.from_object(cfg)
     app.config["SECRET_KEY"] = cfg.SECRET_KEY
+
+    # ---- 日志 ----
+    # 尽早配置：后面建表、注册蓝图都可能抛异常，要保证那时已经能记下来
+    from app.logging_setup import setup_logging
+
+    log_path = setup_logging(app)
 
     # 建表（幂等操作，已存在则跳过）
     from app.db import init_db
@@ -39,6 +47,17 @@ def create_app(config_object=None) -> Flask:
     app.register_blueprint(wardrobe_bp, url_prefix="/wardrobe")
     app.register_blueprint(recommend_bp, url_prefix="/recommend")
     app.register_blueprint(location_bp, url_prefix="/location")
+
+    # ---- 错误处理 ----
+    from app.errors import register_error_handlers
+
+    register_error_handlers(app)
+
+    # ---- CSRF ----
+    # 所有 POST 都要带令牌，否则拒绝。表单用隐藏字段，fetch 用 X-CSRFToken 头。
+    from flask_wtf.csrf import CSRFProtect
+
+    CSRFProtect(app)
 
     # ---- 模板全局变量 ----
     from app.models import LAYER_LABELS, LOCAL_PART_LABELS
@@ -64,4 +83,6 @@ def create_app(config_object=None) -> Flask:
 
         seed_categories()
 
+    if log_path:
+        app.logger.info("应用已就绪（%s）", os.getenv("APP_ENV", "development"))
     return app

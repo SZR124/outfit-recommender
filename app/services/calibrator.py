@@ -53,8 +53,6 @@ from dataclasses import dataclass
 
 import config
 from app.models import (
-    FB_LOCAL,
-    FB_THERMAL,
     LAYER_BOTTOM,
     LAYER_INNER,
     LAYER_MID,

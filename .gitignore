@@ -32,6 +32,10 @@ instance/
 .webassets-cache
 *.log
 
+# ===== 运行日志（按大小轮转会生成 app.log.1 等，* .log 匹配不到）=====
+logs/
+!logs/.gitkeep
+
 # ===== 数据库（本地开发库不入版本库）=====
 *.db
 *.sqlite

@@ -25,7 +25,6 @@ from app.services.geocode import (
     nearest_city,
     place_from_form,
     search,
-    search_city,
 )
 
 bp = Blueprint("location", __name__)

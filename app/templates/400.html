@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}请求已失效 · 智能着装推荐{% endblock %}
+
+{% block content %}
+<div style="max-width:520px; margin:72px auto 0; text-align:center">
+  <div class="panel pad">
+    <div class="tech">Error 400</div>
+    <div style="font-family:var(--th-mono); font-size:64px; line-height:1.1;
+                margin:16px 0 4px; color:var(--th-gold); letter-spacing:.04em">
+      400
+    </div>
+    <h2 style="font-size:20px; margin:0 0 10px">这次提交没能通过校验</h2>
+    <p class="muted small" style="margin:0 0 8px">
+      页面可能开得太久，或者是从旧标签页提交的。回到页面重新操作一次通常就好。
+    </p>
+    {% if reason %}
+    <p class="tiny dim" style="margin:0 0 22px">（{{ reason }}）</p>
+    {% else %}
+    <div style="height:14px"></div>
+    {% endif %}
+
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+      <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-sm">回到首页</a>
+      <a href="javascript:location.reload()" class="btn btn-ghost btn-sm">刷新重试</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

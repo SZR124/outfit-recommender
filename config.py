@@ -73,10 +73,25 @@ class BaseConfig:
         os.getenv("PARAM_ENABLE_CATEGORY_FEEDBACK", "10")
     )
 
+    # ---- CSRF ----
+    # 表单与 fetch 请求都要带令牌，防止第三方站点借用浏览器里的登录态
+    # 提交操作（例如诱导用户点一下就把衣柜重置掉）。
+    # 令牌由 Flask-WTF 的 CSRFProtect 生成与校验，见 app/__init__.py。
+    WTF_CSRF_TIME_LIMIT = None  # 不设过期时间：令牌随会话，页面久开也不失效
+
     # ---- 文件路径 ----
     DATA_DIR = BASE_DIR / "data"
     MODELS_DIR = BASE_DIR / "models"
+    LOG_DIR = BASE_DIR / "logs"
     GARMENT_CSV = DATA_DIR / "garment_categories.csv"
+
+    # ---- 日志 ----
+    # 为什么需要：服务器一旦挂掉，若日志只输出到终端，进程一没就什么线索都
+    # 不剩，只能靠猜。实测遇到过后台进程无故退出、却查不出原因的情况。
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+    LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") not in ("0", "false", "False")
+    LOG_MAX_BYTES = int(os.getenv("LOG_MAX_BYTES", str(1024 * 1024)))  # 单文件 1 MB
+    LOG_BACKUP_COUNT = int(os.getenv("LOG_BACKUP_COUNT", "5"))
 
 
 class DevelopmentConfig(BaseConfig):
@@ -93,6 +108,9 @@ class ProductionConfig(BaseConfig):
 class TestingConfig(BaseConfig):
     TESTING = True
     DATABASE_URL = "sqlite:///:memory:"
+    # 测试里关闭 CSRF：测试客户端不跑浏览器、拿不到令牌，逐个补令牌会让
+    # 每个用例都多一行噪声。CSRF 本身由 tests/test_services.py 单独验证。
+    WTF_CSRF_ENABLED = False
 
 
 _CONFIG_MAP = {

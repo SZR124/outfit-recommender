@@ -1875,8 +1875,27 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 ::-webkit-scrollbar-thumb:hover { background: rgba(106, 90, 224, .32); }
 
 /* ---------------- 响应式 ---------------- */
+
+/* 1024px 以下：衣柜页的双栏（1fr:2fr）改单列。
+   实测依据（内容区宽度取实际值，量的是各栏像素宽）：
+
+       视口    左栏    右栏
+       1440    331    663
+       1024    319    639
+        960    298    596   ← 左栏跌破 300px
+        901    278    557   ← 最窄，表单很局促
+
+   901~1024 区间并未出现横向溢出，但左栏只有 278~319px，
+   放模板按钮与添加表单已经很挤。1024 是常见的平板横屏宽度，
+   作为切换点比原来的 900px 更合适。 */
+@media (max-width: 1024px) {
+  .split-wide { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 900px) {
-  .split, .split-wide { grid-template-columns: 1fr; }
+  /* 注：原先这里连 .split 一起写。实测 .split 全项目无人使用
+     （只有 .split-wide 用在衣柜页），故此处只保留仍在用的选择器。 */
+  .split-wide { grid-template-columns: 1fr; }
   .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body::before { background-position: 66% 2%; background-size: 900px auto; opacity: .45; }
 }

@@ -29,6 +29,7 @@
             data-confirm="将套用「{{ tpl.label }}」
 将新增最多 {{ tpl.count }} 件衣物到你的衣柜。
 已存在的类别不会重复添加。">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-ghost btn-sm btn-block">套用此模板</button>
       </form>
     </div>
@@ -44,6 +45,7 @@
     <div class="panel pad-sm" style="margin-bottom:14px">
       <div class="tech" style="margin-bottom:16px">添加衣物</div>
       <form method="post" action="{{ url_for('wardrobe.add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field">
           <label class="label">类别</label>
           <select name="category_id" class="select" required>
@@ -90,6 +92,7 @@
             data-confirm="将套用「{{ tpl.label }}」
 将新增最多 {{ tpl.count }} 件衣物到你的衣柜。
 已存在的类别不会重复添加。">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-quiet btn-sm btn-block" style="justify-content:flex-start">
           + {{ tpl.label }}
         </button>
@@ -108,6 +111,7 @@
 
 · 已积累的冷暖偏好参数会保留
 · 单品级校准将被重置（衣物已不存在）">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-quiet btn-sm btn-block"
                 style="justify-content:flex-start; color:var(--ak-accent-red)">
           重置衣柜（{{ total }} 件）
@@ -151,6 +155,7 @@
                     <summary class="nick-btn" title="修改备注">改备注</summary>
                     <form method="post" action="{{ url_for('wardrobe.rename', item_id=it.id) }}"
                           class="nick-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="text" name="nickname" class="input nick-input"
                              value="{{ it.nickname }}" maxlength="16"
                              placeholder="{{ it.category }}" autocomplete="off">
@@ -168,12 +173,14 @@
               </div>
               <div style="display:flex; gap:6px; flex:none">
                 <form method="post" action="{{ url_for('wardrobe.toggle', item_id=it.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-quiet btn-xs">{{ '启用' if not it.active else '停用' }}</button>
                 </form>
                 <form method="post" action="{{ url_for('wardrobe.delete', item_id=it.id) }}"
                       data-confirm-title="移除衣物"
                       data-confirm-danger
                       data-confirm="将把「{{ it.name }}」移出衣柜。">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-quiet btn-xs" style="color:var(--ak-accent-red)">移除</button>
                 </form>
               </div>

@@ -72,24 +72,30 @@ outfit-recommender/
 │   ├── __init__.py              # Flask 应用工厂
 │   ├── db.py                    # SQLAlchemy 引擎与会话管理
 │   ├── models.py                # ORM 模型（7 张表）
+│   ├── errors.py                # 400 / 404 / 500 错误处理与日志记录
+│   ├── logging_setup.py         # 日志配置（轮转写文件，含异常堆栈）
 │   ├── routes/                  # 路由层（蓝图）
 │   │   ├── auth.py              #   用户认证
 │   │   ├── main.py              #   首页
 │   │   ├── wardrobe.py          #   衣柜管理
+│   │   ├── location.py          #   城市检索与定位
 │   │   └── recommend.py         #   推荐与反馈
 │   ├── services/                # 服务层（核心算法）
 │   │   ├── thermal.py           #   ★ PMV 计算与最优热阻反解
 │   │   ├── matcher.py           #   ★ 衣柜组合枚举搜索
 │   │   ├── calibrator.py        #   ★ 三级反馈校准
 │   │   ├── weather.py           #   Open-Meteo 气象接口
+│   │   ├── geocode.py           #   城市名检索
 │   │   └── accessories.py       #   配件提示（规则触发）
-│   ├── templates/               # Jinja2 页面模板
+│   ├── templates/               # Jinja2 页面模板（含 400/404/500.html）
 │   └── static/                  # 静态资源
 │
 ├── data/
 │   └── garment_categories.csv   # 服装类别热阻字典（26 类）
 ├── scripts/
-│   └── init_db.py               # 数据库初始化与数据灌入
+│   ├── init_db.py               # 数据库初始化与数据灌入
+│   └── serve.py                 # 服务进程管理（后台常驻 / 计划任务）
+├── logs/                        # 运行日志（不入版本库）
 ├── docs/                        # 设计与实验文档
 ├── models/                      # 训练好的模型权重
 └── tests/                       # 测试
@@ -136,6 +142,51 @@ python run.py
 
 浏览器访问 `http://127.0.0.1:5000`
 
+#### 让服务在后台常驻（推荐）
+
+`python run.py` 是前台进程，**终端一关服务就没了**。演示前或长时间挂着时，
+用 `scripts/serve.py` 以分离进程启动：
+
+```bash
+python scripts/serve.py start       # 后台启动（终端关掉也不受影响）
+python scripts/serve.py status      # 查看进程与端口状态
+python scripts/serve.py logs        # 看最近日志
+python scripts/serve.py restart     # 重启
+python scripts/serve.py stop        # 停止
+
+# 需要开机自启时，注册为 Windows 计划任务
+python scripts/serve.py install
+python scripts/serve.py uninstall
+```
+
+启动时会先检查端口占用，被占用则直接报告占用者，不会盲目启动。
+
+### 日志
+
+应用日志写在 `logs/app.log`（按 1 MB 轮转，保留 5 份），控制台只输出
+WARNING 以上以免刷屏。
+
+**为什么要落盘**：后台运行时输出只流向终端，进程一退出线索就全没了。
+实际遇到过服务无故停止、却完全查不出原因的情况。现在未捕获异常会连同
+**完整堆栈**记入文件，500 错误页上还会显示一个 8 位排查编号，凭编号即可
+在日志中定位到具体那一次请求。
+
+```bash
+tail -f logs/app.log          # Linux / macOS
+Get-Content logs\app.log -Wait -Tail 20    # Windows
+```
+
+### 错误页
+
+`app/errors.py` 注册了 400 / 404 / 500 的错误处理，页面风格与全站一致
+（未注册时看到的是 Flask 默认的英文错误页）：
+
+| 状态码 | 触发场景 | 页面提示 |
+|--------|----------|----------|
+| 400 | CSRF 令牌缺失或失效（页面开太久、从旧标签页提交） | 建议刷新重试 |
+| 404 | 地址不存在 | 提供回首页 / 去衣柜的入口 |
+| 500 | 服务端异常 | 显示排查编号，对应日志中的记录 |
+
 ### 核心算法自检
 
 ```bash
@@ -161,18 +212,27 @@ python tests/test_calibrator.py
 # 搭配搜索与打分（18 项）
 python tests/test_matcher.py
 
-# 衣柜管理与模板（12 项）
+# 衣柜管理与模板、备注编辑（19 项）
 python tests/test_wardrobe.py
 
 # 推荐流水线（6 项）
 python tests/test_pipeline.py
 
-# 城市检索 / 配件提示 / 机器学习修正层（30 项）
+# 城市检索 / 配件提示 / 机器学习修正层 / CSRF 防护（36 项）
 python tests/test_services.py
 
 # 全部一起跑
 python -m unittest discover -s tests -p "test_*.py"
 ```
+
+> 测试客户端不是浏览器、拿不到 CSRF 令牌，因此各测试文件在 `setUpClass` 里
+> 关闭了 `WTF_CSRF_ENABLED`。CSRF 防护本身由
+> `tests/test_services.py` 的 `TestCsrfProtection` **单独用生产配置**验证
+> （含"无令牌被拒""错误令牌被拒""带令牌通过""每个表单都带令牌"四项）。
+
+> ⚠️ 汇总测试结果时注意：`Select-String "^OK$"` 在 PowerShell 中**默认不区分
+> 大小写**，会匹配到 unittest 逐条输出的 `ok`，从而把失败的套件误判为通过。
+> 请用 `[regex]::IsMatch($out, '(?m)^OK$')`。
 
 ---
 
@@ -325,7 +385,22 @@ python scripts/check_deploy.py --local-only
 |---|---|
 | `SECRET_KEY` | 默认值可被用于伪造登录会话，必须换成随机字符串 |
 | `APP_ENV` | 设为 `production`（关闭调试信息与自动重载） |
+| `LOG_LEVEL` | 需要排查问题时设为 `DEBUG`；平常 `INFO` 即可 |
 | MySQL | 多实例部署时把 `DATABASE_URL` 换成 MySQL，SQLite 仅适合单机 |
+
+### 安全措施
+
+| 措施 | 实现 |
+|---|---|
+| 口令存储 | `werkzeug.security` 加盐散列，不存明文；长度下限 6 位 |
+| CSRF | `Flask-WTF` 的 `CSRFProtect`，所有 POST 校验令牌。表单用隐藏字段 `csrf_token`，`fetch` 用 `X-CSRFToken` 头（令牌由 `base.html` 的 `<meta name="csrf-token">` 提供） |
+| 越权访问 | 衣柜的改/删/停用均按 `user_id` 过滤，改不到他人的衣物 |
+| 会话 Cookie | `HttpOnly` + `SameSite=Lax` |
+
+> 新增表单时**必须**加一行
+> `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`，
+> 否则该表单提交会被 400 拒绝。`tests/test_services.py::test_every_form_carries_a_token`
+> 会自动扫描所有模板，漏加会导致测试失败。
 
 ---
 

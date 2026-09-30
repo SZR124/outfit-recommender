@@ -311,11 +311,27 @@ def reset():
 @bp.route("/<int:item_id>/delete", methods=["POST"])
 @login_required
 def delete(item_id: int):
-    """从衣柜移除一件单品。"""
+    """
+    从衣柜移除一件单品。
+
+    必须同时删除该件的**单品级校准参数**，理由与 reset() 相同：
+    WardrobeItem.id 是普通自增主键，SQLite 按 max(rowid)+1 分配，
+    因此**删掉「最后加的那件」再添加时，新衣物会拿到刚被释放的 id**。
+    参数若留着，新衣物就会继承旧衣物的偏移——两者保暖能力可能相差近
+    0.5 clo，而用户完全无从察觉。
+
+    实测复现：加一件薄长裤（δ=+0.42, n=9）→ 移除 → 加一件厚羽绒服，
+    新羽绒服复用了同一 id 并直接继承了那个 +0.42，匹配时按单品级生效。
+    reset() 一直有这道防护，delete() 原先漏了。
+    """
     user = current_user()
     with session_scope() as s:
         it = s.query(WardrobeItem).filter_by(id=item_id, user_id=user.id).one_or_none()
         if it is not None:
             s.delete(it)
+            # 该件的单品级参数随之失效（详见 docstring）
+            s.query(UserParam).filter_by(
+                user_id=user.id, level=LEVEL_ITEM, scope_key=str(item_id)
+            ).delete(synchronize_session=False)
     flash("已移除", "info")
     return redirect(url_for("wardrobe.index"))

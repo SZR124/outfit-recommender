@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}服务出错 · 智能着装推荐{% endblock %}
+
+{% block content %}
+<div style="max-width:540px; margin:72px auto 0; text-align:center">
+  <div class="panel pad">
+    <div class="tech">Error 500</div>
+    <div style="font-family:var(--th-mono); font-size:64px; line-height:1.1;
+                margin:16px 0 4px; color:var(--ak-accent-red); letter-spacing:.04em">
+      500
+    </div>
+    <h2 style="font-size:20px; margin:0 0 10px">服务器出了点问题</h2>
+    <p class="muted small" style="margin:0 0 8px">
+      这次操作没有完成。错误已经记入服务端日志，可以稍后重试。
+    </p>
+
+    {% if error_id %}
+    {# 给出一个可检索的编号：排查时凭它就能在日志里定位到这一次请求 #}
+    <p class="tiny dim" style="margin:0 0 24px">
+      排查编号 <span class="mono">{{ error_id }}</span> —— 报错时提供此编号可快速定位
+    </p>
+    {% else %}
+    <div style="height:16px"></div>
+    {% endif %}
+
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+      <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-sm">回到首页</a>
+      <a href="javascript:history.back()" class="btn btn-ghost btn-sm">返回上一页</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

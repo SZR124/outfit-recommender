@@ -38,6 +38,9 @@ def check(name: str, cond: bool, detail: str = "") -> None:
 def main() -> int:
     app = create_app()
     app.config["TESTING"] = True
+    # 关闭 CSRF：测试客户端不是浏览器、拿不到令牌。
+    # CSRF 本身由 tests/test_services.py 的 TestCsrfProtection 单独验证。
+    app.config["WTF_CSRF_ENABLED"] = False
     client = app.test_client()
 
     print("=" * 68)

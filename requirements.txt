@@ -7,6 +7,7 @@
 # ---- Web 框架 ----
 Flask>=3.0,<4.0
 python-dotenv>=1.0
+flask-wtf>=1.2          # CSRF 防护（表单与 fetch 令牌校验）
 
 # ---- 数据库（原生 SQLAlchemy，未使用 Flask-SQLAlchemy）----
 SQLAlchemy>=2.0,<3.0

@@ -77,11 +77,21 @@
   }
 
   /* ---------------- 提交位置 ---------------- */
+  /* CSRF 令牌：由 base.html 的 <meta name="csrf-token"> 提供。
+     POST 必须带上它，否则会被服务端以 400 拒绝。 */
+  function csrfToken() {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    return m ? m.getAttribute('content') : '';
+  }
+
   function submitLocation(payload) {
     setStatus('正在切换…', 'busy');
     return fetch('/location/set', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken()
+      },
       body: JSON.stringify(payload)
     })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
@@ -304,7 +314,10 @@
   if (resetBtn) {
     resetBtn.addEventListener('click', function () {
       setStatus('正在恢复…', 'busy');
-      fetch('/location/reset', { method: 'POST' })
+      fetch('/location/reset', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken() }
+      })
         .then(function (r) { return r.json(); })
         .then(function () {
           setStatus('已恢复默认位置', 'ok');
