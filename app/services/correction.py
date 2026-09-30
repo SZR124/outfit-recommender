@@ -91,6 +91,66 @@ class BiasCorrector:
     def meta(self) -> dict:
         return (self._bundle or {}).get("train_meta", {})
 
+    # ---------------- 训练适用域 ----------------
+    @property
+    def domain(self) -> tuple[float, float] | None:
+        """
+        训练时的气温适用域 (ta_min, ta_max)。
+
+        模型包里没记录时返回 None——此时不做域外回退，行为与改动前一致，
+        保证旧模型文件仍可正常使用。
+        """
+        m = self.meta
+        lo, hi = m.get("ta_min"), m.get("ta_max")
+        if lo is None or hi is None:
+            return None
+        try:
+            return float(lo), float(hi)
+        except (TypeError, ValueError):
+            return None
+
+    def domain_weight(self, ta: float) -> float:
+        """
+        返回「回退到理论基线的比重」：0 = 完全采信模型，1 = 完全用基线。
+
+        域内返回 0；域外按超出距离在 ML_DOMAIN_MARGIN 宽度内线性过渡到 1。
+        模型不可用、未记录适用域、或功能被关闭时一律返回 0（即不干预）。
+        """
+        if not self.available or not config.BaseConfig.ML_DOMAIN_FALLBACK:
+            return 0.0
+        dom = self.domain
+        if dom is None:
+            return 0.0
+
+        lo, hi = dom
+        if lo <= ta <= hi:
+            return 0.0
+
+        beyond = (lo - ta) if ta < lo else (ta - hi)
+        margin = config.BaseConfig.ML_DOMAIN_MARGIN
+        if margin <= 0:
+            return 1.0
+        return min(beyond / margin, 1.0)
+
+    def domain_note(self, ta: float) -> str:
+        """生成给用户看的说明；域内返回空串。"""
+        w = self.domain_weight(ta)
+        if w <= 0:
+            return ""
+        dom = self.domain
+        if dom is None:
+            return ""
+        lo, hi = dom
+        where = "低于" if ta < lo else "高于"
+        if w >= 1.0:
+            action = "已改用理论计算"
+        else:
+            action = f"已按 {w * 100:.0f}% 的比重并回理论计算"
+        return (
+            f"气温 {ta:.1f}℃ {where}模型训练范围（{lo:.1f}~{hi:.1f}℃），"
+            f"{action}，结果仅供参考"
+        )
+
     # ---------------- 推理 ----------------
     def correct(
         self,

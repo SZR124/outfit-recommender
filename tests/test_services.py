@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import config  # noqa: E402
 from app.services import accessories as A  # noqa: E402
 from app.services import correction as C  # noqa: E402
 from app.services import geocode as G  # noqa: E402
@@ -208,6 +209,75 @@ class TestCorrection(unittest.TestCase):
         meta = self.c.meta
         self.assertIn("source", meta, "训练元信息应记录数据来源")
         self.assertIn("ASHRAE", str(meta.get("source", "")))
+
+    # ---------------- 训练域外回退 ----------------
+    def test_meta_records_training_domain(self):
+        """模型包应记录训练时的气温适用域，供运行时判断输入是否可信。"""
+        dom = self.c.domain
+        self.assertIsNotNone(dom, "模型包未记录 ta_min / ta_max")
+        lo, hi = dom
+        self.assertLess(lo, hi)
+        # 与 results/exp6_training_domain.csv 一致
+        self.assertAlmostEqual(lo, 10.1, delta=0.5,
+                               msg="训练域下界应与实验六记录一致")
+        self.assertAlmostEqual(hi, 39.8, delta=0.5)
+
+    def test_no_fallback_inside_domain(self):
+        """域内不应干预模型输出。"""
+        lo, hi = self.c.domain
+        for ta in (lo, (lo + hi) / 2, hi):
+            self.assertEqual(self.c.domain_weight(ta), 0.0,
+                             f"{ta}℃ 在训练域内，不应回退")
+            self.assertEqual(self.c.domain_note(ta), "")
+
+    def test_fallback_grows_with_distance(self):
+        """域外回退比重应随超出距离单调递增，并在过渡带外达到 1。"""
+        lo, hi = self.c.domain
+        margin = config.BaseConfig.ML_DOMAIN_MARGIN
+        near = self.c.domain_weight(lo - margin * 0.25)
+        mid = self.c.domain_weight(lo - margin * 0.5)
+        far = self.c.domain_weight(lo - margin)
+        self.assertGreater(near, 0.0)
+        self.assertGreater(mid, near)
+        self.assertAlmostEqual(far, 1.0, places=6,
+                               msg="超出过渡带后应完全使用理论基线")
+        self.assertAlmostEqual(self.c.domain_weight(lo - margin * 3), 1.0,
+                               places=6, msg="回退比重不应超过 1")
+
+    def test_fallback_covers_both_ends(self):
+        """高温端同样应回退——训练集上界之外也没有样本。"""
+        _lo, hi = self.c.domain
+        margin = config.BaseConfig.ML_DOMAIN_MARGIN
+        self.assertGreater(self.c.domain_weight(hi + margin * 0.5), 0.0)
+        self.assertAlmostEqual(self.c.domain_weight(hi + margin * 2), 1.0,
+                               places=6)
+
+    def test_domain_note_is_user_readable(self):
+        dom = self.c.domain
+        note = self.c.domain_note(dom[0] - 20)
+        self.assertIn("训练范围", note)
+        self.assertIn("理论计算", note)
+
+    def test_fallback_disabled_by_config(self):
+        """开关关闭时不应干预。"""
+        old = config.BaseConfig.ML_DOMAIN_FALLBACK
+        try:
+            config.BaseConfig.ML_DOMAIN_FALLBACK = False
+            lo, _hi = self.c.domain
+            self.assertEqual(self.c.domain_weight(lo - 20), 0.0)
+        finally:
+            config.BaseConfig.ML_DOMAIN_FALLBACK = old
+
+    def test_no_domain_in_bundle_disables_fallback(self):
+        """旧模型包没有 ta_min/ta_max 时，行为应与改动前一致（不干预）。"""
+        c = C.BiasCorrector()
+        old_bundle = c._bundle
+        try:
+            c._bundle = {"model": None, "train_meta": {"n_samples": 1}}
+            self.assertIsNone(c.domain)
+            self.assertEqual(c.domain_weight(-20.0), 0.0)
+        finally:
+            c._bundle = old_bundle
 
     def test_output_within_physical_range(self):
         """输出必须落在现实着装热阻范围内。"""

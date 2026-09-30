@@ -536,13 +536,28 @@ def enumerate_outfits(
             )
 
         if collected:
-            collected.sort(key=lambda c: c.score, reverse=True)
-            filler.sort(key=lambda c: c.score, reverse=True)
+            # 缺口判断必须放在排序**之前**：目标超过衣柜实际可达上限时，
+            # 打分里的温区适配项会压过热阻偏差项，于是选出的搭配比衣柜能
+            # 达到的最暖组合还薄。
+            #
+            # 实测（学生基础款 19 件，-10℃）：目标 3.00 clo、衣柜可达 1.51 clo，
+            # 打分把 1.15 clo 排在第一（温区更贴合），而 1.51 clo 排到第三。
+            # 任务书对这种情况的要求是「保暖能力不足时应给出最接近方案」，
+            # 因此目标不可达时改按「离目标最近」排序，其余项仅用于同偏差时
+            # 决定次序。
+            max_clo, per_layer_max = _max_achievable_clo(grouped, ctx)
+            unreachable = target_clo > max_clo + CLO_TOLERANCE_ABS
+            if unreachable:
+                order = lambda c: (round(c.clo_dev, 4), -c.score)  # noqa: E731
+                collected.sort(key=order)
+                filler.sort(key=order)
+            else:
+                collected.sort(key=lambda c: c.score, reverse=True)
+                filler.sort(key=lambda c: c.score, reverse=True)
             # 严格合格者全部排在兜底候选之前——_pick_diverse 按顺序贪心，
             # 因此只有严格合格者凑不满 top_n 时才会用到兜底候选。
             top = _pick_diverse(collected + filler, top_n)
             # 缺口提示依据「衣柜能否达到目标」，与最终选中哪套搭配无关
-            max_clo, per_layer_max = _max_achievable_clo(grouped, ctx)
             return MatchResult(
                 candidates=top,
                 target_clo=target_clo,

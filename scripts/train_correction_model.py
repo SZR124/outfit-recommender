@@ -378,6 +378,14 @@ def main() -> int:
                 "n_samples": int(len(df)),
                 "source": "ASHRAE Global Thermal Comfort Database II v2.1.0",
                 "mae": next(r["MAE"] for r in rows2 if r["模型"].startswith("混合")),
+                # 训练时的气温适用域。随机森林在训练分布之外只能返回最近叶
+                # 均值：实测 10℃ 以下输出平在 1.21~1.31 clo、完全不随温度变化
+                # （见 results/exp6_training_domain.csv 与 exp6 的说明）。
+                # 把范围随模型一起存下来，运行时即可判断某次输入是否落在可信
+                # 区间内，进而决定是否回退到理论基线
+                # （见 app/services/correction.py 的训练域外回退）。
+                "ta_min": round(float(df["ta"].min()), 2),
+                "ta_max": round(float(df["ta"].max()), 2),
             },
         },
         MODEL_DIR / "bias_correction.pkl",

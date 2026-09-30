@@ -113,7 +113,11 @@ class TestRecencyWiring(unittest.TestCase):
         uid = self._uid()
         with session_scope() as s:
             u = s.get(User, uid)
-            res = build_recommendation(s, u, weather(5.0), persist=True)
+            # 用 20℃ 而非 5℃：须落在模型训练域内（10.1~39.8℃）且目标热阻
+            # 在衣柜可达范围内，否则会走到「衣柜保暖能力不足」分支——那里
+            # 本来就允许大幅偏离目标（见下面 test_wardrobe_gap_returns_warmest），
+            # 「贴近目标」这一断言在此不成立。
+            res = build_recommendation(s, u, weather(20.0), persist=True)
         self.assertTrue(res.ok)
         self.assertTrue(res.candidates)
         top = res.candidates[0]
@@ -121,6 +125,41 @@ class TestRecencyWiring(unittest.TestCase):
         self.assertLess(dev, 0.35 + 1e-9,
                         f"首推热阻 {top['total_clo']:.2f} 偏离目标 "
                         f"{res.target_user:.2f} 达 {dev:.1%}")
+
+    def test_wardrobe_gap_returns_warmest(self):
+        """
+        衣柜保暖能力不足时，应给出**最接近目标**的方案，即衣柜能达到的最暖组合。
+
+        任务书对这种情况的要求是「应给出最接近方案，并提示缺少的衣物」。
+        但打分里含温区适配项，它会压过热阻偏差项：实测学生基础款衣柜在
+        -10℃（目标 3.00 clo、衣柜可达约 1.56 clo）时，打分把 1.15 clo 的
+        组合排在第一位、把 1.56 clo 排到第三。因此在目标不可达时改为按
+        「离目标最近」排序（见 matcher.py 中 unreachable 分支的说明）。
+        """
+        uid = self._uid()
+        with session_scope() as s:
+            u = s.get(User, uid)
+            res = build_recommendation(s, u, weather(-10.0), persist=True)
+        self.assertTrue(res.ok)
+        self.assertTrue(res.candidates)
+
+        top = res.candidates[0]
+        self.assertGreater(res.target_user, top["total_clo"],
+                           "本用例前提是目标热阻超出衣柜能力")
+        # 衣柜里最暖的单件是厚羽绒服（0.55 clo），组合总热阻不应低于它
+        self.assertGreaterEqual(
+            top["total_clo"], 0.9,
+            f"衣柜够暖时却推荐了 {top['total_clo']:.2f} clo 的搭配",
+        )
+        # 且不应比第二候选薄——即排序确实按「离目标最近」而非其他打分项
+        if len(res.candidates) > 1:
+            second = res.candidates[1]
+            self.assertLessEqual(
+                abs(top["total_clo"] - res.target_user),
+                abs(second["total_clo"] - res.target_user) + 1e-6,
+                "衣柜不足时，首推应比次推更接近目标热阻",
+            )
+        self.assertIsNotNone(res.gap_hint, "衣柜不足时应给出缺口提示")
 
     def test_history_is_bounded(self):
         """只读最近若干次，避免降权面过宽把自己逼到次优搭配。"""

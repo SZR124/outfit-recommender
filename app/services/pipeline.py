@@ -201,6 +201,14 @@ def build_recommendation(
     ml_applied = ml_value is not None
     ml_raw = ml_value if ml_applied else baseline_clo
 
+    # ---- 训练域外回退 ----
+    # 训练数据气温只覆盖 10.1~39.8℃，域外模型输出不再随温度变化
+    # （实测 -10~10℃ 平在 1.21~1.31 clo，见 results/exp6_training_domain.csv）。
+    # 因此域外按距离把结果拉回理论基线，避免冬季给出与 10℃ 同样薄的搭配。
+    domain_w = corrector.domain_weight(weather.ta) if ml_applied else 0.0
+    if domain_w > 0:
+        ml_raw = (1.0 - domain_w) * ml_raw + domain_w * baseline_clo
+
     # 升温方向限幅（阈值与依据见模块级常量 ML_MAX_INCREASE 的说明）
     target_ml = min(ml_raw, baseline_clo + ML_MAX_INCREASE)
     clamped = target_ml < ml_raw - 1e-9
@@ -211,6 +219,9 @@ def build_recommendation(
             f"模型原始输出 {ml_raw:.2f} clo，已按升温方向限幅至 {target_ml:.2f}"
             f"（训练集以室内环境为主，高温端偏高）"
         )
+    if domain_w > 0:
+        note = corrector.domain_note(weather.ta)
+        ml_note = f"{ml_note}；{note}" if ml_note else note
 
     # ---- 3. 取衣柜：登录用户用真实衣柜，访客用预置衣柜 ----
     delta = 0.0
