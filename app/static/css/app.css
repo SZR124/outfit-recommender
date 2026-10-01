@@ -2200,3 +2200,42 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .seg input:checked + label:active {
   transform: translateY(1px);
 }
+
+/* ---------------- 表单提交反馈（配合 js/pending.js） ----------------
+   本项目的表单是整页 POST：从按下到页面换掉，中间有几百毫秒到几秒的空档。
+   之前这段时间按钮毫无变化，用户会以为没点上而重复点击。
+   这里给出「处理中…」+ 转圈，并用 pointer-events 进一步防连点。
+   currentColor 取色，所以两套主题都自适应。 */
+.btn.is-pending {
+  opacity: .8;
+  cursor: progress;
+  pointer-events: none;
+}
+
+.btn.is-pending::after {
+  content: "";
+  display: inline-block;
+  width: .85em;
+  height: .85em;
+  margin-left: .5em;
+  vertical-align: -.08em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: th-spin .7s linear infinite;
+}
+
+@keyframes th-spin { to { transform: rotate(360deg); } }
+
+/* 尊重"减少动态效果"：去掉旋转，保留静止圆环（仍表示进行中） */
+@media (prefers-reduced-motion: reduce) {
+  .btn.is-pending::after { animation: none; }
+}
+
+/* 输入光标用主色。极小的细节，但输入时能感到界面是"有主色"的。 */
+.input,
+.select,
+textarea,
+.loc-input {
+  caret-color: var(--th-violet);
+}
