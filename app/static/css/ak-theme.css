@@ -277,38 +277,14 @@
    这里保留极淡的中心辉光（否则整页会死板），去掉几何线条。 */
 /* 等高线地形底纹（终末地的标志性图案）：静态、极淡、只做背景质感。
    浅色主题用的是另一张几何底图（几何同心圆 + 正弦曲线），两者互不影响。 */
-[data-theme="dark"] body::before {
-  display: block;
-  /* 地形等高线：几何与参数直接取自《明日方舟：终末地》主题插件的等高线内核
-     （ymh0000123/dsh-theme-endfield，MIT）——它用 6px 采样步长、20 层等值线（本项目生成时降到 12 层，20 层在整屏上太密），
-     再激进过滤掉短线（<40px）与小闭合环（<21px），所以既细密又没有碎屑。
-     我照猫画虎重写两版都不像，最后是把它内核抽出来跑了一遍生成这张 SVG。
-     单张 cover 不重复，因此没有平铺接缝。 */
-  background-image: url("../img/contour.svg");
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: 50% 50%;
-  opacity: .08;
-  /* 不用遮罩。上一版做了「边缘重、中间淡」，结果中段被抹掉纹理、只剩底色，
-     和两侧一比就成了横贯页面的一条暗带。内容本来就被不透明的卡片盖住，
-     可见的背景只在页边与卡片间的空隙里，保持均匀才对。 */
-}
+
 /* 氛围光改成**中性白光**：原来三层是黄/青彩色光，彩色氛围光是「游戏 RGB」
    廉价感的主要来源，也和唯一的信号黄抢注意力。这里只保留「从上方来的光」，
    色彩表达全部交给强调色。 */
-[data-theme="dark"] body::after {
-  opacity: .5;
-  /* 主光放在**顶部正中**：原来三层分别在 12% / 88% / 底部，正中间没有光，
-     中段就成了整页最暗的地方（为什么中间那么暗）。现在让内容开头处最亮，
-     往两侧和下方自然衰减。 */
-  background:
-    radial-gradient(64rem 40rem at 50% -8%, rgba(255, 255, 255, .055), transparent 64%),
-    radial-gradient(40rem 30rem at 6% 4%, rgba(255, 255, 255, .03), transparent 62%),
-    radial-gradient(40rem 30rem at 94% 12%, rgba(255, 255, 255, .026), transparent 62%);
-}
+
 
 /* ---------------- 写死了白色的规则，逐条换算 ---------------- */
-[data-theme="dark"] .topbar { background: rgba(18, 19, 20, .88); }
+[data-theme="dark"] .topbar { background: rgba(16, 17, 19, .94); }
 [data-theme="dark"] .user-tag {
   background: var(--th-veil-1);
   border-color: var(--th-line-2);
@@ -536,4 +512,57 @@
 [data-theme="dark"] .tech.cy::before {
   border-color: var(--th-cyan);
   background: transparent;
+}
+
+/* 背景分层（参考终末地加载画面的明暗结构）：
+   ::before = 上亮下黑的视口梯度 + 顶部斜向亮雾；::after = 地形等高线叠在其上。
+   两者都是 position: fixed，因此滚动时光是光、地是地，页面始终有纵深。 */
+[data-theme="dark"] body::before {
+  display: block;
+  /* 关掉浅色主题那个 th-drift 漂移动画：它的关键帧里带 opacity，
+     会把这里的 1 拉到 0.61，渐变层因此发灰。深色要的是稳定可控的明暗。 */
+  animation: none;
+  opacity: 1;
+  background:
+    /* 亮雾收窄、再往上挪：只留"从上方来的光"，不在顶栏后面压出一条亮带 */
+    radial-gradient(74rem 44rem at 58% -34%, rgba(255, 255, 255, .07), transparent 66%),
+    /* 上略亮、下近黑：参考图那种"天光 → 沉黑地面"的纵深，幅度收在界面可用范围内 */
+    linear-gradient(180deg, #1c1e22 0%, #191b1f 38%, #131418 72%, #0e0f11 100%);
+}
+
+[data-theme="dark"] body::after {
+  display: block;
+  /* 地形等高线：几何与参数直接取自《明日方舟：终末地》主题插件的等高线内核
+     （ymh0000123/dsh-theme-endfield，MIT）——它用 6px 采样步长、20 层等值线（本项目生成时降到 12 层，20 层在整屏上太密），
+     再激进过滤掉短线（<40px）与小闭合环（<21px），所以既细密又没有碎屑。
+     我照猫画虎重写两版都不像，最后是把它内核抽出来跑了一遍生成这张 SVG。
+     单张 cover 不重复，因此没有平铺接缝。 */
+  background-image: url("../img/contour.svg");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 50%;
+  opacity: .08;
+  /* 不用遮罩。上一版做了「边缘重、中间淡」，结果中段被抹掉纹理、只剩底色，
+     和两侧一比就成了横贯页面的一条暗带。内容本来就被不透明的卡片盖住，
+     可见的背景只在页边与卡片间的空隙里，保持均匀才对。 */
+}
+
+/* 胶片颗粒：终末地那张加载画面的质感有一半来自颗粒。
+   用 SVG 湍流生成一次静态噪声（不播放动画，避免每帧重算），叠在最上层。
+   3% 不透明度：看得出来、但不影响读字。 */
+html[data-theme="dark"]::after {
+  content: ";
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  opacity: .035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 高对比黑白：参考图里几乎没有灰字，关键读数与分隔线都接近纯白 */
+html[data-theme="dark"] .readout-xl,
+html[data-theme="dark"] .strip-v,
+html[data-theme="dark"] .outfit-clo .v {
+  color: #ffffff;
 }
