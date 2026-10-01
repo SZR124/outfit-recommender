@@ -96,3 +96,7 @@ docs/_backup_*/
 # ===== 脚本运行时的临时输出（下划线前缀）=====
 scripts/_*.txt
 scripts/_*.log
+
+# ===== 等高线生成器：第三方源与几何缓存（不入版本库）=====
+_client.js
+_contour_raw.json
