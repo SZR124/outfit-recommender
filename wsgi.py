@@ -39,6 +39,23 @@ from app import create_app  # noqa: E402
 app = create_app()
 
 
+def _log_clock() -> None:
+    """启动时打印一次当前时间与时区。
+
+    存在的理由：容器默认是 UTC，若没设 TZ，应用会把"今天"算成前一天
+    （北京时间 10/2 凌晨时，容器里还是 10/1）——页面上只是日期差一天，
+    很难联想到时区，实测排查了很久。这行日志让它在启动时就暴露。
+    """
+    import datetime as dt
+
+    tz = os.getenv("TZ", "未设置")
+    now = dt.datetime.now()
+    # 用 astimezone().tzname() 取时区名：naive datetime 的 %Z 是空串，
+    # 直接写会在日志里留下一个突兀的空格。
+    print(f"[wsgi] 当前时间 {now:%Y-%m-%d %H:%M:%S} {now.astimezone().tzname()}"
+          f"（TZ={tz}；若显示 UTC 请检查容器时区）", flush=True)
+
+
 def _preload() -> None:
     """预热机器学习模型。设 PRELOAD_MODEL=0 可跳过（本地调试加快启动）。"""
     if os.getenv("PRELOAD_MODEL", "1") != "1":
@@ -66,4 +83,5 @@ def _preload() -> None:
         )
 
 
+_log_clock()
 _preload()

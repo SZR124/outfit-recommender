@@ -36,7 +36,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     APP_ENV=production \
     HOST=0.0.0.0 \
-    PORT=5000
+    PORT=5000 \
+    TZ=Asia/Shanghai
+# ⚠️ TZ 必须显式设置：容器默认是 UTC，而应用按本地时间算"今天"。
+# 不设的话北京时间凌晨会把"今天"算成前一天（实测踩过：页面日期差一天，
+# 而且页面上只是日期不对，很难联想到时区）。
+# 镜像自带 /usr/share/zoneinfo（已验证 Asia/Shanghai 存在），所以只设变量即可。
 
 WORKDIR /app
 
