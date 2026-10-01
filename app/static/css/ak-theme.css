@@ -63,7 +63,7 @@
      同一个色相在两种底色上要的深浅相反：浅色底下必须压暗才够 AA，
      深色底下用亮色。做成令牌后 app.css 只引用它，
      不必再写 [data-theme="dark"] 覆盖——那种覆盖会被后加载的 app.css 压掉。 */
-  --th-cold-ink: #3468c8;   /* 浅色底 4.96:1 / 白卡 5.30:1 */
+  --th-cold-ink: #3468c8;   /* 浅色底 4.96:1 / 白卡 5.30:1 */;
   --th-warm-ink: #7f6419;   /* 浅色底 5.10:1 / 白卡 5.62:1 */
 
   /* ---- 主色：蓝紫通透 ---- */
@@ -113,10 +113,10 @@
      多是逐次微调累加出来的，彼此只差 1px 却各占一档，层级反而糊。
      收敛成 9 档：小字两档（标签/元信息）、正文两档、标题三档、展示两档。
      要整体调大调小，改这里的 9 个值即可，不用再翻全文件。 */
-  --fs-xs: 12px;    /* 标签、等宽元信息 */
-  --fs-sm: 14px;    /* 提示、说明、表单标签 */
-  --fs-base: 16px;  /* 正文、按钮、导航 */
-  --fs-lg: 18px;    /* 分区标题、衣物名 */
+  --fs-xs: 12px;    /* 标签、等宽元信息 */;
+  --fs-sm: 14px;    /* 提示、说明、表单标签 */;
+  --fs-base: 16px;  /* 正文、按钮、导航 */;
+  --fs-lg: 18px;    /* 分区标题、衣物名 */;
   --fs-xl: 20px;    /* 页面品牌名、弹窗标题 */
   --fs-2xl: 24px;   /* 区块大标题 */
   --fs-3xl: 32px;   /* 主标题 */
@@ -236,7 +236,7 @@
   --th-ink-2: #b9bdb8;
   --th-ink-3: #92968f;
   --th-ink-4: #63665f;
-  --th-cold-ink: #14d0d0;   /* 武陵青：近黑底上足够亮 */
+  --th-cold-ink: #14d0d0;   /* 武陵青：近黑底上足够亮 */;
   --th-warm-ink: #fff500;   /* 谷地黄 */
 
   /* ---- 主色：信号黄。深色下它是唯一强调色 ----
@@ -263,7 +263,7 @@
   /* ---- 深色专用：把浅色主题里写死的「白玻璃」换算成「浅色玻璃」 ---- */
   --th-veil-1: rgba(255, 255, 255, .04);   /* 次级面：按钮、标签底 */
   --th-veil-2: rgba(255, 255, 255, .07);   /* 悬停、更实的面 */
-  --th-inset: inset 0 1px 0 rgba(255, 255, 255, .05);  /* 顶部高光，方向与浅色一致 */
+  --th-inset: inset 0 1px 0 rgba(255, 255, 255, .05);  /* 顶部高光，方向与浅色一致 */;
   --th-inset-soft: inset 0 1px 0 rgba(255, 255, 255, .03);
   /* 层级：浅色是蓝紫淡影，深色下必须换成黑色投影，否则阴影会「发亮」 */
   --th-elev-1: 0 1px 2px rgba(0, 0, 0, .4);
@@ -472,6 +472,32 @@
   box-shadow: inset 3px 0 0 var(--th-violet);
 }
 [data-theme="dark"] .raw-body { background: var(--th-veil-1); }
+/* 位置面板：app.css 里这些面是**写死的浅色**（白底、淡紫洗色），深色下
+   整块面板还是白的，而里面的字用的是深色主题的浅墨 → 好几处几乎看不见。
+   这里把「白玻璃」和「主色洗色」统一换成深色的玻璃令牌。
+   （教训：这个面板默认收起，自动审计从没打开过它，所以一直没被发现。） */
+[data-theme="dark"] .loc-panel {
+  background: var(--th-solid);
+}
+[data-theme="dark"] .loc-input,
+[data-theme="dark"] .loc-status {
+  background: var(--th-veil-1);
+  color: var(--th-ink);
+}
+[data-theme="dark"] .loc-chip,
+[data-theme="dark"] .loc-src {
+  background: var(--th-veil-1);
+}
+[data-theme="dark"] .loc-chip:hover {
+  background: var(--th-veil-2);
+  border-color: var(--th-line-3);
+}
+[data-theme="dark"] .loc-item:hover,
+[data-theme="dark"] .loc-item.is-active {
+  background: var(--th-veil-2);
+  border-color: var(--th-line-2);
+}
+
 [data-theme="dark"] .loc-toggle { background: var(--th-veil-1); }
 [data-theme="dark"] .loc-toggle:hover { background: var(--th-veil-2); }
 [data-theme="dark"] .tabbar { background: rgba(18, 19, 20, .96); }
