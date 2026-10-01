@@ -289,24 +289,22 @@
   background-size: cover;
   background-position: 50% 50%;
   opacity: .08;
-  /* 边缘重、中间淡：纹理「框住」内容，而不是糊满整屏。
-     中间是正文区，线淡下去才不抢字。（遮罩只影响这一层，卡片不受影响。） */
-  -webkit-mask-image: linear-gradient(to right,
-    rgba(0, 0, 0, .95) 0, rgba(0, 0, 0, .2) 18%,
-    rgba(0, 0, 0, .2) 82%, rgba(0, 0, 0, .95) 100%);
-  mask-image: linear-gradient(to right,
-    rgba(0, 0, 0, .95) 0, rgba(0, 0, 0, .2) 18%,
-    rgba(0, 0, 0, .2) 82%, rgba(0, 0, 0, .95) 100%);
+  /* 不用遮罩。上一版做了「边缘重、中间淡」，结果中段被抹掉纹理、只剩底色，
+     和两侧一比就成了横贯页面的一条暗带。内容本来就被不透明的卡片盖住，
+     可见的背景只在页边与卡片间的空隙里，保持均匀才对。 */
 }
 /* 氛围光改成**中性白光**：原来三层是黄/青彩色光，彩色氛围光是「游戏 RGB」
    廉价感的主要来源，也和唯一的信号黄抢注意力。这里只保留「从上方来的光」，
    色彩表达全部交给强调色。 */
 [data-theme="dark"] body::after {
   opacity: .5;
+  /* 主光放在**顶部正中**：原来三层分别在 12% / 88% / 底部，正中间没有光，
+     中段就成了整页最暗的地方（为什么中间那么暗）。现在让内容开头处最亮，
+     往两侧和下方自然衰减。 */
   background:
-    radial-gradient(44rem 32rem at 12% -6%, rgba(255, 255, 255, .05), transparent 62%),
-    radial-gradient(38rem 28rem at 88% 8%, rgba(255, 255, 255, .035), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 108%, rgba(255, 255, 255, .028), transparent 62%);
+    radial-gradient(64rem 40rem at 50% -8%, rgba(255, 255, 255, .055), transparent 64%),
+    radial-gradient(40rem 30rem at 6% 4%, rgba(255, 255, 255, .03), transparent 62%),
+    radial-gradient(40rem 30rem at 94% 12%, rgba(255, 255, 255, .026), transparent 62%);
 }
 
 /* ---------------- 写死了白色的规则，逐条换算 ---------------- */
