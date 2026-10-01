@@ -44,7 +44,7 @@ AUDIT = r"""
   document.querySelectorAll('body *').forEach(function (el) {
     var r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || el.offsetParent === null) return;
-    if (r.right > de.clientWidth + 1) over_flow++;
+    if (r.right > de.clientWidth + 1 || r.left < -1) over_flow++;   /* 左溢出也要查：位置面板曾在 390px 下 left=-102 被切掉 */
     var txt = '';
     for (var i = 0; i < el.childNodes.length; i++)
       if (el.childNodes[i].nodeType === 3) txt += el.childNodes[i].textContent;

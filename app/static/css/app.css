@@ -1674,7 +1674,23 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 }
 
 @media (max-width: 620px) {
-  .loc-panel { width: calc(100vw - 40px); right: -8px; }
+  /* 窄屏改成「底部抽屉」。原来是 width: calc(100vw - 40px) + right: -8px，
+     即"相对控件向右对齐、向左伸展"——390px 视口下实测 left = -102px，
+     面板左侧溢出屏幕，输入框与提示文字被切掉。
+     底部抽屉不依赖控件位置，任何宽度都不会溢出。 */
+  .loc-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: auto;
+    max-width: none;
+    max-height: 72vh;
+    overflow: auto;
+    border-radius: var(--th-r-lg) var(--th-r-lg) 0 0;
+    box-shadow: var(--th-elev-3);
+  }
   .more-body { margin-left: 8px; padding-left: 10px; }
 }
 
