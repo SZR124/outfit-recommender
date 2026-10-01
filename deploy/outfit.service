@@ -1,0 +1,54 @@
+# ============================================================
+#  智能着装推荐系统 —— systemd 单元（不用 Docker 时用）
+#
+#  安装：
+#    cp deploy/outfit.service /etc/systemd/system/
+#    systemctl daemon-reload
+#    systemctl enable --now outfit
+#
+#  查看日志：
+#    journalctl -u outfit -f
+#
+#  说明：
+#    · 用 gunicorn --preload：模型只在主进程加载一次，fork 出的 worker
+#      通过写时复制共享，稳态约 310 MiB（不带 --preload 是 540 MiB）。
+#    · 只绑 127.0.0.1：由 Nginx 反向代理对外，应用本身不直接暴露公网。
+#    · 改完这个文件要 daemon-reload 才生效。
+# ============================================================
+[Unit]
+Description=智能着装推荐系统 (gunicorn)
+Documentation=file:///opt/outfit-recommender/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/outfit-recommender
+# .env 里放 APP_ENV=production 与随机 SECRET_KEY（改完要 restart 才生效）
+EnvironmentFile=/opt/outfit-recommender/.env
+
+# --preload 是省内存的关键；--timeout 60 给模型预热与气象接口请求留余量
+ExecStart=/opt/outfit-recommender/.venv/bin/gunicorn \
+    --preload \
+    --workers 2 \
+    --bind 127.0.0.1:5000 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile - \
+    wsgi:app
+
+Restart=always
+RestartSec=3
+
+# 模型常驻约 198 MB、稳态约 310 MiB；给足余量，超了让它重启而不是拖垮机器
+MemoryMax=900M
+
+# 只允许写数据与日志目录（SQLite 与运行日志在这里）
+ProtectSystem=full
+ReadWritePaths=/opt/outfit-recommender/data /opt/outfit-recommender/logs
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
