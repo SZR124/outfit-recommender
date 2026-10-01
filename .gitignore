@@ -100,3 +100,10 @@ scripts/_*.log
 # ===== 等高线生成器：第三方源与几何缓存（不入版本库）=====
 _client.js
 _contour_raw.json
+
+# ===== 未进版本库的本地文件集中处（模型/数据库/论文文档备份）=====
+# 生成：python scripts/make_local_only.py
+# 只保留说明与上传脚本进版本库，其余（含模型与数据库）留在本地
+local_only/*
+!local_only/README.md
+!local_only/upload-to-server.ps1
