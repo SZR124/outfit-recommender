@@ -288,7 +288,15 @@
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 50%;
-  opacity: .06;
+  opacity: .08;
+  /* 边缘重、中间淡：纹理「框住」内容，而不是糊满整屏。
+     中间是正文区，线淡下去才不抢字。（遮罩只影响这一层，卡片不受影响。） */
+  -webkit-mask-image: linear-gradient(to right,
+    rgba(0, 0, 0, .95) 0, rgba(0, 0, 0, .2) 18%,
+    rgba(0, 0, 0, .2) 82%, rgba(0, 0, 0, .95) 100%);
+  mask-image: linear-gradient(to right,
+    rgba(0, 0, 0, .95) 0, rgba(0, 0, 0, .2) 18%,
+    rgba(0, 0, 0, .2) 82%, rgba(0, 0, 0, .95) 100%);
 }
 /* 氛围光改成**中性白光**：原来三层是黄/青彩色光，彩色氛围光是「游戏 RGB」
    廉价感的主要来源，也和唯一的信号黄抢注意力。这里只保留「从上方来的光」，

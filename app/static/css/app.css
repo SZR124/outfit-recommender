@@ -2141,3 +2141,27 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   outline: 2px solid var(--th-violet);
   outline-offset: 2px;
 }
+
+/* ---------------- 同源页面间交叉淡入 ----------------
+   活动状态切换、日期切换这类控件是整页跳转（无脚本也能用），
+   默认会白屏闪一下，点起来不丝滑。View Transitions 让同源导航
+   自动交叉淡入，一行解决，且是渐进的：不支持的浏览器照旧。 */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+}
+
+/* 点击瞬间就给反馈：整页跳转要等网络，但按下这一下不该没动静 */
+.seg a:active,
+.seg input:checked + label:active {
+  transform: translateY(1px);
+}
