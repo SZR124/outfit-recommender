@@ -41,6 +41,8 @@ from app.db import init_db, session_scope  # noqa: E402
 from app.models import (  # noqa: E402
     LEVEL_CATEGORY,
     LEVEL_GLOBAL,
+    LEVEL_ITEM,
+    LAYER_BOTTOM,
     LAYER_INNER,
     LAYER_OUTER,
     User,
@@ -49,6 +51,7 @@ from app.models import (  # noqa: E402
 from app.services.calibrator import (  # noqa: E402
     LOCAL_PART_MAX,
     MAX_STEP,
+    _credit_heads,
     _learning_rate,
     _update_delta,
     accessory_threshold,
@@ -462,6 +465,100 @@ class TestTargetFloor(_Base):
         for tml, d in [(0.55, 0.0), (0.80, -0.10), (0.20, 0.15), (1.50, 0.25)]:
             self.assertAlmostEqual(resolve_target(tml, d), tml + d, places=9,
                                    msg=f"target_ml={tml} δ={d} 被下限误改")
+
+
+class TestInnerLayerCredit(unittest.TestCase):
+    """
+    内层必须能积累单品级校准。
+
+    原实现只把反馈归给一层（外层 > 中层 > 下装 > 内层），而下装是必需层、
+    优先级又高于内层 —— 枚举所有含下装的层组合，0 种能让内层胜出。于是内层
+    的单品级参数永远是 0。而内层恰恰是「同类多件、材质差异最大」的地方
+    （纯棉/速干/羊毛的短袖），最需要单品级校准。
+    现改为多头：主信用层照旧（保留「冷了先加外套」的先验），追加内层。
+    """
+
+    @staticmethod
+    def _stub(item_id: int, layer: str):
+        class _Cat:
+            def __init__(self, lay):
+                self.layer = lay
+                self.name = lay
+
+        class _It:
+            def __init__(self, i, lay):
+                self.id = i
+                self.category = _Cat(lay)
+
+        return _It(item_id, layer)
+
+    def test_heads_include_inner_alongside_primary(self):
+        heads = _credit_heads([self._stub(1, LAYER_OUTER),
+                               self._stub(2, LAYER_INNER),
+                               self._stub(3, LAYER_BOTTOM)])
+        layers = [lyr for lyr, _ in heads]
+        self.assertEqual(layers[0], LAYER_OUTER, "主信用头仍应排在最前")
+        self.assertIn(LAYER_INNER, layers, "内层应作为附加信用头出现")
+
+    def test_summer_outfit_credits_bottom_and_inner(self):
+        """夏季无外层时，原先只归下装；现在下装与内层都要有。"""
+        heads = _credit_heads([self._stub(1, LAYER_INNER),
+                               self._stub(3, LAYER_BOTTOM)])
+        layers = [lyr for lyr, _ in heads]
+        self.assertEqual(layers, [LAYER_BOTTOM, LAYER_INNER])
+
+    def test_heads_do_not_duplicate_inner(self):
+        """主信用层就是内层时不应重复添加同一个 scope。"""
+        heads = _credit_heads([self._stub(5, LAYER_INNER)])
+        self.assertEqual(len(heads), 1)
+        self.assertEqual(heads[0][0], LAYER_INNER)
+
+    def test_inner_item_accumulates_samples_end_to_end(self):
+        """跑真实反馈，确认所穿内层单品的样本数确实增长并启用单品级。"""
+        with session_scope() as s:
+            user = self._make_user(s)
+            inner = self._add_item(s, user, LAYER_INNER, 0.17, "纯棉短袖")
+            bottom = self._add_item(s, user, LAYER_BOTTOM, 0.08, "短裤")
+            for _ in range(6):
+                apply_feedback(s, user.id, tsv=-2, ta=28.0,
+                               outfit_items=[inner, bottom],
+                               wore_recommended=True, vr=0.15, rh=60.0,
+                               met=1.1, clo_worn=0.30)
+            s.flush()
+            p = (s.query(UserParam)
+                 .filter_by(user_id=user.id, level=LEVEL_ITEM,
+                            scope_key=str(inner.id)).one_or_none())
+            self.assertIsNotNone(p, "内层单品未获得任何单品级参数")
+            self.assertGreaterEqual(p.sample_count, 5,
+                                    "内层样本数应达到单品级门槛")
+            eff = effective_delta(s, user.id, layer=LAYER_INNER,
+                                  item_id=inner.id)
+            self.assertEqual(eff.level, LEVEL_ITEM,
+                             "内层应能用上单品级参数，而不是回退到类别/全局")
+
+    # ---- 建数据的小工具 ----
+    @staticmethod
+    def _make_user(s):
+        import uuid
+
+        name = "inner_" + uuid.uuid4().hex[:8]
+        u = User(username=name, password_hash="x")
+        s.add(u)
+        s.flush()
+        return u
+
+    @staticmethod
+    def _add_item(s, user, layer, clo, name):
+        from app.models import GarmentCategory, WardrobeItem
+
+        cat = GarmentCategory(name=f"{name}_{layer}", layer=layer, clo=clo,
+                              temp_min=-10, temp_max=40)
+        s.add(cat)
+        s.flush()
+        it = WardrobeItem(user_id=user.id, category_id=cat.id, active=True)
+        s.add(it)
+        s.flush()
+        return it
 
 
 if __name__ == "__main__":

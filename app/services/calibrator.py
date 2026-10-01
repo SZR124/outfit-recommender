@@ -392,20 +392,30 @@ def apply_feedback(
     summary["deviation"] = round(deviation, 3)
     summary["clo_step"] = round(step, 4)
 
-    # ---- 信用分配：确定调整目标层（外层优先） ----
-    target_layer = _pick_credit_layer(outfit_items)
-    target_item_id = _pick_credit_item(outfit_items, target_layer)
-    summary["credit_layer"] = target_layer
-    summary["credit_item_id"] = target_item_id
+    # ---- 信用分配：确定本次要更新的 (层, 单品) 组 ----
+    heads = _credit_heads(outfit_items)
+    summary["credit_layer"] = heads[0][0] if heads else None
+    summary["credit_item_id"] = heads[0][1] if heads else None
+    summary["credit_heads"] = [f"{lyr}#{iid}" for lyr, iid in heads]
 
     # ---- 三级参数分别更新（误差反馈式，收敛性见 _update_delta 说明） ----
-    for level, scope in (
-        (LEVEL_GLOBAL, ""),
-        (LEVEL_CATEGORY, target_layer or ""),
-        (LEVEL_ITEM, str(target_item_id) if target_item_id else None),
-    ):
+    #
+    # 每个信用头各更新「类别级 + 单品级」两个参数；全局级始终更新一次。
+    # 不同头的 scope 不同，因此不构成重复计数。
+    targets: list[tuple[str, str]] = [(LEVEL_GLOBAL, "")]
+    for layer, item_id in heads:
+        if layer:
+            targets.append((LEVEL_CATEGORY, layer))
+        if item_id is not None:
+            targets.append((LEVEL_ITEM, str(item_id)))
+
+    seen_scopes: set[tuple[str, str]] = set()
+    for level, scope in targets:
         if scope is None or (scope == "" and level != LEVEL_GLOBAL):
             continue
+        if (level, scope) in seen_scopes:      # 主信用层就是内层时会出现同一 scope
+            continue
+        seen_scopes.add((level, scope))
         p = get_param(session, user_id, level, scope)
         p.sample_count += 1
         lr = _learning_rate(p.sample_count)
@@ -415,6 +425,74 @@ def apply_feedback(
         )
 
     return summary
+
+
+def _credit_heads(outfit_items: list | None) -> list[tuple[str, int | None]]:
+    """
+    信用分配：返回本次反馈要更新的 (层, 单品id) 列表。
+
+    为什么不是「只归一层」
+    ----------------------
+    原实现只把反馈归给一层，优先级 外层 > 中层 > 下装 > 内层，
+    依据是「冷了先加外套，而不是换内衣」。这个先验本身合理，但有个盲区：
+    **下装是必需层（每个搭配都有），且优先级高于内层**，于是内层永远
+    轮不到单品级更新——枚举所有含下装的层组合验证过：0 种能让内层胜出。
+
+    而内层恰恰是「同类多件、材质差异最大」的地方（纯棉/速干/羊毛的短袖、
+    衬衫）。它既拿不到单品级校准，也就无法被区分，等于这块能力是空的。
+
+    改为「多头」
+    -----------
+    主信用层照旧（保留原先验），**并额外把内层纳入**。理由：
+
+      · 内层直接贴身，其热阻对整体热感觉的贡献不可忽略；
+      · 除本路径外，内层没有任何别的方式能积累到单品级数据；
+      · 两个 scope 各自独立存储，不是把同一条反馈重复计数。
+
+    同一条反馈确实会推动两个头的参数朝同方向变化，这是有意为之——
+    在缺少「到底是哪一层造成的」这一信息时，宁可在两个候选上都留痕，
+    也比让内层永远是空白强。最终哪一头的修正量生效由
+    total_delta_for_outfit 的规则决定（取绝对值最大者）。
+    """
+    if not outfit_items:
+        return [(LAYER_OUTER, None)]  # 无信息时默认落到外层（主要保温层）
+
+    present: dict[str, list] = {}
+    for it in outfit_items:
+        if it is None:
+            continue
+        layer = getattr(getattr(it, "category", None), "layer", None)
+        if layer:
+            present.setdefault(layer, []).append(it)
+
+    heads: list[tuple[str, int | None]] = []
+
+    # 主信用头：按原优先级取第一个出现的层
+    primary: str | None = None
+    for layer in CREDIT_PRIORITY:
+        if layer in present:
+            primary = layer
+            break
+    if primary is None:
+        primary = LAYER_OUTER if LAYER_OUTER in present else None
+
+    if primary is not None:
+        heads.append((primary, _first_item_id(present[primary])))
+
+    # 附加信用头：内层（若存在且不等于主信用层）
+    if LAYER_INNER in present and primary != LAYER_INNER:
+        heads.append((LAYER_INNER, _first_item_id(present[LAYER_INNER])))
+
+    return heads
+
+
+def _first_item_id(items: list) -> int | None:
+    for it in items:
+        iid = getattr(it, "id", None)
+        if iid is not None:
+            return iid
+    return None
+
 
 
 def _pick_credit_layer(outfit_items: list | None) -> str | None:

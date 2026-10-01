@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -80,7 +81,16 @@ def main() -> int:
             check(f"{key} 视图穿搭标题正确", expect in sub)
 
         t = client.get("/?day=tomorrow").get_data(as_text=True)
-        check("明天视图对比基准为今天", "与今天" in t or "比今天" in t)
+        # 断言「对比块以今天为基准」，而不是某一种固定措辞。
+        #
+        # 原断言 `"与今天" in t or "比今天" in t` 只在明天与今天温度接近时成立：
+        # label 按温差分五档，只有 same 档输出「与今天相当」，warmer/colder 档
+        # 输出「略偏暖／略偏冷」，advice 里也只写「今天」。该断言因此依赖实时
+        # 天气——实测 2026-10-01 明天比今天低 2.8℃，渲染为「略偏冷／可在今天的
+        # 基础上加一件薄层」，功能完全正常但断言失败。
+        mc = re.search(r'<div class="hero-cmp[^"]*">(.*?)</div>\s*</div>', t, re.S)
+        check("明天视图渲染出对比块", mc is not None)
+        check("明天视图对比基准为今天", bool(mc) and "今天" in mc.group(1))
 
         y = client.get("/?day=yesterday").get_data(as_text=True)
         check("昨天视图不显示对比（无更早数据）", "hero-cmp" not in y)
