@@ -14,7 +14,7 @@
 {% if total == 0 %}
 <div class="panel pad" style="margin-bottom:18px">
   <div class="tech">Quick Start</div>
-  <h3 style="font-size:19px; margin:12px 0 8px">先用一套模板衣柜打底</h3>
+  <h3 style="font-size:21px; margin:12px 0 8px">先用一套模板衣柜打底</h3>
   <p class="muted small" style="margin:0 0 20px">
     从零录入比较费时。先用预置模板起步，之后按实际情况增删修改——
     改一套现成的，比从空开始建容易得多。
@@ -22,7 +22,7 @@
   <div class="grid g3">
     {% for key, tpl in templates.items() %}
     <div class="cell" style="display:flex; flex-direction:column">
-      <div style="font-size:14.5px; font-weight:550; margin-bottom:6px">{{ tpl.label }}</div>
+      <div style="font-size:16px; font-weight:550; margin-bottom:6px">{{ tpl.label }}</div>
       <div class="tiny dim" style="flex:1; margin-bottom:14px">{{ tpl.desc }}</div>
       <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}"
             data-confirm-title="套用模板"
@@ -47,37 +47,59 @@
       <form method="post" action="{{ url_for('wardrobe.add') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field">
-          <label class="label">类别</label>
-          <select name="category_id" class="select" required>
+          <label class="label" for="categorySelect">类别</label>
+          <select name="category_id" class="select" required id="categorySelect">
             <option value="">请选择…</option>
             {% for layer in ['inner', 'mid', 'outer', 'bottom', 'footwear'] %}
               {% set items = categories | selectattr('layer', 'equalto', layer) | list %}
               {% if items %}
               <optgroup label="{{ LAYER_LABELS[layer] }}">
                 {% for c in items %}
-                <option value="{{ c.id }}">
-                  {{ c.name }} · {{ '%.2f'|format(c.clo) }}clo · {{ '%.0f'|format(c.temp_min) }}~{{ '%.0f'|format(c.temp_max) }}℃
-                </option>
+                <option value="{{ c.id }}">{{ c.name }}</option>
                 {% endfor %}
               </optgroup>
               {% endif %}
             {% endfor %}
           </select>
-          <div class="hint">括号内为热阻与适用温区</div>
         </div>
 
         <div class="field">
-          <label class="label" for="nickname">备注名称</label>
+          <label class="label" for="nickname">备注名称 <span class="dim">可选</span></label>
           <input type="text" name="nickname" class="input" placeholder="如：那件黑色羽绒服" id="nickname">
         </div>
 
         <div class="field">
-          <label class="label">附加属性</label>
-          <div style="display:flex; gap:18px">
+          {# 单选组没有单个可关联的控件，用 role=radiogroup + aria-labelledby
+             把组标题绑上，否则屏幕阅读器只念得出「薄一些」而不知道这组是什么 #}
+          <label class="label" id="tierLabel">厚薄档位</label>
+          {# 跟哪件比由用户选：同类别的其他衣物。薄/厚都相对它而言。
+             类别是客户端选择，服务端渲染时还不知道，故由 js/wardrobe_tier.js
+             按 #tier-anchor-data 里的清单填充；没有 JS 时这一块不显示，
+             服务端按「该类最早录入的那件」兜底。 #}
+          <div id="tierCompare" hidden style="margin-bottom:10px">
+            <label class="label" for="anchorSelect">跟哪件比</label>
+            <select name="anchor_item_id" id="anchorSelect" class="select"></select>
+          </div>
+          <div style="display:flex; gap:18px; flex-wrap:wrap"
+               role="radiogroup" aria-labelledby="tierLabel">
+            {% for token in TIER_TOKENS %}
+            <label class="check">
+              <input type="radio" name="clo_tier" value="{{ token }}"
+                     {{ 'checked' if token == 'default' }}> {{ TIER_LABELS[token] }}
+            </label>
+            {% endfor %}
+          </div>
+          <div class="hint" id="tierHint">选好类别后，可以指定跟衣柜里哪一件比厚薄</div>
+          <script type="application/json" id="tier-anchor-data">{{ tier_anchor_data | tojson }}</script>
+        </div>
+
+        <div class="field">
+          <label class="label" id="attrLabel">附加属性 <span class="dim">类别已带时可跳过</span></label>
+          <div style="display:flex; gap:18px"
+               role="group" aria-labelledby="attrLabel">
             <label class="check"><input type="checkbox" name="windproof"> 防风</label>
             <label class="check"><input type="checkbox" name="waterproof"> 防水</label>
           </div>
-          <div class="hint">类别已带该属性时可跳过</div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block btn-sm">加入衣柜</button>
@@ -144,34 +166,70 @@
             {% for it in items %}
             <li style="{{ 'opacity:.42' if not it.active }}">
               <div style="flex:1; min-width:0">
-                {# 备注可就地编辑：显示态点「改」展开输入框，取消可收回。
+                {# 备注与档位就地编辑：一个「改」展开两项，取消可收回。
                    用 details/summary 而非 JS 显隐——原生元素即可用，
-                   键盘可达，也不依赖脚本。 #}
+                   键盘可达，也不依赖脚本。
+                   合并成一个入口是为了让清单保持安静：一屏 20 多件时，
+                   每件挂两个按钮会把真正要看的信息（衣服与热阻）淹掉。 #}
                 <div class="item-name">
                   <span class="nick-view">{{ it.name }}</span>
-                  {% if it.clo_override is not none %}<span class="tag tag-cy">已校准</span>{% endif %}
                   {% if not it.active %}<span class="tag tag-off">停用</span>{% endif %}
                   <details class="nick-edit">
-                    <summary class="nick-btn" title="修改备注">改备注</summary>
+                    <summary class="nick-btn" title="修改备注与厚薄档位">改</summary>
+                    {# 面板单独包一层：展开时整层绝对定位到本行下方（见 app.css 的
+                       .nick-edit[open] > .nick-panel）。这样「改」留在名字那一行
+                       不换行，行高也只由名字与信息行决定。 #}
+                    <div class="nick-panel">
                     <form method="post" action="{{ url_for('wardrobe.rename', item_id=it.id) }}"
                           class="nick-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="text" name="nickname" class="input nick-input" aria-label="备注名称"
                              value="{{ it.nickname }}" maxlength="16"
                              placeholder="{{ it.category }}" autocomplete="off">
-                      <button class="btn btn-primary btn-xs">保存</button>
-                      <span class="hint nick-hint">留空则恢复显示类别名</span>
+                      <button class="btn btn-ghost btn-xs">保存备注</button>
                     </form>
+                    {% if it.has_tiers %}
+                    <form method="post" action="{{ url_for('wardrobe.set_tier', item_id=it.id) }}"
+                          class="nick-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      {% if it.anchor_options %}
+                      {# 跟哪件比：同类别、启用、非自己。服务端渲染，无需脚本 #}
+                      <label class="label" for="anchor_{{ it.id }}">跟哪件比</label>
+                      <select name="anchor_item_id" id="anchor_{{ it.id }}" class="select nick-input">
+                        <option value="0" {{ 'selected' if not it.anchor_id }}>按类别默认（不跟别的比）</option>
+                        {% for o in it.anchor_options %}
+                        <option value="{{ o.id }}" {{ 'selected' if o.id == it.anchor_id }}>{{ o.name }}</option>
+                        {% endfor %}
+                      </select>
+                      {% endif %}
+                      {% for token in TIER_TOKENS %}
+                      <label class="check">
+                        <input type="radio" name="clo_tier" value="{{ token }}"
+                               {{ 'checked' if it.tier == token }}> {{ TIER_LABELS[token] }}
+                      </label>
+                      {% endfor %}
+                      <button class="btn btn-ghost btn-xs">保存档位</button>
+                    </form>
+                    <div class="hint nick-hint">
+                      {%- if it.anchor_options %}薄一些 / 厚一些是相对上面那件衣服而言{% else %}这类还没有别的衣服，按标准档位{% endif -%}
+                      {%- if it.clo_override is none %}；当前未设档位{% endif %}
+                    </div>
+                    {% endif %}
+                    </div>
                   </details>
                 </div>
                 <div class="item-meta">
-                  {{ it.category }} · {{ '%.2f'|format(it.clo) }} clo
+                  {# 备注名与类别名相同时不再重复写一遍——那正是「薄夹克」下面
+                     又出现「薄夹克」的来源。有备注名时才把类别名作为补充信息。 #}
+                  {%- if it.nickname %}{{ it.category }} · {% endif -%}
+                  {{ '%.2f'|format(it.clo) }} clo
                   {%- if it.windproof %} · 防风{% endif %}
                   {%- if it.waterproof %} · 防水{% endif %}
                   {%- if it.feedback_cnt %} · 反馈 {{ it.feedback_cnt }} 次{% endif %}
                 </div>
               </div>
-              <div style="display:flex; gap:6px; flex:none">
+              {# item-actions 供 CSS 做「渐进披露」：默认压暗，悬停/聚焦时提亮 #}
+              <div class="item-actions" style="display:flex; gap:6px; flex:none">
                 <form method="post" action="{{ url_for('wardrobe.toggle', item_id=it.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-quiet btn-xs">{{ '启用' if not it.active else '停用' }}</button>
@@ -198,4 +256,8 @@
   </div>
 
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/wardrobe_tier.js') }}"></script>
 {% endblock %}

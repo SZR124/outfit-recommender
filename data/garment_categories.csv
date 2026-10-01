@@ -1,27 +1,27 @@
-layer,name,clo,temp_min,temp_max,windproof,waterproof,clo_source,sort_order
-inner,无袖背心,0.12,15,45,0,0,ASHRAE 55-2010 Add.h 表B2 Sleeveless/scoop-neck blouse,101
-inner,短袖T恤,0.17,5,45,0,0,ASHRAE 55-2010 Add.h 表B2 Short-sleeve knit sport shirt,102
-inner,长袖T恤,0.22,-5,35,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（T-shirt 0.08 与 long-sleeve dress shirt 0.25 之间）,103
-inner,衬衫,0.25,-5,32,0,0,ASHRAE 55-2010 Add.h 表B2 Long-sleeve dress shirt,104
-inner,保暖内衣,0.20,-20,15,0,0,ASHRAE 55-2010 Add.h 表B2 Long underwear top,105
-mid,薄毛衣,0.25,-5,25,0,0,ASHRAE 55-2010 Add.h 表B2 Sweater long-sleeve (thin),201
-mid,针织开衫,0.28,-5,25,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（薄/厚毛衣之间）,202
-mid,卫衣,0.34,-10,22,0,0,ASHRAE 55-2010 Add.h 表B2 Long-sleeve sweatshirt,203
-mid,抓绒衣,0.36,-15,18,1,0,ASHRAE 55-2010 Add.h 表B2 Sweater long-sleeve (thick),204
-mid,厚毛衣,0.36,-15,18,0,0,ASHRAE 55-2010 Add.h 表B2 Sweater long-sleeve (thick),205
-outer,薄夹克,0.30,-5,25,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（薄于表中最薄外套 single-breasted thin 0.36）,301
-outer,牛仔外套,0.30,-5,22,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（同上）,302
-outer,风衣,0.36,-10,22,1,0,ASHRAE 55-2010 Add.h 表B2 Suit jacket single-breasted (thin),303
-outer,冲锋衣,0.40,-20,22,1,1,按 ASHRAE 55-2010 Add.h 表B2 内插（介于单排薄厚之间）,304
-outer,棉服/薄羽绒服,0.44,-15,15,1,0,ASHRAE 55-2010 Add.h 表B2 Suit jacket single-breasted (thick),305
-outer,大衣,0.48,-10,15,1,0,ASHRAE 55-2010 Add.h 表B2 Suit jacket double-breasted (thick),306
-outer,厚羽绒服,0.55,-30,10,1,1,超出 ASHRAE 表外套范围（最高 0.48），按羽绒服热阻文献常见取值,307
-bottom,短裤,0.08,15,45,0,0,ASHRAE 55-2010 Add.h 表B2 Walking shorts,401
-bottom,薄长裤,0.15,-5,35,0,0,ASHRAE 55-2010 Add.h 表B2 Straight trousers (thin),402
-bottom,运动裤,0.28,-10,30,0,0,ASHRAE 55-2010 Add.h 表B2 Sweatpants,403
-bottom,牛仔裤,0.24,-5,30,1,0,ASHRAE 55-2010 Add.h 表B2 Straight trousers (thick),404
-bottom,加绒裤,0.30,-30,15,1,0,ASHRAE 55-2010 Add.h 表B2 Overalls,405
-footwear,凉鞋,0.02,18,45,0,0,ASHRAE 55-2010 Add.h 表B2 Sandals/thongs,501
-footwear,运动鞋,0.04,-15,35,0,0,ASHRAE 55-2010 Add.h 表B2 Shoes 0.02，运动鞋鞋底较厚上取 0.04,502
-footwear,靴子,0.10,-25,20,0,0,ASHRAE 55-2010 Add.h 表B2 Boots,503
-footwear,雪地靴,0.10,-35,5,0,1,ASHRAE 55-2010 Add.h 表B2 Boots,504
+layer,name,clo,clo_thin,clo_thick,temp_min,temp_max,windproof,waterproof,clo_source,sort_order
+inner,无袖背心,0.12,0.09,0.16,15,45,0,0,ASHRAE 55-2010 Add.h 表B2 Sleeveless/scoop-neck blouse,101
+inner,短袖T恤,0.17,0.13,0.22,5,45,0,0,ASHRAE 55-2010 Add.h 表B2 Short-sleeve knit sport shirt,102
+inner,长袖T恤,0.22,0.17,0.29,-5,35,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（T-shirt 0.08 与 long-sleeve dress shirt 0.25 之间）,103
+inner,衬衫,0.25,0.19,0.34,-5,32,0,0,ASHRAE 55-2010 Add.h 表B2 Long-sleeve dress shirt,104
+inner,保暖内衣,0.20,0.15,0.26,-20,15,0,0,ASHRAE 55-2010 Add.h 表B2 Long underwear top,105
+mid,薄毛衣,0.25,0.19,0.36,-5,25,0,0,ASHRAE 55-2010 Add.h 表B2 Sweater long-sleeve (thin),201
+mid,针织开衫,0.28,0.25,0.36,-5,25,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（薄/厚毛衣之间）,202
+mid,卫衣,0.34,0.26,0.44,-10,22,0,0,ASHRAE 55-2010 Add.h 表B2 Long-sleeve sweatshirt,203
+mid,抓绒衣,0.36,0.25,0.47,-15,18,1,0,ASHRAE 55-2010 Add.h 表B2 Sweater long-sleeve (thick),204
+mid,厚毛衣,0.36,0.25,0.47,-15,18,0,0,ASHRAE 55-2010 Add.h 表B2 Sweater long-sleeve (thick),205
+outer,薄夹克,0.30,0.23,0.36,-5,25,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（薄于表中最薄外套 single-breasted thin 0.36）,301
+outer,牛仔外套,0.30,0.23,0.36,-5,22,0,0,按 ASHRAE 55-2010 Add.h 表B2 内插（同上）,302
+outer,风衣,0.36,0.28,0.42,-10,22,1,0,ASHRAE 55-2010 Add.h 表B2 Suit jacket single-breasted (thin),303
+outer,冲锋衣,0.40,0.36,0.42,-20,22,1,1,按 ASHRAE 55-2010 Add.h 表B2 内插（介于单排薄厚之间）,304
+outer,棉服/薄羽绒服,0.44,0.42,0.48,-15,15,1,0,ASHRAE 55-2010 Add.h 表B2 Suit jacket single-breasted (thick),305
+outer,大衣,0.48,0.44,0.63,-10,15,1,0,ASHRAE 55-2010 Add.h 表B2 Suit jacket double-breasted (thick),306
+outer,厚羽绒服,0.55,0.48,0.72,-30,10,1,1,超出 ASHRAE 表外套范围（最高 0.48），按羽绒服热阻文献常见取值,307
+bottom,短裤,0.08,0.06,0.10,15,45,0,0,ASHRAE 55-2010 Add.h 表B2 Walking shorts,401
+bottom,薄长裤,0.15,0.12,0.24,-5,35,0,0,ASHRAE 55-2010 Add.h 表B2 Straight trousers (thin),402
+bottom,运动裤,0.28,0.21,0.37,-10,30,0,0,ASHRAE 55-2010 Add.h 表B2 Sweatpants,403
+bottom,牛仔裤,0.24,0.15,0.31,-5,30,1,0,ASHRAE 55-2010 Add.h 表B2 Straight trousers (thick),404
+bottom,加绒裤,0.30,0.24,0.39,-30,15,1,0,ASHRAE 55-2010 Add.h 表B2 Overalls,405
+footwear,凉鞋,0.02,0.01,0.03,18,45,0,0,ASHRAE 55-2010 Add.h 表B2 Sandals/thongs,501
+footwear,运动鞋,0.04,0.02,0.05,-15,35,0,0,ASHRAE 55-2010 Add.h 表B2 Shoes 0.02，运动鞋鞋底较厚上取 0.04,502
+footwear,靴子,0.10,0.08,0.13,-25,20,0,0,ASHRAE 55-2010 Add.h 表B2 Boots,503
+footwear,雪地靴,0.10,0.08,0.13,-35,5,0,1,ASHRAE 55-2010 Add.h 表B2 Boots,504

@@ -13,6 +13,8 @@ from app.models import (
     WardrobeItem,
 )
 from app.routes import current_user, login_required
+from app.services import clo_tiers
+from app.services.clo_tiers import TIER_DEFAULT, TIER_TOKENS
 from app.services.guest import DEFAULT_WARDROBE
 
 bp = Blueprint("wardrobe", __name__)
@@ -21,6 +23,102 @@ bp = Blueprint("wardrobe", __name__)
 # 模型字段是 String(64)，但备注的用途是「在同类多件之间区分」——
 # 「那件黑色羽绒服」这类叫法 16 字足够，再长会把列表撑乱。
 MAX_NICKNAME_LEN = 16
+
+
+def _anchor_item(s, user_id: int, category_id: int, exclude_id: int | None = None,
+                 anchor_id: int | None = None):
+    """
+    确定「参照件」——这件衣物的厚薄是跟哪一件比的。
+
+    为什么要参照件
+    --------------
+    人对「这件比我那件厚一点」的判断，比凭空说「0.几 clo」可靠得多。
+    所以三档的基准取用户衣柜里的同类衣物，而不是绝对数值
+    （换算规则见 app/services/clo_tiers.py）。
+
+    参数
+    ----
+    anchor_id  表单里用户选的那件。**必须校验**：只有同用户、同类别、
+               且处于启用状态的衣物才能当基准——否则这个参数就成了
+               「拿任意热阻当基准」甚至越权读取他人衣物的入口。
+               传 0 表示用户明确选了「按类别默认」，即没有参照件。
+               未传（None）表示表单没提供该字段（例如禁用 JS 的浏览器），
+               此时退回「该类别最早录入的启用单品」。
+    exclude_id 排除自己（改档位时不能拿自己当基准）。
+    """
+    q = (s.query(WardrobeItem)
+         .filter_by(user_id=user_id, category_id=category_id, active=True))
+    if exclude_id is not None:
+        q = q.filter(WardrobeItem.id != exclude_id)
+
+    if anchor_id is not None:
+        if anchor_id == 0:
+            return None                      # 「按类别默认」= 不跟别的比
+        chosen = q.filter(WardrobeItem.id == anchor_id).one_or_none()
+        if chosen is not None:
+            return chosen
+        # 校验没过就退回默认，不报错：客户端给了个过期/跨类别的 id 而已
+
+    return q.order_by(WardrobeItem.id).first()
+
+
+def _anchor_clo(item) -> float | None:
+    """参照件的热阻（取实际生效值，即可能已被它自己的档位覆盖过）。"""
+    return None if item is None else round(item.effective_clo, 3)
+
+
+def _anchor_name(item) -> str:
+    return "" if item is None else (item.nickname or item.category.name)
+
+
+def _anchor_nickname(item) -> str:
+    """参照件的备注名；为空说明用户没给它起名，界面上改用「同类衣物」措辞。"""
+    return "" if item is None else (item.nickname or "")
+
+
+def _option_labels(items: list) -> dict[int, str]:
+    """
+    给参照件起显示名。
+
+    同类多件、用户又都没起备注名时，几件的显示名会一模一样（都叫「短袖T恤」），
+    下拉里就出现两个完全相同的选项、根本没法选。同名时加序号区分。
+    """
+    seen: dict[str, int] = {}
+    labels: dict[int, str] = {}
+    for x in items:
+        base = x.nickname or x.category.name
+        seen[base] = seen.get(base, 0) + 1
+        labels[x.id] = base if seen[base] == 1 else f"{base} #{seen[base]}"
+    return labels
+
+
+def _resolve_anchor(item, others: list):
+    """
+    反查这件衣物当初是「跟哪件比」算出来的，供下拉框回显。
+
+    数据库里只存了 clo_override 一个数、没存参照件是哪件，所以把每件同类衣物
+    各当一次基准算一遍，谁能复现这个数就用谁；能复现标准档位就回到「按类别默认」。
+
+    为什么必须反查：参照件决定三档的缩放基准，回显时若猜错，
+    档位标签会无故变成「自定义」，用户会以为数据坏了。
+
+    返回 (anchor_id, anchor_clo)；anchor_id 为 None 表示没有参照件。
+    """
+    if item.clo_override is None:
+        # 没设过档位：默认拿最早录入的那件当参照，省用户一次点击
+        first = others[0] if others else None
+        return (first.id if first is not None else None), _anchor_clo(first)
+
+    for other in others:
+        if other.id == item.id:
+            continue
+        if clo_tiers.token_for(item.category.name, item.clo_override, _anchor_clo(other)):
+            return other.id, _anchor_clo(other)
+    if clo_tiers.token_for(item.category.name, item.clo_override, None):
+        return None, None
+
+    first = others[0] if others else None
+    return (first.id if first is not None else None), _anchor_clo(first)
 
 # 预设模板衣柜：解决「不录衣柜就无法推荐」的冷启动问题。
 # 关键点：让用户「修改」一套模板，远比让用户「从零录入」容易得多。
@@ -118,7 +216,23 @@ def index():
             .all()
         )
         grouped: dict[str, list[dict]] = {ly: [] for ly in LAYERS}
+
+        # 每个类别下用户已录的单品，按 id 升序——参照件取其中最早录入且启用的那件
+        by_cat: dict[int, list] = {}
+        for it in sorted(items, key=lambda x: x.id):
+            by_cat.setdefault(it.category_id, []).append(it)
+
+        def anchor_of(category_id: int, exclude_id: int | None = None):
+            """最早录入的启用单品即基准；它自己不作为自己的参照件。"""
+            for sib in by_cat.get(category_id, []):
+                if sib.active:
+                    return None if sib.id == exclude_id else sib
+            return None
+
         for it in items:
+            actives = [x for x in by_cat.get(it.category_id, []) if x.active]
+            labels = _option_labels(actives)
+            anchor_id, anchor_clo = _resolve_anchor(it, actives)
             grouped[it.category.layer].append(
                 {
                     "id": it.id,
@@ -129,23 +243,47 @@ def index():
                     "category": it.category.name,
                     "clo": round(it.effective_clo, 3),
                     "clo_override": it.clo_override,
+                    # 档位 token 只用于回显单选框；不在列表上打标签——
+                    # 用户不需要看到「薄一些 / 差不多」这类标注，热阻数值本身
+                    # 会随着档位变化体现在下面的单品信息行里。
+                    "tier": clo_tiers.token_for(it.category.name, it.clo_override, anchor_clo),
+                    "has_tiers": clo_tiers.has_tiers(it.category.name),
+                    # 「跟哪件比」的可选项：同类别、启用、且不是自己
+                    "anchor_options": [
+                        {"id": x.id, "name": labels[x.id]}
+                        for x in actives if x.id != it.id
+                    ],
+                    "anchor_id": anchor_id,
                     "active": it.active,
                     "windproof": it.is_windproof,
                     "waterproof": it.is_waterproof,
                     "feedback_cnt": it.feedback_cnt,
                 }
             )
-        categories = [
-            {
+        categories = []
+        for c in s.query(GarmentCategory).order_by(GarmentCategory.sort_order).all():
+            categories.append({
                 "id": c.id,
                 "layer": c.layer,
                 "name": c.name,
                 "clo": c.clo,
                 "temp_min": c.temp_min,
                 "temp_max": c.temp_max,
-            }
-            for c in s.query(GarmentCategory).order_by(GarmentCategory.sort_order).all()
+            })
+
+    # 录入表单要按选中的类别列出「衣柜里同类的衣物」，供用户挑参照件。
+    # 类别是客户端选择、渲染时还不知道，于是把清单一次性发下去，
+    # 由 js/wardrobe_tier.js 在下拉变化时填充。没有 JS 时该块不显示，
+    # 服务端仍按「该类最早录入的那件」兜底（见 _anchor_item）。
+    tier_anchor_data = {
+        str(c["id"]): [
+            {"id": xid, "name": name}
+            for xid, name in _option_labels(
+                [x for x in by_cat.get(c["id"], []) if x.active]
+            ).items()
         ]
+        for c in categories
+    }
 
     return render_template(
         "wardrobe.html",
@@ -153,13 +291,14 @@ def index():
         categories=categories,
         templates=TEMPLATES,
         total=sum(len(v) for v in grouped.values()),
+        tier_anchor_data=tier_anchor_data,
     )
 
 
 @bp.route("/add", methods=["POST"])
 @login_required
 def add():
-    """添加一件单品（标签化录入：选类别 + 勾属性）。"""
+    """添加一件单品（标签化录入：选类别 + 勾属性 + 选厚薄档位）。"""
     user = current_user()
     category_id = request.form.get("category_id", type=int)
     if not category_id:
@@ -171,11 +310,30 @@ def add():
         flash(f"备注名最多 {MAX_NICKNAME_LEN} 个字符", "danger")
         return redirect(url_for("wardrobe.index"))
 
+    tier = request.form.get("clo_tier", TIER_DEFAULT)
+    if tier not in TIER_TOKENS:
+        flash("厚薄档位不合法", "danger")
+        return redirect(url_for("wardrobe.index"))
+
+    # 参照件由用户在下拉里选；未提供（无 JS / 老表单）时服务端兜底
+    anchor_id = request.form.get("anchor_item_id", type=int)
+
     with session_scope() as s:
         cat = s.get(GarmentCategory, category_id)
         if cat is None:
             flash("类别不存在", "danger")
             return redirect(url_for("wardrobe.index"))
+
+        anc = _anchor_item(s, user.id, category_id, anchor_id=anchor_id)
+        anchor_clo = _anchor_clo(anc)
+        override = clo_tiers.clo_for(cat.name, tier, anchor_clo)
+        # 提示里只说「跟哪件比」，不报 clo 数值——用户看不懂 0.几
+        nick = _anchor_nickname(anc)
+        if anc is not None:
+            who = f"「{nick}」" if nick else "同类衣物"
+            ref = f"，比{who}{clo_tiers.TIER_LABELS[tier][:2]}"
+        else:
+            ref = ""
 
         s.add(
             WardrobeItem(
@@ -184,10 +342,11 @@ def add():
                 nickname=nickname or None,
                 windproof=bool(request.form.get("windproof")),
                 waterproof=bool(request.form.get("waterproof")),
+                clo_override=override,
                 active=True,
             )
         )
-    flash("已加入衣柜", "success")
+    flash(f"已加入衣柜：{clo_tiers.TIER_LABELS[tier]}{ref}", "success")
     return redirect(url_for("wardrobe.index"))
 
 
@@ -266,6 +425,74 @@ def rename(item_id: int):
 
     flash(f"备注已更新为「{shown}」" if nickname else "备注已清除，恢复显示类别名",
           "success")
+    return redirect(url_for("wardrobe.index"))
+
+
+@bp.route("/<int:item_id>/tier", methods=["POST"])
+@login_required
+def set_tier(item_id: int):
+    """
+    设置单件衣物的厚薄档位（薄一些 / 差不多 / 厚一些）。
+
+    为什么需要
+    ----------
+    普通用户填不出 clo（0.几），也不该被要求理解它。档位取值不是自造系数，
+    而是 data/garment_categories.csv 的 clo_thin / clo_thick 两列——
+    由 scripts/analyze_ashrae_tiers.py 从 ASHRAE 55-2010 附录 h 表 B2
+    按「原文优先、缺档外推」推出，逐格出处见
+    results/ashrae_thin_thick_tiers.csv 与 docs/服装热阻三档锚点说明.md。
+
+    三档是**相对参照件**说的：「跟哪件比」由用户在下拉里选（同类别、启用、
+    非自己），服务端按「该件热阻 × 该类档位比」换算成绝对热阻写入
+    WardrobeItem.clo_override。选「按类别默认」则置 None、回到类别默认值。
+
+    安全约束
+    --------
+    参照件 id 来自表单，必须校验归属、类别与启用状态（见 _anchor_item），
+    且**不接受客户端传来的 clo**——否则这个接口就成了任意热阻写入入口。
+
+    与单品级校准的关系
+    ------------------
+    本操作只改基准热阻，不动 UserParam 里该单品的 δ：δ 描述的是
+    「这个人偏冷/偏热多少」，换档位后依然成立，故不清零。
+    """
+    user = current_user()
+    tier = request.form.get("clo_tier", "")
+    if tier not in TIER_TOKENS:
+        flash("请先选择厚薄档位", "warning")
+        return redirect(url_for("wardrobe.index"))
+
+    anchor_id = request.form.get("anchor_item_id", type=int)
+
+    with session_scope() as s:
+        it = s.query(WardrobeItem).filter_by(id=item_id, user_id=user.id).one_or_none()
+        if it is None:
+            flash("衣物不存在", "danger")
+            return redirect(url_for("wardrobe.index"))
+
+        name = it.category.name
+        shown = it.nickname or name
+        # 参照件排除它自己，否则「以自己为基准」永远算出同一个值
+        anc = _anchor_item(s, user.id, it.category_id, exclude_id=it.id,
+                           anchor_id=anchor_id)
+        anchor_clo = _anchor_clo(anc)
+        if tier != TIER_DEFAULT and not clo_tiers.has_tiers(name):
+            flash(f"「{name}」暂无档位标定数据，已按类别默认热阻记录", "warning")
+            it.clo_override = None
+        else:
+            it.clo_override = clo_tiers.clo_for(name, tier, anchor_clo)
+        new_clo = it.effective_clo
+        ref = _anchor_nickname(anc)
+
+    # 提示只提「跟哪件比」，不报 clo 数值——用户看不懂 0.几
+    if tier == TIER_DEFAULT and anchor_clo is None:
+        flash(f"「{shown}」已按类别默认档", "success")
+    elif ref:
+        flash(f"「{shown}」已设为{clo_tiers.TIER_LABELS[tier]}（比「{ref}」）", "success")
+    elif anc is not None:
+        flash(f"「{shown}」已设为{clo_tiers.TIER_LABELS[tier]}（比同类衣物）", "success")
+    else:
+        flash(f"「{shown}」已设为{clo_tiers.TIER_LABELS[tier]}", "success")
     return redirect(url_for("wardrobe.index"))
 
 

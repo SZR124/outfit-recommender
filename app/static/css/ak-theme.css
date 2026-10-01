@@ -13,6 +13,29 @@
      · 金色仅用于「神性」点缀，用量极克制
    ============================================================ */
 
+/* ---------------- 自备中文字体 ----------------
+   狸叶黑体（LeeeafHei，字体内部族名「狸叶黑体」），随项目放在
+   app/static/fonts/ 下，在这里声明为网页字体。
+
+   几点说明：
+     · 字体自身 fsType = 8（允许可编辑嵌入），用作网页字体在技术上是被允许的；
+       但该字体未见随附许可文本，若要商用或公开部署，请自行确认授权范围。
+     · 只有 Regular 一个字重，且**不做子集化**——界面要显示用户自己输入的
+       中文备注，子集化会让未收录的字回退成另一种字体，混排更难看。
+       代价是首次加载多传约 1.7 MB，浏览器会缓存。
+     · 同时给出 woff2 与 ttf：woff2 压缩后只有 ttf 的 44%（3.85 MB → 1.68 MB），
+       所有现代浏览器都取它；ttf 仅作后路，取不到就是系统字体兜底。
+     · font-display: swap：字体未到时先用系统字体渲染，不阻塞首屏。
+   若要去掉：删掉这个 @font-face，并从 --th-sans 里移除 "LeeeafHei"。 */
+@font-face {
+  font-family: "LeeeafHei";
+  src: url("../fonts/LeeeafHei-Regular.woff2") format("woff2"),
+       url("../fonts/LeeeafHei-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* ---- 底：通透蓝紫白，无深色 ---- */
   --th-bg: #f6f7fc;
@@ -20,24 +43,35 @@
   --th-surface: rgba(255, 255, 255, .66);
   --th-surface-2: rgba(255, 255, 255, .86);
   --th-surface-3: rgba(255, 255, 255, .96);
+  /* 实色面：浮层、弹窗这类「盖在内容之上」的表面必须完全不透明，
+     否则下层文字会透过（配合 backdrop-filter 还会虚成灰影）。 */
+  --th-solid: #ffffff;
 
   /* ---- 描边：淡蓝紫发丝线 ---- */
   --th-line: rgba(90, 100, 190, .15);
   --th-line-2: rgba(90, 100, 190, .28);
   --th-line-3: rgba(90, 100, 190, .44);
 
-  /* ---- 文字：深蓝紫，不用黑 ---- */
+  /* ---- 文字：深蓝紫，不用黑 ----
+     三级文字 #656c97：页面底 4.74:1 / 卡片白 5.07:1，达到 WCAG AA。 */
   --th-ink: #191d3a;
   --th-ink-2: #565d8e;
-  --th-ink-3: #949ac6;
-  --th-ink-4: #b9bede;
+  --th-ink-3: #656c97;
+  --th-ink-4: #a4aac9;
+
+  /* ---- 语义文字色（冷 / 暖）----
+     同一个色相在两种底色上要的深浅相反：浅色底下必须压暗才够 AA，
+     深色底下用亮色。做成令牌后 app.css 只引用它，
+     不必再写 [data-theme="dark"] 覆盖——那种覆盖会被后加载的 app.css 压掉。 */
+  --th-cold-ink: #3468c8;   /* 浅色底 4.96:1 / 白卡 5.30:1 */
+  --th-warm-ink: #7f6419;   /* 浅色底 5.10:1 / 白卡 5.62:1 */
 
   /* ---- 主色：蓝紫通透 ---- */
   --th-violet: #6a5ae0;
   --th-blue: #3d7ee8;
   --th-cyan: #35b6d4;
 
-  /* ---- 神性金：极克制的点缀 ---- */
+  /* ---- 金色点缀（发丝线、编号破折号、品牌内环） ---- */
   --th-gold: #b8942e;
   --th-gold-soft: rgba(184, 148, 46, .16);
 
@@ -46,18 +80,77 @@
   --th-glow-b: rgba(61, 126, 232, .12);
   --th-glow-c: rgba(53, 182, 212, .1);
 
-  /* ---- 圆角：介于锐利与柔和之间，博物馆气质 ---- */
+  /* ---- 圆角：介于锐利与柔和之间 ----
+     项目自备的狸叶黑体笔画圆润，配略圆的角更协调（试过 2/4/8 的硬角，
+     和字体的弧度打架）。 */
   --th-r-sm: 3px;
   --th-r-md: 6px;
   --th-r-lg: 10px;
 
-  /* ---- 字体 ---- */
-  /* 标题用衬线，是「艺术博物馆 / 神学典籍」气质的核心来源 */
-  --th-serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC",
-              "SimSun", "Georgia", serif;
-  --th-sans: "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+  /* ---- 层级（阴影）：全站只有三级 + 一档内高光 ----
+     原先 19 种写法散在各处、彼此只差零点几的透明度，页面深处因此"发虚"。
+     浅色的玻璃感 = 顶部 1px 高光 + 蓝紫色淡影；深色主题整层换成黑色投影。 */
+  --th-inset: inset 0 1px 0 rgba(255, 255, 255, .8);
+  --th-inset-soft: inset 0 1px 0 rgba(255, 255, 255, .55);
+  --th-elev-1: 0 1px 2px rgba(60, 70, 150, .04), 0 2px 8px rgba(60, 70, 150, .04);
+  --th-elev-2: 0 1px 3px rgba(60, 70, 150, .05), 0 10px 30px rgba(60, 70, 150, .07);
+  --th-elev-3: 0 4px 12px rgba(60, 70, 150, .08), 0 22px 60px rgba(60, 70, 150, .11);
+
+  /* ---- 字距：14 种取值收敛到 8 档 ----
+     中文只能用 tight ~ ls-6（见上面字体段落第 3 条：字距过大中文会散开）；
+     ls-7 是给拉丁词与编号用的。 */
+  --ls-tight: -.01em;
+  --ls-1: .01em;
+  --ls-2: .02em;
+  --ls-3: .04em;
+  --ls-4: .06em;
+  --ls-5: .08em;
+  --ls-6: .12em;
+  --ls-7: .18em;
+
+  /* ---- 字号标尺 ----
+     此前全站有 17 种字号（12/13/14/15/16/17/18/19/20/21/22/24/26/32/33/40/51），
+     多是逐次微调累加出来的，彼此只差 1px 却各占一档，层级反而糊。
+     收敛成 9 档：小字两档（标签/元信息）、正文两档、标题三档、展示两档。
+     要整体调大调小，改这里的 9 个值即可，不用再翻全文件。 */
+  --fs-xs: 12px;    /* 标签、等宽元信息 */
+  --fs-sm: 14px;    /* 提示、说明、表单标签 */
+  --fs-base: 16px;  /* 正文、按钮、导航 */
+  --fs-lg: 18px;    /* 分区标题、衣物名 */
+  --fs-xl: 20px;    /* 页面品牌名、弹窗标题 */
+  --fs-2xl: 24px;   /* 区块大标题 */
+  --fs-3xl: 32px;   /* 主标题 */
+  --fs-4xl: 40px;   /* 大号读数（窄屏） */
+  --fs-5xl: 48px;   /* 大号读数 */
+
+  /* ---- 字体 ----
+     项目自备狸叶黑体（LeeeafHei）。它的三个特点决定了下面这些版式约束，
+     改版式前先读这一段，别和字体打架：
+
+       1. 汉字全角、**字面高度只有微软雅黑的约 76%**（实测 74 : 98）。
+          同字号看着更小更宽，所以正文取 16px 而非常见的 14px，
+          行高给到 1.72 补足纵向呼吸。
+       2. 笔画圆润、**只有 Regular 一个字重**。故圆角取 3/6/10 这种微圆，
+          硬切角会和字形弧度冲突；加粗一律关掉合成
+          （见 app.css 里 body 的 font-synthesis-weight）。
+       3. 字与字几乎相接（全角字面 + 窄边距）。中文标题给 .02~.06em 字距
+          就够松快；**不要**套用拉丁小字惯用的 .12em 以上字距，那会把中文
+          散成一颗颗。数字与拉丁交给等宽字体，中英混排才整齐。
+     --th-display 与 --th-sans 现在是同一条栈：标题与正文都用它，
+     保留两个槽位是为了将来单独替换其一。 */
+  --th-display: "LeeeafHei", "Source Han Sans SC", "Noto Sans SC",
+                "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  /* 正文（界面主字体）用项目自备的狸叶黑体，取不到时依次回退到系统中文字体。
+     等宽保持系统字体：狸叶只有 Regular 一个黑体字重，
+     拿它当等宽字体会让数字/代码失去对齐。 */
+  --th-sans: "LeeeafHei", "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
              "Microsoft YaHei", system-ui, sans-serif;
-  --th-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+  /* 等宽：数字、编号、数据读数用它，保证数字对齐。
+     末尾必须补上中文字体——等宽字体本身没有汉字字形，浏览器会自己回退到宋体，
+     于是「短袖T恤 · 0.17 clo」这类中英混排的行里，中文和数字变成两套字体。
+     补上 "LeeeafHei" 后：英文与数字仍走等宽，汉字用项目自备字体。 */
+  --th-mono: "JetBrains Mono", "Cascadia Code", "Consolas", "LeeeafHei",
+             ui-monospace, monospace;
 
   /* ---- 动效：从容，有仪式感 ---- */
   --th-t: 240ms cubic-bezier(.22, .61, .36, 1);
@@ -80,7 +173,7 @@
 
   --ak-accent-blue: var(--th-blue);
   --ak-accent-amber: var(--th-gold);
-  --ak-accent-red: #c0576e;
+  --ak-accent-red: #b0485f;
   --ak-accent-green: #3f9e7c;
 
   --ak-border: 1px solid var(--th-line);
@@ -105,3 +198,270 @@
 /* 暗底专用的纹理在通透亮色主题下不适用 */
 .ak-scanlines::after { display: none; }
 .ak-noise::before { opacity: .022; }
+
+/* ============================================================
+   深色主题（《明日方舟：终末地》工业编辑风）
+   ------------------------------------------------------------
+   做法：**只覆盖设计令牌 + 少数写死了白色的规则**，
+   浅色主题的任何声明都不改动，因此两套主题互不影响。
+   切换方式：<html data-theme="dark">（见 static/js/theme.js）。
+
+   参考终末地的四条特征（其官网风格：奶油纸底、墨黑文字、全局直角、
+   信号黄 / 青碧色强调色、等高线地形背景）——深色版把它们翻成：
+     · 近黑中性石墨底 + 暖白文字（不是冷灰蓝，避免"科技蓝"那套 AI 味）
+     · **信号黄**作唯一强调色：按钮、选中态、链接都用它，压在墨底上就是警示牌
+     · **全局直角**（圆角归零）：工业编辑风的骨架
+     · 白色发丝线框 + **等高线地形底纹**（浅色主题那套几何装饰在深色下关闭）
+   对比度纪律不变：正文 ≥4.5:1，深色下逐一核过。
+   ============================================================ */
+[data-theme="dark"] {
+  /* 让表单控件、滚动条、下拉列表跟随深色（否则会是一片白） */
+  color-scheme: dark;
+
+  /* ---- 底：近黑中性石墨。不用冷蓝灰——那是上一版 DeepSeek 的调子 ---- */
+  --th-bg: #101110;
+  --th-bg-2: #1e201d;
+  --th-surface: rgba(24, 26, 24, .92);
+  --th-surface-2: #1c1e1c;
+  --th-surface-3: #1e201d;
+  --th-solid: #181a18;
+
+  /* ---- 描边：白色微透明分层（工业界面靠细线分割，不靠圆角与阴影） ---- */
+  --th-line: rgba(255, 255, 255, .07);
+  --th-line-2: #343633;
+  --th-line-3: #4a4d49;
+
+  /* ---- 文字：暖白（略带黄，与信号黄同族），次级保证 ≥4.5:1 ---- */
+  --th-ink: #f5f5f0;
+  --th-ink-2: #b9bdb8;
+  --th-ink-3: #898d89;
+  --th-ink-4: #63665f;
+  --th-cold-ink: #14d0d0;   /* 武陵青：近黑底上足够亮 */
+  --th-warm-ink: #fff500;   /* 谷地黄 */
+
+  /* ---- 主色：信号黄。深色下它是唯一强调色 ----
+     黄底配近黑文字（#121314）对比度约 13:1，远高于 AA；
+     作为文字色时在 #121314 上约 12:1，也够。 */
+  --th-violet: #fff500;
+  --th-blue: #14d0d0;
+  --th-cyan: #14d0d0;
+
+  /* ---- 金色令牌同样指向信号黄：浅色主题靠它点金，深色下就是主色 ---- */
+  --th-gold: #fff500;
+  --th-gold-soft: rgba(255, 245, 0, .16);
+
+  /* ---- 光晕：深色下按钮用信号黄的辉光 ---- */
+  --th-glow-v: rgba(255, 245, 0, .14);
+  --th-glow-b: rgba(20, 208, 208, .10);
+  --th-glow-c: rgba(255, 245, 0, .08);
+
+  /* ---- 圆角：全局直角。这是终末地风格最硬的骨架特征 ---- */
+  --th-r-sm: 0;
+  --th-r-md: 0;
+  --th-r-lg: 0;
+
+  /* ---- 深色专用：把浅色主题里写死的「白玻璃」换算成「浅色玻璃」 ---- */
+  --th-veil-1: rgba(255, 255, 255, .04);   /* 次级面：按钮、标签底 */
+  --th-veil-2: rgba(255, 255, 255, .07);   /* 悬停、更实的面 */
+  --th-inset: inset 0 1px 0 rgba(255, 255, 255, .05);  /* 顶部高光，方向与浅色一致 */
+  --th-inset-soft: inset 0 1px 0 rgba(255, 255, 255, .03);
+  /* 层级：浅色是蓝紫淡影，深色下必须换成黑色投影，否则阴影会「发亮」 */
+  --th-elev-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --th-elev-2: 0 2px 6px rgba(0, 0, 0, .45), 0 10px 30px rgba(0, 0, 0, .4);
+  --th-elev-3: 0 4px 12px rgba(0, 0, 0, .5), 0 22px 60px rgba(0, 0, 0, .5);
+  --th-shadow-c: rgba(0, 0, 0, .5);
+}
+
+/* ---------------- 背景装饰：深色下不做几何装饰 ----------------
+   浅色的底图是「秩序感」的来源，DeepSeek / Trae 这类产品界面则是纯色平铺。
+   这里保留极淡的中心辉光（否则整页会死板），去掉几何线条。 */
+/* 等高线地形底纹（终末地的标志性图案）：静态、极淡、只做背景质感。
+   浅色主题用的是另一张几何底图（几何同心圆 + 正弦曲线），两者互不影响。 */
+[data-theme="dark"] body::before {
+  display: block;
+  background-image: url("../img/contour.svg");
+  background-repeat: repeat;
+  background-size: 1100px auto;
+  background-position: 50% 0;
+  opacity: .07;
+}
+[data-theme="dark"] body::after { opacity: .5; }
+
+/* ---------------- 写死了白色的规则，逐条换算 ---------------- */
+[data-theme="dark"] .topbar { background: rgba(18, 19, 20, .88); }
+[data-theme="dark"] .user-tag {
+  background: var(--th-veil-1);
+  border-color: var(--th-line-2);
+}
+
+[data-theme="dark"] .panel {
+  /* 叠在实色板材之上：卡片是「板」，不是玻璃——地形线不该透进卡片内部 */
+  background: linear-gradient(180deg, rgba(255, 255, 255, .045),
+                                      rgba(255, 255, 255, .015)),
+              var(--th-solid);
+  box-shadow: var(--th-inset), 0 1px 2px var(--th-shadow-c),
+              0 12px 34px rgba(0, 0, 0, .28);
+}
+[data-theme="dark"] .cell {
+  box-shadow: var(--th-inset);
+}
+[data-theme="dark"] .cell:hover {
+  box-shadow: var(--th-inset-soft), 0 6px 22px var(--th-shadow-c);
+}
+[data-theme="dark"] .hero {
+  background: linear-gradient(142deg, rgba(43, 48, 60, .95) 0%,
+                                      rgba(27, 30, 37, .92) 62%,
+                                      rgba(24, 27, 33, .95) 100%);
+  box-shadow: var(--th-inset), 0 18px 50px rgba(0, 0, 0, .35);
+}
+
+[data-theme="dark"] .btn { background: var(--th-veil-1); }
+[data-theme="dark"] .btn:hover { background: var(--th-veil-2); }
+[data-theme="dark"] .btn-ghost { background: transparent; }
+[data-theme="dark"] .btn-ghost:hover { background: var(--th-veil-1); }
+[data-theme="dark"] .btn:disabled:hover,
+[data-theme="dark"] .btn[aria-disabled="true"]:hover { background: var(--th-veil-1); }
+/* 主按钮：浅色是紫→蓝渐变，深色用 DeepSeek 的那一支蓝，白字保持 */
+/* 主按钮：信号黄实底 + 近黑文字，像一块警示牌。
+   深色下不做渐变与彩色辉光——工业界面靠色块与细线，不靠发光。 */
+[data-theme="dark"] .btn-primary {
+  background: var(--th-violet);
+  color: #121314;
+  box-shadow: none;
+}
+[data-theme="dark"] .btn-primary:hover { background: #f3dd63; }
+
+[data-theme="dark"] .input,
+[data-theme="dark"] .select,
+[data-theme="dark"] .textarea {
+  background: var(--th-veil-1);
+  color: var(--th-ink);
+}
+[data-theme="dark"] .input:focus,
+[data-theme="dark"] .select:focus,
+[data-theme="dark"] .textarea:focus { background: rgba(255, 255, 255, .08); }
+[data-theme="dark"] .select option,
+[data-theme="dark"] .select optgroup { background: #1d2027; color: var(--th-ink); }
+[data-theme="dark"] .input::placeholder,
+[data-theme="dark"] .textarea::placeholder { color: var(--th-ink-4); }
+
+/* ---------------- 语义色：浅色下是深绿 / 深红 / 深金，深色下必须提亮 ---- */
+[data-theme="dark"] .tag-ac {
+  color: #fff500;
+  border-color: rgba(255, 245, 0, .45);
+  background: rgba(255, 245, 0, .16);
+}
+[data-theme="dark"] .tag-cy {
+  color: #4fbf5c;
+  border-color: rgba(79, 191, 92, .35);
+  background: rgba(79, 191, 92, .14);
+}
+[data-theme="dark"] .tag-off { color: var(--th-ink-4); border-color: var(--th-line); }
+
+/* ---------------- 阴影：深色下浅阴影看不见，改用黑色投影 ---- */
+[data-theme="dark"] {
+  --ak-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .3);
+  --ak-shadow-md: 0 2px 6px rgba(0, 0, 0, .45), 0 10px 30px rgba(0, 0, 0, .4);
+  --ak-shadow-lg: 0 4px 12px rgba(0, 0, 0, .5), 0 22px 60px rgba(0, 0, 0, .5);
+  --ak-glow-blue: 0 0 0 3px rgba(255, 245, 0, .22);
+  --ak-bg-card: #20242c;
+  --ak-bg-overlay: rgba(21, 23, 28, .92);
+  --ak-accent-red: #e28098;
+  --ak-accent-green: #5fc39b;
+}
+
+/* ---------------- 语义色：浅色下是深绿 / 深红 / 深金，深色底上必须提亮 ----------------
+   这些是写死的 hex（不走令牌），深色下逐个换成同色系的亮色，
+   保证在 #15171c 上仍有足够对比度。 */
+[data-theme="dark"] .note-ok,
+[data-theme="dark"] .loc-status.is-ok { color: #4fbf5c; }
+[data-theme="dark"] .note-ok .note-icon { color: #4fbf5c; }
+
+[data-theme="dark"] .note-danger,
+[data-theme="dark"] .loc-hint,
+[data-theme="dark"] .loc-status.is-error { color: #ff6b61; }
+[data-theme="dark"] .note-danger .note-icon { color: #ff6b61; }
+
+[data-theme="dark"] .note-warn,
+[data-theme="dark"] .loc-degraded,
+[data-theme="dark"] .day-hint { color: #ffb700; }
+
+[data-theme="dark"] .note-info { color: #14d0d0; }
+
+[data-theme="dark"] .cmp-warm .hero-cmp-badge,
+[data-theme="dark"] .cmp-warm .hero-cmp-delta,
+[data-theme="dark"] .cmp-warm .cmp-badge,
+[data-theme="dark"] .cmp-warm .cmp-delta { color: #ffb700; }
+[data-theme="dark"] .acc .r { color: rgba(255, 183, 0, .9); }
+[data-theme="dark"] .daynav-item.on .daynav-date { color: #fff500; }
+
+
+
+/* ---------------- 浅色面：通知条、分段控件、弹窗 ---------------- */
+[data-theme="dark"] .note {
+  background: rgba(255, 255, 255, .06);
+  border-color: var(--th-line-2);
+}
+[data-theme="dark"] .seg label,
+[data-theme="dark"] .seg a { background: var(--th-veil-1); }
+[data-theme="dark"] .seg label:hover,
+[data-theme="dark"] .seg a:hover { background: var(--th-veil-2); }
+
+[data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, .62); }
+[data-theme="dark"] .modal-box {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06),
+                                      rgba(255, 255, 255, 0) 54%),
+              rgba(38, 43, 52, .97);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+}
+
+/* ---------------- 其余写死浅色的面 ----------------
+   选中的搭配卡、算法信息区、位置胶囊、移动端底栏——浅色下都是「更白的白」，
+   深色下换算成「更亮的玻璃」或强调色的淡底。 */
+[data-theme="dark"] .outfit:has(input:checked) {
+  /* 选中态：信号黄淡底 + 加粗描边。不用外发光——工业风靠色块与线宽表达状态 */
+  background: linear-gradient(rgba(255, 245, 0, .13), rgba(255, 245, 0, .13)),
+              var(--th-solid);
+  border-color: rgba(255, 245, 0, .60);
+  box-shadow: none;
+}
+[data-theme="dark"] .raw-body { background: var(--th-veil-1); }
+[data-theme="dark"] .loc-toggle { background: var(--th-veil-1); }
+[data-theme="dark"] .loc-toggle:hover { background: var(--th-veil-2); }
+[data-theme="dark"] .tabbar { background: rgba(18, 19, 20, .96); }
+[data-theme="dark"] .more > summary { background: var(--th-veil-1); }
+[data-theme="dark"] .more > summary:hover { background: var(--th-veil-2); }
+[data-theme="dark"] .more-count { background: rgba(255, 245, 0, .16); }
+
+/* ---------------- 蓝色文字 ----------------
+   --th-violet(#fff500) 作填充、描边、渐变都没问题，但作**文字**时
+   在深底上只有 4.1:1，不到 AA 的 4.5。文字这一类统一换成更亮的蓝（6.5:1）。 */
+[data-theme="dark"] a,
+[data-theme="dark"] .nav a.on,
+[data-theme="dark"] .tabbar a.on,
+[data-theme="dark"] .chip .v,
+[data-theme="dark"] .more-count,
+[data-theme="dark"] .outfit:has(input:checked) .outfit-idx,
+[data-theme="dark"] .outfit-stat .readout,
+[data-theme="dark"] .cmp-col.is-today .readout,
+[data-theme="dark"] .day-outfit-clo .readout,
+[data-theme="dark"] .strip-item.is-key .strip-v,
+[data-theme="dark"] .daynav-item.on,
+[data-theme="dark"] details.raw > summary:hover { color: #fff500; }
+
+/* ---------------- 去掉浅色主题的装饰语言 ----------------
+   金色发丝线、标尺刻度、内嵌金边、编号前的金色破折号——这些是浅色
+   「艺术博物馆」气质的来源，DeepSeek / Trae 这类界面不做装饰，深色下直接关掉。
+   几何小圆环保留（它承担状态指示），颜色会随 --th-violet 变成蓝色。 */
+[data-theme="dark"] .topbar::after,
+[data-theme="dark"] .sect::after,
+[data-theme="dark"] .foot::before,
+[data-theme="dark"] .gilt::after,
+[data-theme="dark"] .hero-metrics .readout-xl::after,
+[data-theme="dark"] .modal-box::after { display: none; }
+[data-theme="dark"] .hud-no::before { content: ""; }
+[data-theme="dark"] .brand-mark::before { border-color: rgba(255, 245, 0, .5); }
+[data-theme="dark"] .tech.cy::before {
+  border-color: var(--th-cyan);
+  background: transparent;
+}

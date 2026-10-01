@@ -20,6 +20,16 @@ def create_app(config_object=None) -> Flask:
     """创建并配置 Flask 应用。"""
     app = Flask(__name__, template_folder="templates", static_folder="static")
 
+    # ---- 字体文件的 MIME ----
+    # Windows 上 mimetypes 常把 .ttf 认成 application/octet-stream，
+    # 个别浏览器（Safari、部分版本的 Firefox）会因此拒绝加载 @font-face，
+    # 表现为「本机看着正常、换台机器字体就没了」。这里显式登记，避免踩坑。
+    import mimetypes
+
+    mimetypes.add_type("font/ttf", ".ttf")
+    mimetypes.add_type("font/otf", ".otf")
+    mimetypes.add_type("font/woff2", ".woff2")
+
     cfg = config_object or config_module.get_config()
     app.config.from_object(cfg)
     app.config["SECRET_KEY"] = cfg.SECRET_KEY
@@ -61,6 +71,7 @@ def create_app(config_object=None) -> Flask:
 
     # ---- 模板全局变量 ----
     from app.models import LAYER_LABELS, LOCAL_PART_LABELS
+    from app.services.clo_tiers import TIER_LABELS, TIER_TOKENS
     from app.services.thermal import ACTIVITY_LEVELS, FEEDBACK_CHOICES
 
     app.jinja_env.globals.update(
@@ -68,6 +79,9 @@ def create_app(config_object=None) -> Flask:
         LOCAL_PART_LABELS=LOCAL_PART_LABELS,
         ACTIVITY_LEVELS=ACTIVITY_LEVELS,
         FEEDBACK_CHOICES=FEEDBACK_CHOICES,
+        # 衣柜录入的「薄一些 / 差不多 / 厚一些」档位（取值见 clo_tiers）
+        TIER_LABELS=TIER_LABELS,
+        TIER_TOKENS=TIER_TOKENS,
     )
 
     # 注入当前登录用户，供导航栏判断登录状态

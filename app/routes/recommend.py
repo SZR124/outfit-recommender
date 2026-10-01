@@ -10,7 +10,7 @@ from __future__ import annotations
 from flask import Blueprint, jsonify, redirect, request, url_for, flash
 
 from app.db import session_scope
-from app.models import Feedback, Recommendation, WardrobeItem
+from app.models import LOCAL_PARTS, Feedback, Recommendation, WardrobeItem
 from app.routes import current_user, login_required
 from app.services import calibrator
 from app.services.thermal import ACTIVITY_LEVELS, estimate_vr, met_of, solve_optimal_clo
@@ -43,7 +43,10 @@ def feedback():
     rec_id = request.form.get("rec_id", type=int)
     tsv_raw = request.form.get("tsv")
     wore = request.form.get("wore_recommended") == "yes"
-    local_parts = request.form.getlist("local_parts")
+    # 只接受已知部位名。local_parts 会被当作 scope_key 写进 user_param 表，
+    # 而 calibrator.get_param() 对缺失的 key 是**建行**而不是忽略，
+    # 不过滤就等于允许客户端用任意字符串往参数表里灌行。
+    local_parts = [p for p in request.form.getlist("local_parts") if p in LOCAL_PARTS]
     chose_index = request.form.get("chose_index", type=int)
 
     from app.services.thermal import FEEDBACK_CHOICES
@@ -51,7 +54,17 @@ def feedback():
     tsv = FEEDBACK_CHOICES[tsv_raw]["tsv"] if tsv_raw in FEEDBACK_CHOICES else None
 
     with session_scope() as s:
-        rec = s.get(Recommendation, rec_id) if rec_id else None
+        # 取推荐记录必须带 user_id 过滤。Recommendation 的 id 是自增整数、
+        # 他人可猜，只按主键取会把他人的记录拉到当前用户名下——下面随即会把
+        # rec.chosen_index 改成提交者的选择，而 chosen_index 正是实验五
+        # 权重标定所依赖的偏好信号，等于允许任何人篡改他人的偏好样本。
+        rec = (
+            s.query(Recommendation)
+            .filter_by(id=rec_id, user_id=user.id)
+            .one_or_none()
+            if rec_id
+            else None
+        )
         ta = rec.ta if rec else 20.0
         activity = (rec.activity if rec else None) or "sitting"
 
@@ -78,7 +91,9 @@ def feedback():
         s.add(
             Feedback(
                 user_id=user.id,
-                recommendation_id=rec_id,
+                # 取不到（或不属于当前用户）的记录不落外键：否则反馈会挂在
+                # 他人的推荐记录上，外键指向与数据归属不一致。
+                recommendation_id=rec.id if rec is not None else None,
                 tsv=tsv,
                 wore_recommended=wore if tsv is not None else None,
                 chosen_index=chose_index,

@@ -168,8 +168,11 @@ class WardrobeItem(Base):
     # 是否在衣柜中启用（不穿的可以停用而不删除）
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    # ---- 分层校准相关 ----
-    # 单品级热阻修正量，NULL 表示尚未启用（回退到类别级/全局级）
+    # ---- 单品热阻覆盖 ----
+    # 绝对热阻 (clo)，NULL 表示用类别默认值（effective_clo 直接返回它，不是增量）。
+    # 目前由衣柜界面的「薄一些 / 差不多 / 厚一些」三档写入，
+    # 档位取值来自 ASHRAE 55-2010 附录 h 表 B2 推出的锚点，
+    # 见 app/services/clo_tiers.py 与 docs/服装热阻三档锚点说明.md。
     clo_override: Mapped[float | None] = mapped_column(Float, nullable=True)
     # 该单品累计获得的反馈条数，用于判断是否满足启用单品级校准的门槛
     feedback_cnt: Mapped[int] = mapped_column(Integer, default=0)

@@ -75,6 +75,14 @@ def index():
         ]
 
         day_data = by_key.get(day) or weather.today_daily
+        if day_data is None:
+            # 接口通了，但三天日报摘要全是 None——weather.py 明确说过这三个字段
+            # 「都是可选：接口缺字段时对应项为 None」，Open-Meteo 确实偶发不给 daily。
+            # 此时没有日均值，既无可展示读数也无从求解推荐，**必须置上错误标记**：
+            # 否则 None 会一路传进模板，在取 day_data.ta_mean 时抛 500
+            # （logs/app.log 2026-09-30 20:48 就是这么崩的），
+            # 而气象数据本身是好的，用户只会看到一个莫名的空白错误页。
+            error = "气象接口未返回当日天气摘要，暂时无法生成推荐，请稍后重试"
 
         # ---- 与前一日的对比 ----
         # 以「选中日 vs 其前一天」为准，故明天对应「比今天」、今天对应「比昨天」。

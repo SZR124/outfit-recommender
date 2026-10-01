@@ -225,7 +225,7 @@ python app/services/accessories.py
 # 页面与流程冒烟测试（50 项）
 python tests/smoke_test.py
 
-# 个性化校准机制（27 项）
+# 个性化校准机制（31 项）
 python tests/test_calibrator.py
 
 # 搭配搜索与打分（18 项）
@@ -239,6 +239,12 @@ python tests/test_wardrobe.py
 
 # 推荐流水线（7 项）
 python tests/test_pipeline.py
+
+# 路由层回归：气象降级、反馈接口鉴权（6 项）
+python tests/test_routes.py
+
+# 衣柜三档录入：绝对锚点、相对分档（以已有衣物为基准）、白名单与归属校验（20 项）
+python tests/test_clo_tiers.py
 
 # 城市检索 / 配件提示 / 修正层 / CSRF / 训练域外回退 / 断网降级（49 项）
 python tests/test_services.py
@@ -540,7 +546,8 @@ python scripts/validate_garments.py
 - [x] 三级反馈校准与信用分配（**参数更新式经离线仿真标定**）
 - [x] Open-Meteo 气象服务与缓存
 - [x] 配件提示规则
-- [x] **服装热阻数据表**（依 ASHRAE 55-2010 附录 h 原文定稿，5 个锚点全部通过校验）
+- [x] **服装热阻数据表**（依 ASHRAE 55-2010 附录 h 原文定稿，锚点校验通过；26 类另带「薄/差不多/厚」三档锚点）
+- [x] **衣柜三档录入**：填不出 clo 也能录——直接选「跟衣柜里哪一件比」，再选薄一些/差不多/厚一些；没有同类衣物时按 ASHRAE 表 B2 的标准档位，界面上不出现 clo 数值
 - [x] **完整页面界面**（设计系统 + 页内确认弹窗 + 交互三态 + 响应式）
 - [x] **访客模式**：未登录即可获得基础推荐
 - [x] **城市选择与浏览器定位**
@@ -549,7 +556,7 @@ python scripts/validate_garments.py
 - [x] **实验四**：个性化校准机制的离线仿真验证
 - [x] **实验五**：搭配打分权重的网格搜索标定
 - [x] **部署支持**：wsgi 入口、Dockerfile、部署自检、健康检查
-- [x] **测试**：143 项（冒烟 50 + 校准 27 + 搭配 18 + 衣柜 12 + 流水线 6 + 服务层 30）
+- [x] **测试**：unittest 169 项（校准 31 + 搭配 18 + 热舒适 19 + 衣柜 19 + 三档 20 + 流水线 7 + 路由回归 6 + 服务层 49），另有冒烟测试 50 项
 - [x] **论文素材库**：`docs/论文素材/`（9 张实验图表 + 8 张界面截图）
 
 ### 待完成

@@ -35,11 +35,14 @@
 </label>
 {% endmacro %}
 
-{% if error %}
+{# 错误分支的进入条件里带上 day_data：路由在拿不到日报摘要时会置 error，
+       但这里再兜一层——只要没有当日数据就走这一分支，避免 None 传到下面
+       取 day_data.ta_mean 时抛 500（曾真实发生过）。 #}
+{% if error or not day_data %}
   <div class="panel pad">
     <div class="tech">ERROR</div>
     <h2 class="hero-title" style="margin-bottom:10px">无法获取气象数据</h2>
-    <p class="muted small">{{ error }}</p>
+    {% if error %}<p class="muted small">{{ error }}</p>{% endif %}
     <div style="margin-top:22px">
       <a class="btn btn-ghost btn-sm" href="{{ url_for('main.index') }}">重试</a>
     </div>
@@ -154,7 +157,7 @@
     </div>
     <div class="metric">
       <div class="cell-label">天气</div>
-      <div class="readout readout-md" style="font-family:var(--th-serif)">{{ day_data.weather_text }}</div>
+      <div class="readout readout-md" style="font-family:var(--th-display)">{{ day_data.weather_text }}</div>
     </div>
     <div class="metric">
       <div class="cell-label">湿度</div>
@@ -294,6 +297,23 @@
     </div>
   </div>
 
+  {# clo 标尺：把「理论基线 → 目标热阻」这条链路画在同一根尺子上，
+     一眼能看出个性化把目标挪了多少。刻度沿用页面已有的读数刻度语言。
+     数值在上面的链路里已经写过，所以这里对辅助技术隐藏，纯视觉。
+     两值相同（个人修正为 0）时不再重复标注基线——标两个一样的数字是噪音。 #}
+  <div class="ruler" aria-hidden="true">
+    <div class="ruler-track">
+      <span class="ruler-mark is-base"
+            style="--p: {{ '%.2f'|format(r.target_raw / 1.5 * 100) }}%"
+            data-v="{{ '%.2f'|format(r.target_raw) if (r.target_user - r.target_raw)|abs >= 0.02 else '' }}"></span>
+      <span class="ruler-mark is-user"
+            style="--p: {{ '%.2f'|format(r.target_user / 1.5 * 100) }}%"
+            data-v="{{ '%.2f'|format(r.target_user) }}"></span>
+    </div>
+    <span class="ruler-end is-left">0</span>
+    <span class="ruler-end is-right">1.5 clo</span>
+  </div>
+
   <details class="raw">
     <summary>求解详情</summary>
     <div class="raw-body">
@@ -335,7 +355,7 @@
   {% if r.is_guest %}
   <div class="sect"><span class="sect-label"><span class="hud-no">04</span> 个性化</span></div>
   <div class="panel pad">
-    <h3 style="font-size:19px; margin:0 0 8px">登录后，推荐会开始认识你</h3>
+    <h3 style="font-size:21px; margin:0 0 8px">登录后，推荐会开始认识你</h3>
     <p class="muted small" style="margin:0 0 20px">
       当前使用的是系统预置衣柜。登录并录入你自己的衣物后，系统会以你的衣柜为范围搜索搭配；
       每次穿着后的冷热反馈会逐步校准你的个人参数，让推荐越来越贴合你的体感。
@@ -354,8 +374,8 @@
     </p>
 
     <div class="field">
-      <label class="label">今天穿的是上面推荐的搭配吗</label>
-      <div class="seg">
+      <label class="label" id="woreLabel">今天穿的是上面推荐的搭配吗</label>
+      <div class="seg" role="radiogroup" aria-labelledby="woreLabel">
         <input type="radio" name="wore_recommended" id="wy" value="yes" checked>
         <label for="wy">是，按推荐穿的</label>
         <input type="radio" name="wore_recommended" id="wn" value="no">
@@ -368,8 +388,8 @@
     </div>
 
     <div class="field">
-      <label class="label">整体感觉</label>
-      <div class="seg">
+      <label class="label" id="tsvLabel">整体感觉</label>
+      <div class="seg" role="radiogroup" aria-labelledby="tsvLabel">
         {% for key, ch in FEEDBACK_CHOICES.items() %}
           <input type="radio" name="tsv" id="tsv_{{ key }}" value="{{ key }}"
                  {{ 'checked' if key == 'ok' }}>
@@ -379,8 +399,8 @@
     </div>
 
     <div class="field">
-      <label class="label">局部觉得冷（可多选）</label>
-      <div class="seg">
+      <label class="label" id="partsLabel">局部觉得冷（可多选）</label>
+      <div class="seg" role="group" aria-labelledby="partsLabel">
         {% for part, label in LOCAL_PART_LABELS.items() %}
           <input type="checkbox" name="local_parts" id="lp_{{ part }}" value="{{ part }}">
           <label for="lp_{{ part }}">{{ label }}</label>
@@ -390,8 +410,8 @@
     </div>
 
     <div class="field">
-      <label class="label">补充说明</label>
-      <textarea name="note" class="textarea" rows="2"
+      <label class="label" for="note">补充说明</label>
+      <textarea name="note" id="note" class="textarea" rows="2"
                 placeholder="例如：上午刚好，下午起风后有点冷"></textarea>
     </div>
 
