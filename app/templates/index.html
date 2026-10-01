@@ -204,8 +204,12 @@
 </div>
 
 {# ==================== 今日搭配 ==================== #}
+{# 分节编号用自增计数器，不写死：下面的「配件提示」是条件渲染的（没配件就不出），
+   写死编号会在跳节时错位——之前就是 00/01/02/04，既跳过 03 又出现两个 04。 #}
+{% set ns = namespace(no=0) %}
 <div class="sect">
-  <span class="sect-label"><span class="hud-no">00</span> {{ day_label }}搭配</span>
+  <span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> {{ day_label }}搭配</span>
+  {% set ns.no = ns.no + 1 %}
   <span class="tiny dim mono" style="flex:none">
     基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件
   </span>
@@ -262,7 +266,7 @@
   <div class="day-hint" style="margin-top:14px">{{ day_data.span_hint }}</div>
   {% endif %}
 
-  <div class="sect"><span class="sect-label"><span class="hud-no">01</span> 热阻求解</span></div>
+  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 热阻求解</span>{% set ns.no = ns.no + 1 %}</div>
 
   {# 四段链路：PMV 理论基线 → 机器学习修正 → 个性化修正 → 目标热阻 #}
   <div class="strip">
@@ -340,7 +344,7 @@
 
   {# ==================== 配件 ==================== #}
   {% if r.accessories %}
-  <div class="sect"><span class="sect-label"><span class="hud-no">02</span> 配件提示</span></div>
+  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 配件提示</span>{% set ns.no = ns.no + 1 %}</div>
   <div class="panel pad-sm">
     {% for a in r.accessories %}
       <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
@@ -353,7 +357,7 @@
 
   {# ==================== 反馈 / 引导 ==================== #}
   {% if r.is_guest %}
-  <div class="sect"><span class="sect-label"><span class="hud-no">04</span> 个性化</span></div>
+  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 个性化</span>{% set ns.no = ns.no + 1 %}</div>
   <div class="panel pad">
     <h3 style="font-size:21px; margin:0 0 8px">登录后，推荐会开始认识你</h3>
     <p class="muted small" style="margin:0 0 20px">
@@ -367,7 +371,7 @@
   </div>
 
   {% else %}
-  <div class="sect"><span class="sect-label"><span class="hud-no">04</span> 穿着反馈</span></div>
+  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 穿着反馈</span>{% set ns.no = ns.no + 1 %}</div>
   <div class="panel pad">
     <p class="muted small" style="margin:0 0 22px">
       反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。
