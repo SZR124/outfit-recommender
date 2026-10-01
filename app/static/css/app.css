@@ -815,7 +815,26 @@ summary:focus-visible,
   padding-right: 34px;
 }
 
-.select option, .select optgroup { background: #fff; color: var(--th-ink); }
+/* 原生下拉的弹出层由浏览器绘制（不是 DOM），可控项有限，但这几条是有效的：
+      · option/optgroup 的底与字色
+      · :checked 那一行用强调色（其余高亮行由系统绘制，改不到）
+      · 该控件自己的滚动条（standard 属性；只写在 select 上，
+        免得覆盖页面 ::-webkit-scrollbar 那套自定义样式） */
+.select option,
+.select optgroup {
+  background: var(--th-bg-2);
+  color: var(--th-ink);
+}
+.select option:checked {
+  background: var(--th-violet);
+  /* 用页面底色当字色 = 自动变成「强调色上的反色」：
+     浅色主题是紫底白字，深色主题是黄底近黑字，两边都够读。 */
+  color: var(--th-bg);
+}
+select {
+  scrollbar-color: var(--th-line-3) transparent;
+  scrollbar-width: thin;
+}
 
 /* 表单控件禁用态：与按钮保持同一套语义（降透明 + 禁止交互） */
 .input:disabled,
