@@ -13,14 +13,20 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/opt/outfit-recommender}"
 IMAGE="${IMAGE:-outfit-recommender}"
 CONTAINER="${CONTAINER:-outfit}"
+# 大陆服务器必须走国内源，否则 apt/pip 会慢到像卡死（实测过）
+APT_MIRROR="${APT_MIRROR:-mirrors.aliyun.com}"
+PIP_INDEX="${PIP_INDEX:-https://mirrors.aliyun.com/pypi/simple/}"
 
 cd "$APP_DIR"
 
 echo "==> 1/4 拉取最新代码"
+# 私有仓库需要凭据；最省事的办法是把上游仓库设为公开，或配置 credential.helper
 git pull --ff-only
 
 echo "==> 2/4 构建镜像（构建阶段会跑部署自检，模型缺失会直接失败）"
-docker build -t "$IMAGE" .
+docker build -t "$IMAGE" . \
+  --build-arg "APT_MIRROR=$APT_MIRROR" \
+  --build-arg "PIP_INDEX=$PIP_INDEX"
 
 echo "==> 3/4 重启容器"
 # 数据卷 outfit-data 保留 SQLite 与用户反馈；--env-file 让 SECRET_KEY 稳定，
