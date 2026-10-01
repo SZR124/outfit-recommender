@@ -15,8 +15,21 @@
 #     · 镜像内**不含 .env**（已在 .dockerignore 排除），密钥一律运行时注入
 #     · 数据卷挂载到 /app/data，使 SQLite 数据库与用户反馈在重建镜像后仍保留
 #     · 构建阶段会跑一次部署自检，模型缺失等静默降级问题在这里就暴露
+#
+#  ⚠️ 在中国大陆的服务器上构建，务必指定国内源，否则 apt 与 pip 会慢到像卡死
+#     （实测：默认源下 apt-get update 两分钟无进展）：
+#
+#     docker build -t outfit-recommender . \
+#       --build-arg APT_MIRROR=mirrors.aliyun.com \
+#       --build-arg PIP_INDEX=https://mirrors.aliyun.com/pypi/simple/
+#
+#     默认值仍是官方源，所以这个 Dockerfile 在海外机器上行为不变。
 # ============================================================
 FROM python:3.13-slim
+
+# 构建期软件源（可覆盖）
+ARG APT_MIRROR=deb.debian.org
+ARG PIP_INDEX=https://pypi.org/simple
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -29,13 +42,20 @@ WORKDIR /app
 
 # curl 供 HEALTHCHECK 使用。
 # numpy / pandas / scikit-learn 均有 manylinux 预编译 wheel，无需安装编译器。
-RUN apt-get update \
+# Debian trixie 用 deb822 格式的源文件（/etc/apt/sources.list.d/debian.sources），
+# 老镜像可能仍是 sources.list，两处都试着替换。
+RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
+        sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources 2>/dev/null \
+     || sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list 2>/dev/null \
+     || true; \
+    fi \
+    && apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
 # 先装依赖：这一层能被缓存，改业务代码时不必重装
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -i "$PIP_INDEX" -r requirements.txt
 
 COPY . .
 
