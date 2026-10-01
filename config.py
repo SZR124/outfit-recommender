@@ -30,6 +30,13 @@ class BaseConfig:
     # 正式部署时可改回较大值以提升加载速度。
     SEND_FILE_MAX_AGE_DEFAULT = 0
 
+    # ---- 前端资源版本号（缓存失效用）----
+    # 模板里以 ?v= 形式拼在静态资源 URL 后面，Nginx 对静态资源给了长缓存，
+    # 内容是同样的 URL 就会一直用旧的——**改完前端资源必须改这个值**，
+    # 否则已经缓存的浏览器（尤其是微信内置浏览器）看不到更新。
+    # 约定：改 css/js/字体/图片后，把日期改成当天。
+    ASSET_V = "2026-10-02"
+
     # ---- 数据库 ----
     # 默认 SQLite，存放于 data/ 目录，开箱即用
     _db_url = os.getenv("DATABASE_URL", "sqlite:///data/outfit_rec.db")

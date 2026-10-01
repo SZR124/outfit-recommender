@@ -16,9 +16,9 @@
      普通表单则由各自的隐藏字段携带（见各模板的 <form> 内） #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
-  <link href="{{ url_for('static', filename='css/ak-base.css') }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/ak-theme.css') }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/ak-base.css', v=config.ASSET_V) }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/ak-theme.css', v=config.ASSET_V) }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css', v=config.ASSET_V) }}" rel="stylesheet">
 
   {# 主题：必须在样式表之前、且在首次绘制前同步执行，否则深色用户会先看到一帧白屏。
      只做一件事：把 localStorage 里的选择打到 <html data-theme>。
@@ -281,8 +281,8 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 {% block scripts %}{% endblock %}
-<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
-<script src="{{ url_for('static', filename='js/location.js') }}"></script>
-<script src="{{ url_for('static', filename='js/outfit.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js', v=config.ASSET_V) }}"></script>
+<script src="{{ url_for('static', filename='js/location.js', v=config.ASSET_V) }}"></script>
+<script src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>

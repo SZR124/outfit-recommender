@@ -27,10 +27,12 @@
        所有现代浏览器都取它；ttf 仅作后路，取不到就是系统字体兜底。
      · font-display: swap：字体未到时先用系统字体渲染，不阻塞首屏。
    若要去掉：删掉这个 @font-face，并从 --th-sans 里移除 "LeeeafHei"。 */
+/* ⚠️ 换字体时必须把下面两处 ?v= 的数字 +1，否则已缓存的浏览器
+   （尤其微信内置浏览器）最长一年都不会取新文件——本项目踩过。 */
 @font-face {
   font-family: "LeeeafHei";
-  src: url("../fonts/LeeeafHei-Regular.woff2") format("woff2"),
-       url("../fonts/LeeeafHei-Regular.ttf") format("truetype");
+  src: url("../fonts/LeeeafHei-Regular.woff2?v=2") format("woff2"),
+       url("../fonts/LeeeafHei-Regular.ttf?v=2") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;

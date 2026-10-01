@@ -259,5 +259,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/wardrobe_tier.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wardrobe_tier.js', v=config.ASSET_V) }}"></script>
 {% endblock %}
