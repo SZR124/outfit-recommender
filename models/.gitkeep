@@ -1,0 +1,7 @@
+# 占位文件：让 git 保留 models/ 目录本身。
+#
+# 为什么需要它：models/bias_correction.pkl 在 .gitignore 里（18 MB，不进版本库），
+# 如果没有这个占位文件，整个 models/ 目录都不会被跟踪 —— git clone 之后服务器上
+# 就没有这个目录，scp 上传模型时会直接报
+#     dest open "/opt/outfit-recommender/models/": Failure
+# （本项目实际踩过：部署时才发现，排查了半天。）
