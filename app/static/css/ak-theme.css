@@ -219,22 +219,22 @@
   color-scheme: dark;
 
   /* ---- 底：近黑中性石墨。不用冷蓝灰——那是上一版 DeepSeek 的调子 ---- */
-  --th-bg: #1b1d1b;
-  --th-bg-2: #232523;
-  --th-surface: rgba(34, 36, 34, .92);
-  --th-surface-2: #262826;
-  --th-surface-3: #2a2c2a;
-  --th-solid: #232523;
+  --th-bg: #17181b;
+  --th-bg-2: #1f2124;
+  --th-surface: rgba(31, 33, 36, .92);
+  --th-surface-2: #24262a;
+  --th-surface-3: #282a2e;
+  --th-solid: #1f2124;
 
   /* ---- 描边：白色微透明分层（工业界面靠细线分割，不靠圆角与阴影） ---- */
-  --th-line: rgba(255, 255, 255, .08);
-  --th-line-2: #3e413e;
-  --th-line-3: #565956;
+  --th-line: rgba(255, 255, 255, .07);
+  --th-line-2: #33363b;
+  --th-line-3: #4a4d53;
 
   /* ---- 文字：暖白（略带黄，与信号黄同族），次级保证 ≥4.5:1 ---- */
   --th-ink: #f5f5f0;
   --th-ink-2: #b9bdb8;
-  --th-ink-3: #898d89;
+  --th-ink-3: #92968f;
   --th-ink-4: #63665f;
   --th-cold-ink: #14d0d0;   /* 武陵青：近黑底上足够亮 */
   --th-warm-ink: #fff500;   /* 谷地黄 */
@@ -288,7 +288,7 @@
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 50%;
-  opacity: .08;
+  opacity: .06;
 }
 [data-theme="dark"] body::after { opacity: .5; }
 
@@ -351,6 +351,17 @@
 [data-theme="dark"] .textarea::placeholder { color: var(--th-ink-4); }
 
 /* ---------------- 语义色：浅色下是深绿 / 深红 / 深金，深色下必须提亮 ---- */
+/* 活动状态选中项：.seg 的基础样式是「主色渐变 + 白字」，深色下会变成
+   黄底白字（约 1.5:1，对比度探针看不见渐变底所以漏检）。这里改成
+   中性提亮 + 黄字 + 底部黄线，既修对比度，也把面积让回给中性色。 */
+[data-theme="dark"] .seg input:checked + label,
+[data-theme="dark"] .seg a.on {
+  background: var(--th-veil-2);
+  color: var(--th-violet);
+  border-color: rgba(255, 245, 0, .45);
+  box-shadow: inset 0 -2px 0 var(--th-violet);
+}
+
 [data-theme="dark"] .tag-ac {
   color: #fff500;
   border-color: rgba(255, 245, 0, .45);
@@ -424,11 +435,11 @@
    选中的搭配卡、算法信息区、位置胶囊、移动端底栏——浅色下都是「更白的白」，
    深色下换算成「更亮的玻璃」或强调色的淡底。 */
 [data-theme="dark"] .outfit:has(input:checked) {
-  /* 选中态：信号黄淡底 + 加粗描边。不用外发光——工业风靠色块与线宽表达状态 */
-  background: linear-gradient(rgba(255, 245, 0, .13), rgba(255, 245, 0, .13)),
-              var(--th-solid);
-  border-color: rgba(255, 245, 0, .60);
-  box-shadow: none;
+  /* 选中态：不再是整块黄底（大面积铺色会显得吵、且和深底混成橄榄绿），
+     改成「中性提亮 + 细黄描边 + 左侧 3px 黄条」——黄只做信号，不做面。 */
+  background: var(--th-surface-2);
+  border-color: rgba(255, 245, 0, .55);
+  box-shadow: inset 3px 0 0 var(--th-violet);
 }
 [data-theme="dark"] .raw-body { background: var(--th-veil-1); }
 [data-theme="dark"] .loc-toggle { background: var(--th-veil-1); }
