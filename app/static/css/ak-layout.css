@@ -282,3 +282,20 @@ form.ak-2col {
   border-radius: 2px;
   background: var(--th-surface);
 }
+
+/* TRANSPARENT-STRIP：刻度尺与「求解详情」保持透明——
+   不加底、不加框、不加内距，直接压在页面底纹上（用户明确说过这样更好看）。
+   之前那次统一整齐给它们套了 surface 底与边框，反而把它们从图里抬成了盒子。 */
+.ak-aside > .ruler,
+.ak-aside details.raw,
+.ak-aside details.raw > summary,
+.ak-aside > .ak-hover > .strip,
+.ak-aside > .ak-hover > .strip-note {
+  background: none !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.ak-aside > .ak-hover > .strip { padding-top: 10px !important; padding-bottom: 4px !important; }
