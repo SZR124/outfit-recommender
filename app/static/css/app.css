@@ -38,9 +38,13 @@ body {
 body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: url("../img/geometry.svg"); background-repeat: no-repeat; background-position: 58% -6%; background-size: 1240px auto; opacity: .62; animation: th-drift 28s ease-in-out infinite; }
 
 
-/* 这里原先有一层 body::after 的「通透光晕」，但写的是 background:ar(--th-t)：
-   var() 打错了、--th-t 也根本不是颜色令牌——它从来没画出来过。
-   按「内容面不用辉光」的一贯取向，直接删掉，不留半截规则。 */
+/* 这里原来有一条 body::after，作用是「通透光晕」，但写的是 background:ar(--th-t)：
+   var() 打错了、--th-t 也根本不是颜色令牌，这句声明本身从来没生效过。
+   ⚠ 它同时还**提供了这一层的盒子**（content / 定位 / 尺寸 / 层级），
+   而深色主题的等高线底纹（ak-theme.css 的 [data-theme="dark"] body::after）
+   只给了 background-image 与 opacity —— 我把整条删掉之后，等高线没有盒子可生成，
+   整个背景纹理消失了一层（已修：盒子属性现已写在它自己的规则里）。
+   教训：删「看着没生效」的规则之前，先查它的属性有没有被别的规则依赖。 */
 a:hover { color: var(--th-violet); }
 
 ::selection { background: rgba(106, 90, 224, .2); color: var(--th-ink); }
