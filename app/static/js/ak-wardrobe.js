@@ -14,6 +14,38 @@
 (function () {
   'use strict';
 
+  // ------------------------------------------------------------------
+  // 0) 全站通用：清掉"块自己带的一层浅色底"
+  //    用户反复指出的"颜色分层"就是这个——每个容器块比父级亮一点，
+  //    层层嵌套就成了深浅条带（衣柜列表每行、配件说明那个内框都是）。
+  //    规则克制：
+  //      · 只处理**容器块**（有子元素），叶子文本不动
+  //      · 只清 rgba(255,255,255,≤0.10) 这种极淡白底
+  //      · **按钮/链接/输入/summary 一律保留**——它们靠这层底表示可交互，
+  //        清掉就分不出哪里能点了（这是差点踩的坑）
+  // ------------------------------------------------------------------
+  (function clearFaintTints() {
+    function isFaintWhite(color) {
+      var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(color || '');
+      if (!m) return false;
+      var alpha = m[4] === undefined ? 1 : parseFloat(m[4]);
+      return m[1] === '255' && m[2] === '255' && m[3] === '255' &&
+             alpha > 0 && alpha <= 0.10;
+    }
+    var host = document.querySelector('.th-in');
+    if (!host) return;
+    var cleared = 0;
+    Array.prototype.slice.call(host.querySelectorAll('*')).forEach(function (el) {
+      if (el.matches('button, .btn, a, summary, input, textarea, select, label')) return;
+      if (!el.children.length) return;
+      if (isFaintWhite(getComputedStyle(el).backgroundColor)) {
+        el.style.background = 'none';
+        cleared += 1;
+      }
+    });
+    if (cleared) console.log('[ak] removed faint tint layers: ' + cleared);
+  })();
+
   function ready(fn) {
     if (document.readyState !== 'loading') fn();
     else document.addEventListener('DOMContentLoaded', fn);
