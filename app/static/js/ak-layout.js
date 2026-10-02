@@ -128,10 +128,13 @@
       h.parentNode.insertBefore(fold('展开填写反馈', body), h.nextElementSibling);
     });
 
-    // ⑤b 「02 配件提示」：**雨伞标签常显**（一眼看出要不要带伞），
-    //     **说明文字折叠**进 hover 浮层。
-    //     实测该分节正文是一个包裹节点，雨伞与说明是它的两个子元素，
-    //     所以按留第一个、折其余来分——雨伞在前，说明在后。
+    // ⑤b 「02 配件提示」：
+    //   · 配件全留在外面（有几个显示几个，一个都不折）；
+    //   · 「配件不计入热阻计算…」收进 hover 浮层，而且**只有悬停标题时才出**——
+    //     浮层挂的是标题那一块，不是整个分节；否则鼠标一移到配件上，
+    //     说明浮层和配件的「原因」气泡会同时冒出来叠在一起（实测过）。
+    //   旧版按「留第一个子元素、其余折进浮层」来分——那是为「一个标签 + 一句说明」
+    //   写的；出现两个配件时第二个配件就被当成说明折进去了（用户：「怎么有配件被折叠了」）。
     Array.prototype.slice.call(aside.querySelectorAll('.sect')).forEach(function (h) {
       if ((h.textContent || '').indexOf('配件') < 0) return;
       if (h.closest('.ak-hover')) return;
@@ -141,20 +144,22 @@
       var box = document.createElement('div');
       box.className = 'ak-hover';
       h.parentNode.insertBefore(box, h);
-      box.appendChild(h);
+      box.appendChild(h);                        // 只把标题放进来
 
       var pop = document.createElement('div');
       pop.className = 'ak-hover-pop ak-hover-pop-gear';
 
       body.forEach(function (node) {
-        var kids = Array.prototype.slice.call(node.children);
-        if (kids.length > 1 && !node.classList.contains('ak-keep')) {
-          // 包裹节点：第一个子元素（雨伞标签）留在外面，其余折进浮层
-          node.classList.add('ak-gear-keep');
-          kids.slice(1).forEach(function (k) { pop.appendChild(k); });
-          box.appendChild(node);
+        var hasAcc = (node.classList && node.classList.contains('acc'))
+                  || (node.querySelector && node.querySelector('.acc'));
+        if (hasAcc) {
+          // 配件：留在外面（紧跟标题块之后），不进 hover 区。
+          // 注意插到 box 的**父节点**上：此刻 h 已经在 box 里，
+          // 用 h.parentNode 当目标会插进浮层容器，甚至抛 NotFoundError、
+          // 把后面几步（说明浮层 / 算法运行信息搬移）全带停——踩过。
+          box.parentNode.insertBefore(node, box.nextSibling);
         } else {
-          pop.appendChild(node);          // 纯说明节点：整体折叠
+          pop.appendChild(node);                 // 说明：收进浮层
         }
       });
 

@@ -1206,6 +1206,42 @@ select {
 
 .acc .r { color: var(--th-warm-ink); font-size: var(--fs-md); }
 
+/* 两个以上配件时不再逐个报「体感 X℃」：说不清是哪一个的功劳，一眼看去还全是同一个
+   数字。原因改成鼠标移到**那个配件的框**上才出现——浮在框下方的一小片毛玻璃，
+   不挤压布局，也和站内其它浮层同一材质。只有一个配件时仍按原样写在框里。 */
+.accs-multi {
+  /* 原因气泡是绝对定位的，会被后面的分节框盖住（实测：压在「03 穿着反馈」下面）。
+     给这一行一点堆叠层级，气泡才浮得起来；它本来就在标题下方，抬上去不会遮到别处。 */
+  position: relative;
+  z-index: 4;
+}
+.accs-multi .acc { position: relative; }
+.accs-multi .acc .r {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 3;
+  white-space: nowrap;
+  padding: 4px 8px;
+  font-size: var(--fs-sm);
+  /* 比一般浮层更实一点（95%）：它悬在别的框上面，而框里是亮字，
+     0.76 那一档会让底下的文字透上来，看着像被裁掉半截（实测）。 */
+  background: rgba(255, 255, 255, .95);
+  backdrop-filter: var(--ak-blur);
+  -webkit-backdrop-filter: var(--ak-blur);
+  border: 1px solid var(--th-line-2);
+  border-radius: 2px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--th-t), visibility var(--th-t);
+}
+[data-theme="dark"] .accs-multi .acc .r { background: rgba(28, 30, 34, .95); }
+.accs-multi .acc:hover .r,
+.accs-multi .acc:focus-within .r { opacity: 1; visibility: visible; }
+/* 「配件不计入热阻计算…」：常显时（无脚本）跟在配件框下面；有脚本时被收进 hover 浮层 */
+.acc-note { margin-top: 10px; }
+.ak-hover-pop .acc-note { margin: 0; }
+
 /* ---------------- 提示条 ---------------- */
 .note {
   position: relative;

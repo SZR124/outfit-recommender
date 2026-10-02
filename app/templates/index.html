@@ -350,13 +350,19 @@
   {# ==================== 配件 ==================== #}
   {% if r.accessories %}
   <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 配件提示</span>{% set ns.no = ns.no + 1 %}</div>
+  {# 配件全部常显：有几个就显示几个，一个都不能折进浮层（见 ak-layout.js ⑤b）。
+     只有一个配件时，「体感 X℃」直接写在框里；两个以上就不写了——说不清是哪一个
+     的功劳，一眼看去还全是同一个数字——改成鼠标移到那个配件的框上才出原因。
+     那句「不计入热阻计算」的说明放在面板**外面**，方便脚本单独把它收进 hover 浮层。 #}
   <div class="panel pad-sm">
-    {% for a in r.accessories %}
-      <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
-    {% endfor %}
-    <div class="tiny dim" style="margin-top:10px">
-      配件不计入热阻计算，作为独立的体感补偿建议输出。
+    <div class="accs{{ ' accs-multi' if r.accessories|length > 1 }}">
+      {% for a in r.accessories %}
+        <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
+      {% endfor %}
     </div>
+  </div>
+  <div class="acc-note tiny dim">
+    配件不计入热阻计算，作为独立的体感补偿建议输出。
   </div>
   {% endif %}
 
