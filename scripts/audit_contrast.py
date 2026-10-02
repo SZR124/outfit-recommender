@@ -58,34 +58,49 @@ AUDIT = r"""
     return false;
   }
 
-  document.querySelectorAll('body *').forEach(function (el) {
-    var r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0 || el.offsetParent === null) return;
-    if (r.right > de.clientWidth + 1 || r.left < -1) {
-      if (inScrollX(el)) in_scroller++; else over_flow++;
-    }
-    var txt = '';
-    for (var i = 0; i < el.childNodes.length; i++)
-      if (el.childNodes[i].nodeType === 3) txt += el.childNodes[i].textContent;
-    txt = txt.trim(); if (txt.length < 2) return;
-    var st = getComputedStyle(el), fg = parse(st.color); if (!fg) return;
-    /* 自下而上逐层合成背景，直到遇到不透明层 */
-    var node = el, stack = [];
-    while (node) {
-      var c = parse(getComputedStyle(node).backgroundColor);
-      if (c && c.a > 0) { stack.push(c); if (c.a >= 0.999) break; }
-      node = node.parentElement;
-    }
-    var base = parse(getComputedStyle(document.body).backgroundColor) || {rgb: [23,24,27], a: 1};
-    var bg = base.rgb.slice();
-    for (var i = stack.length - 1; i >= 0; i--) bg = over(stack[i], bg);
-    var fgc = over(fg, bg);
-    var l1 = lum(fgc), l2 = lum(bg);
-    var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-    if (ratio < (parseFloat(st.fontSize) >= 24 ? 3 : 4.5))
-      low.push(txt.slice(0, 12) + '|' + ratio.toFixed(2) +
-               '|' + (el.className || el.tagName).toString().slice(0, 24));
+  function walk() {
+    document.querySelectorAll('body *').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || el.offsetParent === null) return;
+      if (r.right > de.clientWidth + 1 || r.left < -1) {
+        if (inScrollX(el)) in_scroller++; else over_flow++;
+      }
+      var txt = '';
+      for (var i = 0; i < el.childNodes.length; i++)
+        if (el.childNodes[i].nodeType === 3) txt += el.childNodes[i].textContent;
+      txt = txt.trim(); if (txt.length < 2) return;
+      var st = getComputedStyle(el), fg = parse(st.color); if (!fg) return;
+      /* 自下而上逐层合成背景，直到遇到不透明层 */
+      var node = el, stack = [];
+      while (node) {
+        var c = parse(getComputedStyle(node).backgroundColor);
+        if (c && c.a > 0) { stack.push(c); if (c.a >= 0.999) break; }
+        node = node.parentElement;
+      }
+      var base = parse(getComputedStyle(document.body).backgroundColor) || {rgb: [23,24,27], a: 1};
+      var bg = base.rgb.slice();
+      for (var i = stack.length - 1; i >= 0; i--) bg = over(stack[i], bg);
+      var fgc = over(fg, bg);
+      var l1 = lum(fgc), l2 = lum(bg);
+      var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      if (ratio < (parseFloat(st.fontSize) >= 24 ? 3 : 4.5))
+        low.push(txt.slice(0, 12) + '|' + ratio.toFixed(2) +
+                 '|' + (el.className || el.tagName).toString().slice(0, 24));
+    });
+  }
+
+  walk();
+
+  /* 衣柜的分层是滑动分段：一次只显示一层，另外几层 display:none，
+     上面那遍 walk 会整层跳过。逐层点过去再走一遍，
+     否则「其余四层也查过」是假的（它们的元素根本没被量到）。 */
+  var tabs = document.querySelectorAll('#layerSeg [data-layer]');
+  if (tabs.length > 1) opened.push('layers ' + tabs.length);
+  Array.prototype.forEach.call(tabs, function (t) {
+    t.click();
+    walk();
   });
+
   return {opened: opened, flow: over_flow, inScroller: in_scroller, low: low};
 })()
 """

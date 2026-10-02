@@ -845,8 +845,10 @@ select {
 .seg { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 
-.seg label, .seg a {
+/* 分段项可以是 label（单选组）、a（真链接，没脚本也能跳）、button（页内切换） */
+.seg label, .seg a, .seg button {
   padding: 8px 18px;
+  font-family: inherit;
   font-size: var(--fs-md);
   letter-spacing: var(--ls-3);
   color: var(--th-ink-2);
@@ -859,7 +861,7 @@ select {
   white-space: nowrap;
 }
 
-.seg label:hover, .seg a:hover {
+.seg label:hover, .seg a:hover, .seg button:hover {
   color: var(--th-ink);
   border-color: var(--th-line-3);
   background: rgba(255, 255, 255, .9);
@@ -945,18 +947,29 @@ select {
 }
 [data-theme="dark"] .seg-slide.is-js { background: rgba(255, 255, 255, .05); }
 
-.seg-slide.is-js a {
+.seg-slide.is-js a,
+.seg-slide.is-js button {
   position: relative;
   z-index: 1;                       /* 文字压在滑块之上 */
   background: none !important;      /* 底块归滑块所有 */
   border: 0;
   border-radius: calc(var(--th-r-sm) - 1px);
 }
-.seg-slide.is-js a.on { background: none !important; }
-.seg-slide.is-js a:not(.on):hover { color: var(--th-ink) !important; }
+.seg-slide.is-js a.on,
+.seg-slide.is-js button.on { background: none !important; }
+.seg-slide.is-js a:not(.on):hover,
+.seg-slide.is-js button:not(.on):hover { color: var(--th-ink) !important; }
 /* 槽本身是 overflow-x: auto（窄屏要横滚），向外扩的焦点环会被槽边裁掉，
    所以这里把环收到内圈——键盘用户仍然一眼看得见焦点在哪一项。 */
-.seg-slide.is-js a:focus-visible { outline-offset: -2px; }
+.seg-slide.is-js a:focus-visible,
+.seg-slide.is-js button:focus-visible { outline-offset: -2px; }
+
+/* 选中项的强调：滑动槽里底块是滑块，字色/字重才是选中态（与 ak-layout 里
+   给 .seg a.on 定的一套一致，这里补齐 button 这一种） */
+.seg-slide.is-js button.on {
+  color: var(--th-violet);
+  font-weight: 600;
+}
 
 /* 滑块默认不存在：模板里那个 <span class="seg-glider"> 在没有脚本时
    不能留下痕迹（它是个 0 宽空元素，一旦绝对定位就会在最近的定位祖先里
@@ -1189,6 +1202,45 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   font-variant-numeric: tabular-nums;
   color: var(--th-ink);
   text-align: right;
+}
+
+/* ---------------- 衣柜分层切换 ----------------
+   五层的衣物原本一块块竖着排下来（26 件时右栏能拉到 3000px 高，
+   点一次「鞋履」要滚很久）。这里把它们做成一条滑动分段：
+   选中块跟着手指滑，内容区横向滑走再滑入——和「活动状态」同一种手感。
+   轨道用的是同一套 .seg-slide / .seg-glider（见上），
+   只是这一处的切换发生在页内，不跳转。 */
+.layer-switch { display: none; margin-bottom: 14px; }
+.layer-switch.is-js { display: block; }
+
+/* inline-flex 的收缩宽度不会小于自己的最小内容宽（nowrap 的 5 个页签 ≈ 430px），
+   没有这一条它就会比视口还宽、把整页撑出横向滚动。
+   封顶到 100% 之后超出的部分交给轨道的 overflow-x 自己去滚
+   （推荐页的活动状态轨道没这问题：它是 flex 容器里的 flex 项，会自动收缩）。 */
+.layer-switch .seg { max-width: 100%; }
+
+/* 每一项带自己的件数：分段上就能看出哪层有几件，不用滚下去数 */
+.layer-tab .n {
+  margin-left: 7px;
+  font-family: var(--th-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-4);
+  color: var(--th-ink-3);
+}
+.seg-slide.is-js button.on .n { color: inherit; }
+
+/* 分层切换的内容区：横向滑走/滑入。关键帧复用推荐页 .ak-swap 的那四条
+   （方向语义也一样：往右点 = fwd，旧内容往左走、新内容从右边进）。 */
+.layer-panel { --ak-swap-x: 44px; }
+.layer-panel.is-out-fwd { animation: ak-swap-out-fwd .18s cubic-bezier(.22, .61, .36, 1) both; }
+.layer-panel.is-out-back { animation: ak-swap-out-back .18s cubic-bezier(.22, .61, .36, 1) both; }
+.layer-panel.is-in-fwd { animation: ak-swap-in-fwd .18s cubic-bezier(.22, .61, .36, 1) both; }
+.layer-panel.is-in-back { animation: ak-swap-in-back .18s cubic-bezier(.22, .61, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .layer-panel.is-out-fwd,
+  .layer-panel.is-out-back,
+  .layer-panel.is-in-fwd,
+  .layer-panel.is-in-back { animation: none; }
 }
 
 /* ---------------- 清单 ---------------- */
@@ -1527,6 +1579,16 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   line-height: 2.1;
 }
 
+/* 主内容区必须抬到页脚之上。
+   原因：.th-in 带着 th-rise 动画收尾留下的 transform（computed 是单位矩阵
+   matrix(1,0,0,1,0,0)，但**不是 none**），于是它自己成了一个层叠上下文：
+   里面一切（包括 z-index:40 的展开行与它的浮层）都被关在这一层里，
+   而页脚是 z-index:1 的定位元素，就盖到了浮层上——
+   实测衣柜里展开最后一件的「改」，下半部分被页脚文字压住，
+   那几个控件连点都点不动（命中测试也落在页脚上）。
+   .th-in 本身不带底色，抬起来只会盖住真正重叠的地方。 */
+.th-in { position: relative; z-index: 2; }
+
 /* 页脚顶部金色发丝线 */
 .foot::before {
   content: "";
@@ -1540,6 +1602,12 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 /* ---------------- 两栏 ---------------- */
 .split { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
 .split-wide { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; }
+
+/* 网格项默认 min-width:auto：某一列里只要有一个「最小内容宽很大」的东西，
+   它会把这一列乃至整页撑得比视口还宽。衣柜右栏的层页签是不换行的
+   （滑动分段一换行，滑块的一维定位就断了），390px 下实测把整页撑到 458px。
+   允许列收窄，超出的部分交给它们自己的滚动容器（实测 0 元素溢出）。 */
+.split-wide > div { min-width: 0; }
 
 /* 双栏下（>1024px）左栏是「添加衣物 + 模板 + 危险操作」，比右侧的衣物列表
    短得多：滚到中段时左边就是一大片空白，页面看着"瘸"。
@@ -2410,6 +2478,11 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
      长衣物名会被截（实测「按类别默认（不跟别的比）」要 216px）。
      让它独占一行：flex-basis 100% 会把标签挤到上一行，下拉则拿满整行。 */
   .nick-select { flex-basis: 100%; }
+  /* 衣柜分层：五层在手机上收紧一点就都放得下，不必横滚
+     （滑动分段一换行，滑块的一维定位就断了）。
+     选择器要压过 .seg button——只写 .layer-tab 是压不过的（被打回默认 18px）。 */
+  .layer-switch .layer-tab { padding-left: 9px; padding-right: 9px; }
+  .layer-switch .layer-tab .n { margin-left: 5px; }
   /* 只限高度还不够：320px 下「改」只有 38px 宽、主题开关 41px 宽。
      min-width 保证两个方向都够 44px（WCAG 2.5.5 的触控目标建议值）。 */
   .btn-xs,
