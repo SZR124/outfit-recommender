@@ -330,3 +330,21 @@ form.ak-2col {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
 }
+
+/* TOPBAR-POLISH：顶栏去掉下划线，字号整体抬一档。
+   下划线来自链接默认样式（品牌名与当前页签都带），在工具型界面里显得毛糙；
+   这里在顶栏范围内统一去掉，并把字号从 ~15px 提到 16.5px。 */
+.topbar a,
+.topbar a:hover,
+.topbar a:focus,
+.topbar .brand,
+.topbar .brand:hover {
+  text-decoration: none !important;
+}
+.topbar { font-size: 16.5px; }
+/* 顶栏里的品牌名与页签跟着走（它们各自写过 px，需显式覆盖） */
+.topbar .brand,
+.topbar .topbar-inner > a,
+.topbar nav a {
+  font-size: 16.5px !important;
+}
