@@ -140,35 +140,6 @@
       }
     })();
 
-    // 5) 「改」浮层的缩放原点 ------------------------------------------------
-    //    面板是浮层、宽度对齐行首，而「改」跟在衣物名后面（名字多长它就在多远处）。
-    //    入场要从「改」字那一点长出来，原点就不能是写死的百分比——只能量。
-    //    所以在这里（打开之前）把按钮中心相对行首的距离算出来，写进 --nick-ox，
-    //    CSS 用它当 transform-origin（js 不跑时回落到 0 0，从行首长出）。
-    //    字体换行、窗口缩放都会让按钮挪位置，故 resize 时重算一次。
-    (function () {
-      function sync(details) {
-        var btn = details.querySelector('summary');
-        var li = details.closest('li');
-        if (!btn || !li) return;
-        var b = btn.getBoundingClientRect();
-        var l = li.getBoundingClientRect();
-        if (!b.width || !l.width) return;                  // 不可见时量不出，保持原值
-        var ox = (b.left + b.width / 2) - l.left;          // 面板 left:0 = 行的左边缘
-        ox = Math.max(0, Math.min(ox, l.width));
-        details.style.setProperty('--nick-ox', ox.toFixed(1) + 'px');
-      }
-      function syncAll() {
-        Array.prototype.slice.call(shell.querySelectorAll('.nick-edit')).forEach(sync);
-      }
-      syncAll();
-      window.addEventListener('resize', syncAll, { passive: true });
-      // 字体加载完成前后行内文字宽度会变，按钮位置随之偏一点，再量一次
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(syncAll).catch(function () {});
-      }
-    })();
-
     shell.setAttribute('data-ak-wardrobe', 'ok');
   });
 })();

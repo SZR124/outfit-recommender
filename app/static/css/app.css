@@ -1247,10 +1247,9 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   border-radius: var(--th-r-md);
   box-shadow: var(--th-elev-3);
   /* 入场：从「改」字那一点放大出现。
-     面板左边缘对齐行首，而「改」跟在衣物名后面——原点写死成百分比就会
-     从面板的另一头弹出来，所以位置由 js/ak-wardrobe.js 量好后写进
-     --nick-ox（JS 没跑起来时回落到 0 0：仍是从行首长出来，不会从正中间炸开）。 */
-  transform-origin: var(--nick-ox, 0) 0;
+     面板右端与「改 / 停用 / 移除」同一片区域，所以原点取右上角（100% 0），
+     缩放时是右上角钉住、往左下长出来。 */
+  transform-origin: 100% 0;
   animation: nick-panel-in .18s cubic-bezier(.2, .7, .3, 1) both;
 }
 
