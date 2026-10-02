@@ -641,3 +641,25 @@ form.ak-2col {
   background: #202226 !important;
   box-shadow: 0 10px 26px rgba(0, 0, 0, .35) !important;
 }
+
+/* SEG-NO-UNDERLINE：活动状态等分段选择的选中项不要下划线。
+   原样式用一条下划线（外加一条 inset 亮线）表示选中，与站内其余
+   「方角 + 发丝线」的语言不搭。改成只靠**字色 + 字重**区分，
+   另给一点极淡的底，读起来干净、也不抢注意力。 */
+.seg a,
+.seg label {
+  border-bottom: 0 !important;
+  text-decoration: none !important;
+}
+.seg a.on,
+.seg input:checked + label {
+  color: var(--th-violet) !important;
+  font-weight: 600 !important;
+  background: var(--th-surface-2) !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+.seg a:not(.on) {
+  color: var(--th-ink-2) !important;
+  box-shadow: none !important;
+}
