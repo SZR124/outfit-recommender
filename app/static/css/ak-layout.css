@@ -125,3 +125,10 @@ form.ak-2col {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* METRIC-TIGHTEN：主栏变窄后第 6 项指标（降水）会掉到第二行。
+   数据横排是一整行的读法，掉行就断了。收紧内距与读数字号保住一行。 */
+.ak-main .hero-metrics > * { padding-left: 12px; padding-right: 4px; }
+.ak-main .hero-metrics > *:first-child { padding-left: 0; }
+.ak-main .hero-metrics .readout-xl { font-size: 27px; }
+.ak-main .hero-metrics .k { font-size: 10.5px; letter-spacing: .08em; }

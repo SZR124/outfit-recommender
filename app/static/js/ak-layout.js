@@ -1,22 +1,23 @@
 /*
- * 布局重排（仅「今日推荐」页）：主栏（搭配） + 副栏（热阻解释 + 穿着反馈）
+ * 布局重排（仅「今日推荐」页）：主栏（天气+活动+搭配）+ 副栏（热阻+反馈）
  * ------------------------------------------------------------------
- * 三个硬约束，都是踩过或差点踩的：
+ * 三个硬约束：
  *
- * 1) **只在本页生效**。脚本挂在共用模板 base.html 上，衣柜页也有 .th-in，
- *    上一版没做判断，把衣柜页也重排了——本页有 .hero，衣柜页没有，
- *    以此为准入条件。
+ * 1) **只在本页生效**。脚本挂在共用模板 base.html 上，衣柜页也有 .th-in。
+ *    准入条件：本页必须有 .hero（只有今日推荐页有）。衣柜页因此完全不受影响。
  *
- * 2) **不破坏表单**。带 input 的块一旦被移出 <form>，那些字段就不再属于
- *    该表单，提交会丢数据。所以这里不把内容搬到 form 外面，而是**在 form
- *    内部建两栏**——反馈栏里的输入框依然是 form 的后代，提交完全不受影响。
+ * 2) **不破坏表单**。带 input 的块被移出 <form> 会让那些字段不再属于该表单，
+ *    提交就丢数据。所以这里不把内容搬到 form 外面，而是**在 form 内部建两栏**。
+ *    （天气与活动状态是展示节点，移入 form 后它们成为 form 的后代——
+ *      其中只有无 name 的城市搜索框，不参与提交；按钮都是 type="button"。）
  *
- * 3) **按出现顺序归属**，不靠猜选择器。form 的子节点顺序是：
- *      搭配卡 … → .sect(01 热阻) → .strip → .ruler → 求解详情
- *      → .sect(02 配件) … → .sect(03 反馈) …
- *    于是规则很简单：遇到「01 热阻」与「03 反馈」两个分节标题就切到副栏，
- *    其余（含 02 配件）留在主栏。上一版用 heads[1] 取标题取错了（off-by-one），
- *    这次改成顺序扫描。
+ * 3) **副栏必须从顶部开始**。上一版只把 form 内的内容分栏，天气留在 form 外，
+ *    结果副栏被顶到天气下面、右上角空出一大块，布局失衡、观感立刻变差。
+ *    这一版把天气与活动状态一并放进主栏，两栏因此从同一条基线起算。
+ *
+ * 归属规则：按 form 内子节点的**出现顺序**扫描，遇到第 1、3 个 .sect
+ * （01 热阻求解 / 03 穿着反馈）就切到副栏，其余留在主栏。
+ * 上一版用 heads[1] 取标题，off-by-one 取成了「02 配件提示」。
  */
 (function () {
   'use strict';
@@ -26,14 +27,13 @@
     else document.addEventListener('DOMContentLoaded', fn);
   }
 
-  // 副栏承载的分节序号（.sect 在 form 内的出现次序）
-  var ASIDE_SECTIONS = { 1: true, 3: true };
+  var ASIDE_SECTIONS = { 1: true, 3: true };   // 副栏承载的分节序号
 
   ready(function () {
     var shell = document.querySelector('.th-in');
     if (!shell) return;
-    if (!shell.querySelector('.hero')) return;               // ★ 只作用于今日推荐页
-    if (shell.getAttribute('data-layout') === 'ok') return;   // 幂等
+    if (!shell.querySelector('.hero')) return;                // ★ 只作用于今日推荐页
+    if (shell.getAttribute('data-layout') === 'ok') return;    // 幂等
 
     var form = shell.querySelector('form');
     if (!form) return;
@@ -43,15 +43,24 @@
     var aside = document.createElement('aside');
     aside.className = 'ak-aside';
 
+    // 先记下 form 原有子节点，再插入两栏容器（避免遍历时被改动）
     var nodes = Array.prototype.slice.call(form.children);
     form.appendChild(main);
     form.appendChild(aside);
 
+    // ① form 之外、shell 之下的展示节点（天气、活动状态）→ 主栏顶部
+    //    这样两栏从同一条基线开始，副栏不再被顶下去。
+    Array.prototype.slice.call(shell.children).forEach(function (el) {
+      if (el === form) return;
+      if (el.tagName === 'H1') return;                        // 无障碍标题留在原处
+      main.appendChild(el);
+    });
+
+    // ② form 原有内容按顺序分配：第 1、3 个 .sect 归副栏
     var target = main;
     var sectNo = 0;
     nodes.forEach(function (el) {
-      var isHead = el.classList && el.classList.contains('sect');
-      if (isHead) {
+      if (el.classList && el.classList.contains('sect')) {
         sectNo += 1;
         target = ASIDE_SECTIONS[sectNo] ? aside : main;
       }
