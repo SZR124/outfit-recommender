@@ -1272,6 +1272,18 @@ select {
 .acc-note { margin-top: 10px; }
 .ak-hover-pop .acc-note { margin: 0; }
 
+/* 主题切换：新画面从触点画圆铺开（见 js/theme.js 的 reveal）。
+   关掉浏览器默认的整屏交叉淡入，改成由脚本驱动的 clip-path 圆形揭示：
+   旧画面留在下面，新画面盖上来。老浏览器不支持 View Transitions，
+   脚本会直接切主题，这里的选择器不生效也无害。 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
 /* ---------------- 提示条 ---------------- */
 .note {
   position: relative;

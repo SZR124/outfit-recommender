@@ -47,13 +47,51 @@
     }
   }
 
+  /* 切换动画：新画面以触点为中心画圆铺开（View Transitions API）。
+     不支持的浏览器（老 Safari / 部分 WebView）直接切，不做动画——
+     和关闭动效偏好时的行为一致，功能不受影响。 */
+  function reveal(btn, next, x, y) {
+    var root2 = document.documentElement;
+    root2.style.setProperty('--ak-theme-x', x + 'px');
+    root2.style.setProperty('--ak-theme-y', y + 'px');
+    try {
+      var t = document.startViewTransition(function () { apply(next); });
+      t.ready.then(function () {
+        // 半径取到「离触点最远的那个角」，圆一定铺满整屏
+        var r = Math.hypot(Math.max(x, window.innerWidth - x),
+                           Math.max(y, window.innerHeight - y));
+        root2.animate(
+          { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)',
+                       'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 420, easing: 'cubic-bezier(.22,.61,.36,1)',
+            pseudoElement: '::view-transition-new(root)' });
+      }).catch(function () { /* 过渡被跳过：主题已经切好了 */ });
+    } catch (e) {
+      apply(next);                       // 兼容路径
+    }
+  }
+
   function init() {
     var btn = document.getElementById('themeToggle');
     if (!btn) return;
     // 同步一次图标状态（data-theme 已由 <head> 的内联脚本设好）
     apply(current());
-    btn.addEventListener('click', function () {
-      apply(current() === 'dark' ? 'light' : 'dark');
+    btn.addEventListener('click', function (e) {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      var reduce = window.matchMedia &&
+                   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!document.startViewTransition || reduce) {
+        apply(next);
+        return;
+      }
+      // 键盘触发时没有坐标（detail 为 0），就以按钮中心为圆心
+      var x = e.clientX, y = e.clientY;
+      if (!e.detail || (x === 0 && y === 0)) {
+        var b = btn.getBoundingClientRect();
+        x = b.left + b.width / 2;
+        y = b.top + b.height / 2;
+      }
+      reveal(btn, next, x, y);
     });
   }
 
