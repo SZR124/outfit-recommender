@@ -995,21 +995,26 @@ select {
   border-color: rgba(255, 245, 0, .45);
   box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
 }
-/* 拖动预览：指针压在哪一项上，滑块先跟到哪（真正的选中在松手时才提交）。
-   拖动中关掉过渡，滑块才跟得住指针。 */
-.seg-slide.is-dragging .seg-glider { transition: none; }
-.seg-slide.is-dragging,
-.seg-slide.is-dragging a,
-.seg-slide.is-dragging button { cursor: grabbing; }
-.seg-slide a.is-drag-over,
-.seg-slide button.is-drag-over { color: var(--th-ink) !important; }
-
 /* 过渡只在 .is-ready 之后打开：首屏定位不该看到滑块从左边滑过来 */
 .seg-slide.is-ready .seg-glider {
   transition: transform .2s cubic-bezier(.22, .61, .36, 1),
               width .2s cubic-bezier(.22, .61, .36, 1);}
+/* 拖动中关掉过渡，滑块才跟得住指针。**必须排在上面那条之后**：
+   两者特异性相同（.seg-slide.is-X .seg-glider），写成前面会被 .is-ready 压掉，
+   结果就是「拖起来一顿一顿」——实测过。轻轻一点不进入拖动，动画不受影响。 */
+.seg-slide.is-dragging .seg-glider { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .seg-slide.is-ready .seg-glider { transition: none; }
+}
+
+/* 拖动预览：指针压在哪一项上，那一项先按「选中」的字色亮起来（真正的选中在松手时提交） */
+.seg-slide.is-dragging,
+.seg-slide.is-dragging a,
+.seg-slide.is-dragging button { cursor: grabbing; }
+.seg-slide a.is-drag-over,
+.seg-slide button.is-drag-over {
+  color: var(--th-violet) !important;
+  font-weight: 600;
 }
 
 /* ---------------- 搭配卡片 ---------------- */

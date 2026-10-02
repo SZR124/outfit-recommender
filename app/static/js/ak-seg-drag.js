@@ -1,21 +1,25 @@
 /*
  * 分段控件：按住拖动也能换（不是只能点）
  * ------------------------------------------------------------------
- * 之前滑块只认点击：按住它往右拖到底，什么都不会发生。用户要的是「按住滑动」。
- * 这里给每条滑动槽（.seg-slide.is-js）补一条拖动路径：
+ * 之前滑块只认点击：按住它往右拖到底，什么都不会发生。用户要「按住滑动」。
+ * 这里给每条滑动槽（.seg-slide.is-js）补一条拖动路径。
  *
- *   pointerdown → 记下起点，进入拖动态
- *   pointermove → 指针压在哪一项上，就把滑块先挪过去（**预览**，不改选中）
- *   pointerup   → 在落点那一项上派发一次 click
+ * 手感上有三条是要点（第一版没做对，被指「手感太差」）：
  *
- * 关键：提交只发生在 click 里，也就是活动状态与衣柜分层各自原有的那段逻辑
- * （跳转 / 换面板）。这里不复制它们的实现，只负责把手势翻译成一次点击。
+ *   ① **没过阈值绝不动滑块**。第一版在 pointerdown 就把滑块挪到落点并关掉过渡，
+ *      于是轻轻一点也变成瞬移，原来「选中块滑过去」的动画全没了——点击是这个
+ *      控件的主用法，不能为了拖动把它牺牲掉。
+ *   ② **拖动时连续跟手**：位移量直接叠加到滑块上，指针走多少它走多少；
+ *      高亮跟着指针压住的那一项走。
+ *   ③ **松手才落位**：落点在别项上就派发一次 click（提交仍然只有原来那一处：
+ *      活动状态=跳转、衣柜分层=换面板）；落点还是原项、或者被 pointercancel
+ *      打断，就把滑块放回原位——不能让它停在半路。
  *
- * 两个边界：
- *   · 触摸设备横向拖动本来是「滚这条槽」（活动状态在窄屏就是横滚的）。
- *     所以只在**槽不需要滚动时**才把 touch-action 设成 none、允许拖动；
- *     需要滚动时保持原生滚动，触摸仍然只用点击选择。
- *   · 位移没超过阈值就当作点击，不拦——否则轻轻一点也会被拖动预览顶掉。
+ * 触摸：横向拖动本来是「滚这条槽」（活动状态在窄屏就是横滚的）。所以只在
+ * **槽不需要滚动时**才设 touch-action: none 允许拖动；需要滚动时保持原生滚动，
+ * 触摸仍然是点击选择。
+ *
+ * 脚本没加载时页面照旧：点击展开、再点收起，不会自己动。
  */
 (function () {
   'use strict';
@@ -41,7 +45,23 @@
       rail.style.touchAction = 'none';
     }
 
-    var active = false, moved = false, startX = 0, target = null;
+    var minOffset = tabs[0].offsetLeft;
+    var last = tabs[tabs.length - 1];
+    var maxOffset = Math.max(minOffset,
+                             last.offsetLeft + last.offsetWidth - glider.offsetWidth);
+
+    var armed = false;      // 指针按下、还没判成拖动
+    var dragging = false;   // 已经判成拖动
+    var startX = 0;
+    var startOffset = 0;
+    var target = null;      // 拖动中高亮的那一项
+
+    function currentTab() {
+      for (var i = 0; i < tabs.length; i++) {
+        if (tabs[i].classList.contains('on')) return tabs[i];
+      }
+      return null;
+    }
 
     /** 指针在中点左边就归左边那一项，最后一项兜底 */
     function tabAt(x) {
@@ -52,48 +72,61 @@
       return tabs[tabs.length - 1];
     }
 
-    function preview(tab) {
-      if (!tab || tab === target) return;
-      if (target) target.classList.remove('is-drag-over');
-      target = tab;
-      tab.classList.add('is-drag-over');
-      // 滑块先跟手；松手后 click 里的 place() 会再量一次，位置一致
-      glider.style.width = tab.offsetWidth + 'px';
-      glider.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+    function setOffset(v) {
+      v = Math.max(minOffset, Math.min(v, maxOffset));
+      glider.style.transform = 'translateX(' + v + 'px)';
     }
 
-    function reset() {
-      active = false;
-      moved = false;
-      rail.classList.remove('is-dragging');
+    function mark(tab) {
+      if (tab === target) return;
       if (target) target.classList.remove('is-drag-over');
-      target = null;
+      target = tab;
+      if (tab) tab.classList.add('is-drag-over');
+    }
+
+    /** 把滑块放回当前选中项的位置（拖动取消、或落回原项时用） */
+    function restore() {
+      var cur = currentTab();
+      if (!cur) return;
+      glider.style.width = cur.offsetWidth + 'px';
+      glider.style.transform = 'translateX(' + cur.offsetLeft + 'px)';
     }
 
     rail.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
-      active = true;
-      moved = false;
+      armed = true;
       startX = e.clientX;
-      rail.classList.add('is-dragging');
-      preview(tabAt(e.clientX));
+      startOffset = glider.offsetLeft;
     });
 
     window.addEventListener('pointermove', function (e) {
-      if (!active) return;
-      if (Math.abs(e.clientX - startX) > THRESHOLD) moved = true;
-      if (moved) preview(tabAt(e.clientX));
+      if (!armed) return;
+      var dx = e.clientX - startX;
+      if (!dragging) {
+        if (Math.abs(dx) < THRESHOLD) return;   // 没过阈值：一点不动，点击照旧
+        dragging = true;
+        rail.classList.add('is-dragging');
+      }
+      setOffset(startOffset + dx);              // 连续跟手
+      mark(tabAt(e.clientX));
     });
 
     function finish(commit) {
-      if (!active) return;
+      if (!armed) return;
+      armed = false;
+      if (!dragging) return;                    // 从来没进入拖动：让浏览器自己走 click
       var landed = target;
-      reset();
-      if (commit && landed) landed.click();   // 交给原有的点击逻辑
+      dragging = false;
+      rail.classList.remove('is-dragging');
+      mark(null);
+      if (!commit || !landed || landed === currentTab()) {
+        restore();                              // 没换项（或被取消）：滑回原位
+        return;
+      }
+      landed.click();                           // 换项：交给原有的点击逻辑提交
     }
 
     window.addEventListener('pointerup', function () { finish(true); });
-    // 浏览器把这次手势判给滚动时会发 pointercancel：什么都不做，别误触发选择
     window.addEventListener('pointercancel', function () { finish(false); });
   }
 
