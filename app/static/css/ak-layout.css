@@ -299,3 +299,22 @@ form.ak-2col {
   padding-right: 0 !important;
 }
 .ak-aside > .ak-hover > .strip { padding-top: 10px !important; padding-bottom: 4px !important; }
+
+/* RULER-CONTAIN：刻度尺不许超出副栏宽度。
+   展开时它按自身宽度铺开，容易横向溢出、越过栏边界露到主栏上。 */
+.ak-aside > .ruler {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+.ak-aside > .ruler * { max-width: 100%; }
+
+/* 说明文字（如「你比理论模型怕冷」）常显，字号调大一档、颜色提到正文级，
+   让它作为结论被读到，而不是当成注脚。 */
+.ak-aside .strip-note,
+.ak-hover > .strip-note {
+  font-size: var(--fs-lg) !important;
+  line-height: 1.6 !important;
+  color: var(--th-ink) !important;
+  letter-spacing: var(--ls-2);
+}
