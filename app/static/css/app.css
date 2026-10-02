@@ -995,6 +995,15 @@ select {
   border-color: rgba(255, 245, 0, .45);
   box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
 }
+/* 拖动预览：指针压在哪一项上，滑块先跟到哪（真正的选中在松手时才提交）。
+   拖动中关掉过渡，滑块才跟得住指针。 */
+.seg-slide.is-dragging .seg-glider { transition: none; }
+.seg-slide.is-dragging,
+.seg-slide.is-dragging a,
+.seg-slide.is-dragging button { cursor: grabbing; }
+.seg-slide a.is-drag-over,
+.seg-slide button.is-drag-over { color: var(--th-ink) !important; }
+
 /* 过渡只在 .is-ready 之后打开：首屏定位不该看到滑块从左边滑过来 */
 .seg-slide.is-ready .seg-glider {
   transition: transform .2s cubic-bezier(.22, .61, .36, 1),
