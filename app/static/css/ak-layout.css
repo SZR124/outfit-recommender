@@ -622,3 +622,22 @@ form.ak-2col {
   color: var(--th-ink-2) !important;
 }
 .ak-fold-tpl .btn:last-child { border-bottom: 0 !important; }
+
+/* NO-LAYERING：收掉「颜色分层」。
+   深色主题原本有四级底色（页面 #17181b → 面板 #1f2124 → 次级面 #24262a
+   → 浮层 #282a2e），每嵌套一层就多一道台阶，于是出现一条条深浅不一的色带，
+   就是用户说的颜色分层。这里把四个面令牌收成同一个底色，
+   层次改由 1px 发丝线与方角来区分——和站内其余处理一致。
+   浮层（hover 弹窗）仍靠边框 + 阴影浮起来，不靠更亮的底。 */
+[data-theme=dark] {
+  --th-solid: #1b1d20;
+  --th-surface: #1b1d20;
+  --th-surface-2: #1b1d20;
+  --th-surface-3: #1b1d20;
+}
+/* 浮层需要轻微可辨：给一点极淡的提亮 + 阴影，避免和卡片完全溶在一起 */
+[data-theme=dark] .ak-hover-pop,
+[data-theme=dark] .modal-box {
+  background: #202226 !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .35) !important;
+}
