@@ -569,60 +569,6 @@ form.ak-2col {
 /* 「重置衣柜」是危险操作：只在文字颜色上给一点提示，仍不套框 */
 .ak-fold-danger > summary { color: var(--th-warm-ink) !important; }
 
-/* RAW-BODY-PLAIN：展开后的 raw 内容（算法运行信息 / 求解详情）也保持透明朴素。
-   上一轮只把标题行（summary）去框了，真正的正文还是 .raw-body 那张卡片——
-   于是「学好了标题、没学好内容」，展开后仍是一块格格不入的方框。
-   这里把正文一并拉平：无框、无底、行分隔仍用发丝线。 */
-.ak-aside details.raw .raw-body,
-.th-in details.raw .raw-body {
-  border: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  padding: 4px 0 0 !important;
-  margin-top: 6px !important;
-}
-.ak-aside details.raw .raw-body table,
-.th-in details.raw .raw-body table { width: 100%; }
-.ak-aside details.raw .raw-body td,
-.th-in details.raw .raw-body td {
-  padding: 6px 0 !important;
-  border-bottom: 1px solid var(--th-line) !important;
-}
-/* 正文里的说明段落：小一号、暗一档，作为注解 */
-.ak-aside details.raw .raw-body .tiny,
-.ak-aside details.raw .raw-body p,
-.th-in details.raw .raw-body .tiny {
-  font-size: var(--fs-sm) !important;
-  color: var(--th-ink-3) !important;
-  line-height: 1.75 !important;
-}
-
-/* FOLD-TPL-RAW：衣柜「补充模板」展开后与「求解详情 / 算法运行信息」同款——
-   透明、无框、行与行之间用发丝线，四个模板按钮平铺成行而不是塞进一张卡。 */
-.ak-fold-tpl { border: 0 !important; background: none !important; }
-.ak-fold-tpl > *:not(summary) {
-  border: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-.ak-fold-tpl .btn,
-.ak-fold-tpl a.btn {
-  display: flex !important;
-  width: 100% !important;
-  justify-content: flex-start;
-  text-align: left;
-  border: 0 !important;
-  border-bottom: 1px solid var(--th-line) !important;
-  border-radius: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-  padding: 9px 0 !important;
-  font-size: var(--fs-md) !important;
-  color: var(--th-ink-2) !important;
-}
-.ak-fold-tpl .btn:last-child { border-bottom: 0 !important; }
-
 /* NO-LAYERING：收掉「颜色分层」。
    深色主题原本有四级底色（页面 #17181b → 面板 #1f2124 → 次级面 #24262a
    → 浮层 #282a2e），每嵌套一层就多一道台阶，于是出现一条条深浅不一的色带，
