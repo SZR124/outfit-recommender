@@ -104,13 +104,14 @@
       }
     }
 
-    // ⑤ 副栏其余分节（02 配件 / 03 反馈）→ 正文折叠，标题留作一行
+    // ⑤ 副栏里只折叠「穿着反馈」的正文；
+    //    「02 配件提示」按用户要求不折叠，正文直接显示。
     Array.prototype.slice.call(aside.querySelectorAll('.sect')).forEach(function (h) {
-      if (h.closest('.ak-hover')) return;              // 01 已由 ④ 处理
+      if (h.closest('.ak-hover')) return;                  // 01 热阻：由 ④ 处理
+      if ((h.textContent || '').indexOf('反馈') < 0) return; // 其余不折
       var body = bodyOf(h);
       if (!body.length) return;
-      var label = (h.textContent || '').indexOf('反馈') >= 0 ? '展开填写反馈' : '展开查看';
-      h.parentNode.insertBefore(fold(label, body), h.nextElementSibling);
+      h.parentNode.insertBefore(fold('展开填写反馈', body), h.nextElementSibling);
     });
 
     form.classList.add('ak-2col');

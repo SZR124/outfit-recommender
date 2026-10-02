@@ -177,13 +177,13 @@ form.ak-2col {
    ---- 收起时副栏保持干净（只有三行标题），要看得具体数值时再移上去。
    触屏没有 hover，用 @media (hover: none) 让它常显，免得内容永远看不到。 */
 .ak-hover { position: relative; }
-.ak-hover .strip,
+.ak-hover .strip-item,
 .ak-hover .ruler,
 .ak-hover details.raw { display: none; }
-.ak-hover:hover .strip,
+.ak-hover:hover .strip-item,
 .ak-hover:hover .ruler,
 .ak-hover:hover details.raw,
-.ak-hover:focus-within .strip,
+.ak-hover:focus-within .strip-item,
 .ak-hover:focus-within .ruler,
 .ak-hover:focus-within details.raw { display: block; }
 
@@ -199,7 +199,37 @@ form.ak-2col {
    这里先保证 focus-within 生效，鼠标之外的手段也能看到读数）。 */
 
 @media (hover: none) {
-  .ak-hover .strip,
+  .ak-hover .strip-item,
   .ak-hover .ruler,
   .ak-hover details.raw { display: block; }
 }
+
+/* ASIDE-UNIFY：副栏三个分节标题统一成同一套样式与宽度。
+   之前 01 被 hover 容器包着、02/03 直接挂在副栏，左竖条粗细与盒宽不一致，
+   看起来像三种控件。这里把三者显式拉齐。 */
+.ak-aside > .sect,
+.ak-aside > .ak-hover > .sect {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 2px;
+  border: 1px solid var(--th-line-2);
+  border-left: 3px solid var(--th-violet);
+  background: var(--th-surface-2);
+}
+.ak-aside > .sect::before,
+.ak-aside > .ak-hover > .sect::before { display: none; }
+.ak-aside > .sect::after,
+.ak-aside > .ak-hover > .sect::after { background: var(--th-line-2); }
+.ak-aside > .ak-hover > .sect { margin-bottom: 0; }
+
+/* 副栏内的折叠条：与标题同宽同边距，视觉上成为它的下一行 */
+.ak-aside .ak-fold { margin: 0 0 10px; }
+.ak-aside .ak-fold > summary { padding: 9px 12px; }
+
+/* 热阻说明文字（如「你比理论模型怕冷」）常显，只有数字行走 hover */
+.ak-hover .strip-note { display: block; }
+.ak-hover .strip { padding: 10px 12px; }
