@@ -54,7 +54,10 @@ a:hover { color: var(--th-violet); }
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1060px;
+  /* 原来 1060：在 2560 这类宽屏上两侧各空出约 750px，看着发空。
+     加宽到 1200（主栏从约 686 → 826px）；两栏结构与右栏 300px 不变，
+     窄屏仍由 width:100% + 内距兜住。 */
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
 }
@@ -1101,9 +1104,9 @@ select {
 .tsv-dot:last-of-type .tsv-name { left: auto; right: 0; transform: none; }
 
 /* 框内滚动不要带动整页：滚到自己的边界就停住，不把滚动「接力」给页面。
-   站内所有内部滚动容器都归这里管——衣柜清单、位置面板（含窄屏抽屉）、
-   改弹窗、横向分段槽。以前只有衣柜清单写了，其余几处滚到底仍会把整页带走。 */
-.layer-panel .list,
+   **衣柜清单不在其中**（用户反馈「滚起来发僵」）：它滚到底时应当由整页自然接手，
+   否则滚轮会在清单边界失效、手感像卡住。其余几处（位置面板 / 改弹窗 / 分段槽）
+   保持隔离，那些是浮层，滚到底把整页带走会更乱。 */
 .loc-panel,
 .nick-panel,
 .seg-scroll,
@@ -1229,9 +1232,22 @@ select {
 }
 
 /* ---------------- 配件 ---------------- */
-.acc { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); padding: 6px 14px; margin: 4px 8px 4px 0; color: var(--th-ink); background: var(--th-gold-soft); border: 1px solid rgba(184, 148, 46, .3); border-radius: var(--th-r-sm);}
+/* 配件标签：**中性**面 + 发丝线 + 正文墨色。
+   原来是金底金边（--th-gold-soft / rgba(184,148,46,.3)），深色下变成一块发闷的橄榄黄，
+   而金色在本站是「比昨天更暖」的语义色，用在雨伞提醒上既不对味也难看（用户两次提到）。
+   原因文字同理，不再用暖色。 */
+.acc { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); padding: 6px 14px; margin: 4px 8px 4px 0; color: var(--th-ink); background: var(--th-surface-2); border: 1px solid var(--th-line); border-radius: var(--th-r-sm);}
 
-.acc .r { color: var(--th-warm-ink); font-size: var(--fs-md); }
+.acc .r { color: var(--th-ink-3); font-size: var(--fs-md); }
+
+/* 配件那一行的**外层框去掉**：模板里的 .panel 包装已经删了，但 .accs 自己
+   仍被「副栏内容块」那类规则套上了面板样式（实测 bg rgb(27,29,32) + 边框 + 10/12 内距）。
+   标签本身已经是中性面 + 发丝线，外面不需要再有一圈。 */
+.ak-aside .accs {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
 
 /* 两个以上配件时不再逐个报「体感 X℃」：说不清是哪一个的功劳，一眼看去还全是同一个
    数字。原因改成鼠标移到**那个配件的框**上才出现——浮在框下方的一小片毛玻璃，
@@ -1251,17 +1267,13 @@ select {
   white-space: nowrap;
   padding: 6px 10px;
   font-size: var(--fs-sm);
-  /* 与站内其它小浮层（.ak-hover-pop、折叠块向上弹的那一框）**同一套材质**：
-     毛玻璃 + 发丝边 + 直角 + 一档抬升。
-     原来这里是单独写的一版 95% 实底（深浅色各一条硬编码），因为当时它还和
-     「配件不计入热阻计算」那张浮层叠在一起、0.76 透度会让底下的亮字透上来。
-     现在两者不再同时出现，统一之后既可读也少一套特例。 */
-  background: var(--ak-glass-strong);
+  /* 与 01 读数浮层同一档：毛玻璃（这一片不属于「后两个」，保持原样）。 */
+  background: var(--ak-glass);
   backdrop-filter: var(--ak-blur);
   -webkit-backdrop-filter: var(--ak-blur);
-  border: 1px solid var(--th-line-2);
+  border: 1px solid var(--th-line);
   border-radius: var(--th-r-sm);
-  box-shadow: var(--th-elev-2);
+  box-shadow: none;
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--th-t), visibility var(--th-t);
@@ -1283,6 +1295,36 @@ select {
 }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
+
+/* 「重置衣柜」入口：**长得和别的折叠行一样**（金色 ◦ + 名称、同字号同字距），
+   但它是一个提交按钮 —— 点它直接进最后的确认弹窗，不再展开任何东西。
+   颜色沿用原来那条危险折叠行的 --th-warm-ink。 */
+.ak-danger-row {
+  display: block;
+  width: 100%;
+  margin: 10px 0 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  letter-spacing: var(--ls-6);
+  color: var(--th-warm-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ak-danger-row::before {
+  content: "\25E6";              /* ◦ 与其它折叠行同一个标记 */
+  margin-right: 6px;
+  color: var(--th-gold);
+  font-size: var(--fs-base);
+}
+.ak-danger-row:hover { color: var(--th-ink); }
+.ak-danger-row:focus-visible {
+  outline: 2px solid var(--th-violet);
+  outline-offset: 3px;
+}
 
 /* ---------------- 提示条 ---------------- */
 .note {
@@ -1456,27 +1498,37 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 /* ---------------- 清单 ---------------- */
 .list { list-style: none; margin: 0; padding: 0; }
 
-/* 衣柜清单：默认只展开五件左右，多出来的在框内滚动。
-   26 件时右栏能拖到约 3000px，想看一眼鞋履要滚很久；现在一屏就够，
-   滚轮/触摸都在框内滚（overscroll-behavior 防止滚到底还把整页带走）。
-   滚动条按发丝线的调子收窄，不要一团黑。 */
+/* 衣柜清单：**框内滚动**，一屏始终露出五张左右卡片，多的在框里滚。
+   2026-10-02 用户澄清：要的是「滑动时卡片自然收起来、页面始终五张左右」，
+   不是「展开全部」按钮 —— 所以回到这版：
+     · 上限按卡片高度算（一张约 96px + 8px 缝 → 五张约 516px）；
+     · 滚轮/触摸只在框内滚，滚到底不把整页带走（overscroll-behavior: contain）；
+     · 滚动条按发丝线的调子收窄。 */
 .layer-panel .list {
-  max-height: min(500px, 62vh);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 2px 0;
+  /* 「四张整 + 第五张露半张」（用户选的方案）：
+     一开始就能看出下面还有，露出的那半张就是「还有一叠」的提示。
+     卡片实测 96px、缝 8px → 一张的步距 104px；四张 416px + 半张 48px = 464px。 */
+  max-height: min(464px, 58vh);
   overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  /* 滚动吸附（用户要求）：卡片滚到顶部就位。proximity = 靠近才吸，不强制每次都对位，
+     手感比 mandatory 松。 */
+  scroll-snap-type: y proximity;
+  /* 不再用 overscroll-behavior: contain。
+     它会让滚轮在清单滚到底时**彻底失效**（页面不接手），手感就是「滚不动、发僵」。
+     去掉之后就是浏览器默认的自然接力：清单内先滚，滚到边界整页接手继续滚。
+     （推荐页右栏的「滚轮不带动整页」是另一处设置，不在这个清单上。） */
+  scrollbar-width: none;        /* 隐藏滚动条（用户要求） */
+  -ms-overflow-style: none;
 }
-.layer-panel .list::-webkit-scrollbar { width: 8px; }
-.layer-panel .list::-webkit-scrollbar-track { background: transparent; }
-.layer-panel .list::-webkit-scrollbar-thumb {
-  background: var(--th-line-2);
-  border-radius: 4px;
-}
-/* 打开「改」时在清单底部留出浮层的高度：浮层是绝对定位的，落在最后一行之外时
-   会被容器下沿切掉（实测差 21px），而这时已经滚到底、再滚不动了。
-   留出空间后既能看到整块浮层，也不会顶掉下面的内容。 */
+.layer-panel .list::-webkit-scrollbar { display: none; }   /* Chromium / Edge */
+/* 打开「改」时在清单底部留出浮层的高度：浮层绝对定位在行下方，落在最后一行之外时
+   会被滚动容器下沿切掉，而那时已经滚到底、再滚不动（实测差 21px）。 */
 .layer-panel .list:has(details.nick-edit[open]) { padding-bottom: 240px; }
-/* 打开「改」的时候把它带到可见范围里（见 ak-wardrobe.js 的 toggle 处理）。 */
+/* 打开「改」时把它带进可见范围（见 ak-wardrobe.js 的 toggle 处理） */
 .layer-panel .list li.is-revealed { scroll-margin-bottom: 12px; }
 
 .list li {
@@ -1492,6 +1544,70 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .list li:last-child { border-bottom: 0; }
 /* 停用的衣物整行压暗（原来是行内 style="opacity:.42"，启用的那些会留下空的 style=""） */
 .list li.is-off { opacity: .42; }
+
+/* 一件一张卡片（原来是一排用发丝线分隔的行）。
+   卡片之间留 8px 缝、卡内 12/14 内距；边框与底色沿用站内「发丝线 + 实底」那套，
+   深色下圆角会跟着令牌变成 0（直角），与全局一致。
+   外层那个 .panel 的框要去掉：卡片自己带框，外面再套一层就成了「框套框」。
+   注意选择器要压过 .panel / .pad-sm，也要压过上面 `.list li:last-child` 的 border-bottom:0。 */
+.layer-panel.panel {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.layer-panel .list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 2px 0;      /* 给焦点环留一点余地，别被裁掉 */
+}
+.layer-panel .list li {
+  padding: 12px 14px;
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-sm);
+  /* 实底而不是 --th-surface：后者在深色是极淡的白纱，背景那层等高线会透进卡片里
+     （实测能看见曲线横穿卡面）。承载文字的面板用实底，这也是全站一致的取向。 */
+  background: var(--th-solid);
+  /* **上下两端都粘**：
+     top  —— 往上滚时卡片停在容器顶部，后一张盖住前一张；
+     bottom —— 还在下沿之外的卡片被「拉」到容器下沿堆起来。
+     错位由 --i / --d 算（模板里逐张给出）：同一叠里每张依次让 6px，
+     于是每张都露出上边，一眼看得出这是「一叠」。
+     卡片少、没有堆叠时这些偏移不起作用（sticky 只在元素要越出视区时才生效）。 */
+  position: sticky;
+  top: calc(var(--i, 0) * 6px);
+  bottom: calc(var(--d, 0) * 6px);
+  /* 滚动吸附的对位点 = 每张卡的上边 */
+  scroll-snap-align: start;
+  scroll-margin-top: 2px;
+  /* 被覆盖的卡片由脚本加 .is-covered（轻微缩小 + 变暗），过渡让它自然 */
+  transition: transform .18s ease, opacity .18s ease,
+              border-color .18s ease;
+}
+/* 被后面那张压住的卡片：轻微缩小 + 变暗（脚本按滚动位置打这个类） */
+.layer-panel .list li.is-covered {
+  transform: scale(.972);
+  transform-origin: top center;
+  opacity: .72;
+}
+
+/* 衣物卡的**选中态**：左侧一道强调色竖条 + 边框转强调色。
+   竖条用 inset 阴影画，不占布局宽度，选中时卡片不会跳。
+   键盘也可达：Tab 到卡片、回车/空格切换（见 ak-wardrobe.js）。 */
+.layer-panel .list li.is-sel {
+  border-color: var(--th-violet);
+  box-shadow: inset 3px 0 0 0 var(--th-violet);
+}
+.layer-panel .list li.is-sel .item-name { color: var(--th-ink); }
+.layer-panel .list li:focus-visible {
+  outline: 2px solid var(--th-violet);
+  outline-offset: 2px;
+}
+/* 关掉动效偏好：不做缩小/变暗的过渡，状态仍生效 */
+@media (prefers-reduced-motion: reduce) {
+  .layer-panel .list li { transition: none; }
+}
+.layer-panel .list li:last-child { border-bottom: 1px solid var(--th-line); }
 
 .item-name {
   font-size: var(--fs-lg);
@@ -2585,6 +2701,13 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
+  /* Q弹从这儿来：脚本在拖动时按指针速度写 --ak-squash（-0.1 ~ +0.14），
+     向右拖 → 横向拉长、纵向压扁；松手后这条 transition 把它弹回原状。
+     原点放在底部中心，压扁时像是「贴在轨道上」。 */
+  transform-origin: 50% 100%;
+  transform: scaleX(calc(1 + var(--ak-squash, 0)))
+             scaleY(calc(1 - var(--ak-squash, 0) * .55));
+  transition: transform .24s cubic-bezier(.22, 1.4, .36, 1);
 }
 .slide-ok-handle:active { cursor: grabbing; }
 /* 只点一下（没拖）时的反馈：往右顶一下再弹回来，告诉用户这东西要拖 */
@@ -2606,12 +2729,24 @@ html[data-ak-kbd] .modal-box.is-slide .slide-ok-handle:focus-visible {
 /* 拖动过程中更不要这个环 */
 .modal-box.is-dragging .slide-ok-handle:focus-visible { outline: none; }
 
-/* 回弹/归位才走过渡；拖动过程由脚本控制（is-animating 不在时是瞬时跟手） */
+/* 回弹/归位才走过渡；拖动过程由脚本控制（is-animating 不在时是瞬时跟手）。
+   曲线带明显过冲（1.6）：从中后段松手会先冲过起点再弹回来。
+   另外松手时不再叠「点一下」的 nudge（见 ak-confirm-drag.js），
+   否则 CSS 动画会盖掉这条过渡，看起来就不弹。 */
 .slide-ok.is-animating .slide-ok-handle {
-  transition: transform .18s cubic-bezier(.22, .61, .36, 1);
+  transition: transform .44s cubic-bezier(.2, 1.6, .32, 1);
 }
 .slide-ok.is-animating .slide-ok-fill {
-  transition: width .18s cubic-bezier(.22, .61, .36, 1);
+  transition: width .44s cubic-bezier(.2, 1.6, .32, 1);
+}
+/* 拖到底、锁定那一下：虫子弹一下（压缩 → 回弹 → 归位） */
+.slide-ok.is-locked .slide-ok-icon {
+  animation: slide-ok-pop .5s cubic-bezier(.2, 1.4, .3, 1);
+}
+@keyframes slide-ok-pop {
+  0%   { transform: scaleX(1.14) scaleY(.84); }
+  45%  { transform: scaleX(.93) scaleY(1.09); }
+  100% { transform: scaleX(1) scaleY(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .slide-ok.is-animating .slide-ok-handle,

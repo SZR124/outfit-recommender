@@ -153,12 +153,13 @@
      拿它当等宽字体会让数字/代码失去对齐。 */
   --th-sans: "LeeeafHei", "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
              "Microsoft YaHei", system-ui, sans-serif;
-  /* 等宽：数字、编号、数据读数用它，保证数字对齐。
-     末尾必须补上中文字体——等宽字体本身没有汉字字形，浏览器会自己回退到宋体，
-     于是「短袖T恤 · 0.17 clo」这类中英混排的行里，中文和数字变成两套字体。
-     补上 "LeeeafHei" 后：英文与数字仍走等宽，汉字用项目自备字体。 */
-  --th-mono: "JetBrains Mono", "Cascadia Code", "Consolas", "LeeeafHei",
-             ui-monospace, monospace;
+  /* 等宽槽位：**数字与拉丁也统一用狸叶黑体**（2026-10-02 用户要求）。
+     原来的顺序是「等宽字体在前、狸叶兜底」，于是数字/用户名/读数走 JetBrains Mono
+     或 Cascadia Code、汉字走狸叶，一行里两套字体。现在狸叶优先：
+     整页只有一套字形，代价是数字变回比例宽度（不再等宽对齐）。
+     等宽字体留在后面，仅仅作为狸叶缺失字形的兜底。 */
+  --th-mono: "LeeeafHei", "JetBrains Mono", "Cascadia Code", "Consolas",
+             "Source Han Sans SC", "Noto Sans SC", ui-monospace, monospace;
 
   /* ---- 动效：从容，有仪式感 ---- */
   --th-t: 240ms cubic-bezier(.22, .61, .36, 1);
@@ -435,7 +436,7 @@
 [data-theme="dark"] .cmp-warm .hero-cmp-delta,
 [data-theme="dark"] .cmp-warm .cmp-badge,
 [data-theme="dark"] .cmp-warm .cmp-delta { color: #ffb700; }
-[data-theme="dark"] .acc .r { color: rgba(255, 183, 0, .9); }
+/* 深色下配件原因也不再用亮黄：与标签同一个中性灰（原来这里把它单独染成 rgba(255,183,0,.9)） */
 [data-theme="dark"] .daynav-item.on .daynav-date { color: #fff500; }
 
 
@@ -520,7 +521,7 @@
   --ak-blur: blur(14px) saturate(1.4);
 }
 [data-theme="dark"] {
-  --ak-glass: rgba(31, 33, 36, .6);
+  --ak-glass: rgba(31, 33, 36, .8);
   --ak-glass-strong: rgba(28, 30, 34, .76);
   --ak-blur: blur(14px) saturate(1.15);
 }

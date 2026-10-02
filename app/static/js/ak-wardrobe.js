@@ -63,25 +63,12 @@
     });
   }
 
-  /** 把包含指定文字的那一块包进 <details>（默认收起） */
-  function foldByText(shell, needle, label, cls) {
-    var leaf = null;
-    Array.prototype.slice.call(shell.querySelectorAll('*')).forEach(function (el) {
-      if (leaf || el.children.length) return;                 // 只认叶子节点，避免命中大容器
-      if ((el.textContent || '').indexOf(needle) >= 0) leaf = el;
-    });
-    if (!leaf) return null;
-
-    // 往上取一个"像卡片/分组"的祖先；取不到就退回直接父节点。
-    // 模板里已经用 data-ak-fold 指名了要折的那一块（就是 raw-body 那个框），
-    // 优先认它——否则会在 .panel 里再套一层，框套框。
-    var block = leaf.closest('[data-ak-fold]')
-             || leaf.closest('.panel, .card, .split-wide > *, section')
-             || leaf.parentElement;
-    if (!block || block === shell || block.tagName === 'FORM') block = leaf.parentElement;
-    if (!block || block === shell) return null;
-    if (block.closest('details.ak-fold')) return null;         // 已经折过就不重复
-
+  /** 把「块」折进 <details>（默认收起）。块由调用方给定，不再靠文字去找。
+      注意这里不要引用调用方作用域里的 shell —— 它在这一层是 undefined，
+      一旦引用就会抛 ReferenceError，把后面整段初始化一起带走（踩过）。 */
+  function foldBlock(block, label, cls) {
+    if (!block || !block.parentNode) return null;
+    if (block.closest('details.ak-fold')) return null;          // 已经折过就不重复
     var d = document.createElement('details');
     d.className = 'ak-fold ak-fold-wide' + (cls ? ' ' + cls : '');
     var s = document.createElement('summary');
@@ -92,14 +79,33 @@
     return d;
   }
 
+  /** 兜底：按文字找块（只给「添加衣物」表单用——它没有 data-ak-fold 标记）。
+      优先认带标记的祖先，避免把「碰巧含这段文字」的大块一起折进去。 */
+  function foldByText(shell, needle, label, cls) {
+    var leaf = null;
+    Array.prototype.slice.call(shell.querySelectorAll('*')).forEach(function (el) {
+      if (leaf || el.children.length) return;                 // 只认叶子节点，避免命中大容器
+      if ((el.textContent || '').indexOf(needle) >= 0) leaf = el;
+    });
+    if (!leaf) return null;
+    var block = leaf.closest('[data-ak-fold]')
+             || leaf.closest('.panel, .card, .split-wide > *, section')
+             || leaf.parentElement;
+    if (!block || block === shell || block.tagName === 'FORM') block = leaf.parentElement;
+    return foldBlock(block, label, cls);
+  }
+
   ready(function () {
     var shell = document.querySelector('.th-in');
     if (!shell) return;
     if (shell.querySelector('.hero')) return;                  // 推荐页交给 ak-layout.js
     if (shell.getAttribute('data-ak-wardrobe') === 'ok') return;
 
-    // 1) 补充模板：那一组是「+ 全类别 / + 学生基础款 / …」按钮
-    var made = foldByText(shell, '全类别', '补充模板');   // 与「求解详情」同款：◦ + 名称
+    // 1) 补充模板：模板里已经标了 data-ak-fold="tpl"，直接折它。
+    //    （原来靠搜「全类别」再往上找块——万一匹配到别的块，就会套错、
+    //     出现两个「补充模板」这种怪状。标记是确定的，搜索只是猜测。）
+    var tplBlock = shell.querySelector('[data-ak-fold="tpl"]');
+    var made = foldBlock(tplBlock, '补充模板');
     hideDupHead(made, '补充模板');
     if (made) made.classList.add('ak-fold-tpl');
 
@@ -113,16 +119,80 @@
       }
     }
 
-    // 3) 危险操作（原「危险操作」区块）：改名「重置衣柜」并折叠起来。
-    //    先按原文字找，找不到再按新名字找，两种都兼容。
-    var danger = foldByText(shell, '重置衣柜', '重置衣柜')
-              || foldByText(shell, '危险操作', '重置衣柜');
-    if (danger) {
-      danger.classList.add('ak-fold-danger');
-      // 展开后里面那行「危险操作」与折叠行重复，一并隐藏
-      // （和上面对补充模板做的是同一件事：折叠行已经报了名字，框里不用再报一遍）
-      hideDupHead(danger, '危险操作');
+    // 3) 危险操作：**不再折叠**。模板里那个表单本身就是一行「◦ 重置衣柜」样式
+    //    （.ak-danger-row），点它直接进确认弹窗，所以这里什么都不用做。
+
+    // 4) 清单不做「展开全部」按钮：用户要的是**框内滚动**（一屏五张左右，
+    //    滚轮在框里滚、滚到底不带动整页），这套完全由 CSS 实现
+    //    （.layer-panel .list 的 max-height + overflow-y）。
+    //    曾经在这里加过 FOLD_AT 折叠按钮，按用户澄清已移除。
+    //
+    // 4.1) 被覆盖的卡片：轻微缩小 + 变暗（.is-covered）。
+    //      粘性堆叠里，前面那些已经被后面那张压住的卡应当「退后」一点。
+    //      判定用几何而不是序号：只要**后面任意一张卡的上边**离这张卡的上边不到 20px，
+    //      就说明它正被压住（正常排布时两张相距约 100px，不会误判）。
+    function paintCovered() {
+      Array.prototype.slice.call(shell.querySelectorAll('.layer-panel .list'))
+        .forEach(function (list) {
+          var lis = Array.prototype.slice.call(list.querySelectorAll('li'));
+          var tops = lis.map(function (li) {
+            return li.getBoundingClientRect().top;
+          });
+          lis.forEach(function (li, i) {
+            var covered = false;
+            for (var j = i + 1; j < lis.length; j++) {
+              if (tops[j] <= tops[i] + 20) { covered = true; break; }
+            }
+            li.classList.toggle('is-covered', covered);
+          });
+        });
     }
+    var paintRaf = 0;
+    function queuePaint() {
+      if (paintRaf) return;
+      paintRaf = window.requestAnimationFrame(function () {
+        paintRaf = 0;
+        paintCovered();
+      });
+    }
+    Array.prototype.slice.call(shell.querySelectorAll('.layer-panel .list'))
+      .forEach(function (list) {
+        list.addEventListener('scroll', queuePaint, { passive: true });
+      });
+    window.addEventListener('resize', queuePaint, { passive: true });
+    paintCovered();
+
+    // 4.2) 衣物卡的**选中态**：点卡片选中，再点取消（单选）。
+    //      点里面的按钮 / 「改」的折叠面板不算选中，免得和操作打架。
+    //      键盘：Tab 到卡片，回车或空格切换。
+    Array.prototype.slice.call(shell.querySelectorAll('.layer-panel .list'))
+      .forEach(function (list) {
+        Array.prototype.slice.call(list.querySelectorAll('li')).forEach(function (li) {
+          if (li.getAttribute('data-ak-sel') === '1') return;
+          li.setAttribute('data-ak-sel', '1');
+          li.setAttribute('tabindex', '0');
+          function toggle() {
+            var on = !li.classList.contains('is-sel');
+            Array.prototype.slice.call(list.querySelectorAll('li.is-sel'))
+              .forEach(function (o) { o.classList.remove('is-sel'); });
+            if (on) li.classList.add('is-sel');
+          }
+          function guarded(e) {
+            return !!(e.target.closest &&
+                      e.target.closest('button, summary, a, input, label, details'));
+          }
+          li.addEventListener('click', function (e) {
+            if (guarded(e)) return;
+            toggle();
+          });
+          li.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (guarded(e)) return;
+            e.preventDefault();
+            toggle();
+          });
+        });
+      });
 
     // 3.5) 分层切换：五层的清单不再一路竖排，改成一条滑动分段——
     //      选中块滑到点的那一层，内容区横向滑走再滑入（与推荐页「活动状态」同一种手感；

@@ -52,6 +52,7 @@
   var max = 0;          // 可拖动距离 = 轨道内宽 − 滑块宽
   var x = 0;            // 当前位移
   var armed = false;    // 这次弹窗是不是滑动确认
+  var dragged = false;  // 本次手势是否真的拖动过（> 6px）
 
   /* ---------------- 位置 ---------------- */
   function measure() {
@@ -72,8 +73,30 @@
   function complete() {
     slide.classList.remove('is-nudge');
     setX(max, true);
+    // 锁定那一下弹一下（.is-locked 触发 CSS 关键帧）
+    slide.classList.remove('is-locked');
+    void slide.offsetWidth;                 // 重排一次，动画才会重放
+    slide.classList.add('is-locked');
+    window.setTimeout(function () { slide.classList.remove('is-locked'); }, 520);
     // 留一点时间让滑块真的走到底（减动效下不等）
     setTimeout(function () { okBtn.click(); }, reduce ? 0 : 150);
+  }
+
+  /* ---------------- Q弹：按指针速度挤压/拉伸 ---------------- */
+  var squashTimer = 0;
+  function squash(px) {
+    // px = 这一次指针移动的水平距离。向右拉长、向左压回，幅度收在 ±0.12 左右
+    var v = Math.max(-0.10, Math.min(0.14, px * 0.014));
+    handle.style.setProperty('--ak-squash', v);
+    if (squashTimer) window.clearTimeout(squashTimer);
+    // 指针停下（没有新的 move 事件）时慢慢回到原形
+    squashTimer = window.setTimeout(function () {
+      handle.style.setProperty('--ak-squash', 0);
+    }, 90);
+  }
+  function unsquash() {
+    if (squashTimer) window.clearTimeout(squashTimer);
+    handle.style.setProperty('--ak-squash', 0);
   }
 
   /* ---------------- 拖动 ---------------- */
@@ -84,17 +107,26 @@
 
     measure();
     setX(0, false);                                // 每次都从头拖
+    unsquash();
     var startX = e.clientX;
+    var lastX = e.clientX;
+    dragged = false;
     box.classList.add('is-dragging');
 
-    function move(ev) { setX(ev.clientX - startX, false); }
+    function move(ev) {
+      setX(ev.clientX - startX, false);
+      squash(ev.clientX - lastX);                  // 速度 → 挤压/拉伸
+      lastX = ev.clientX;
+      if (Math.abs(ev.clientX - startX) > 6) dragged = true;
+    }
     function up() {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       box.classList.remove('is-dragging');
+      unsquash();
       if (max > 0 && x >= max * 0.92) { complete(); }
-      else { setX(0, true); }                      // 没到底：弹回去，什么都不发生
+      else { setX(0, true); }                      // 没到底：弹回去（走弹簧过渡）
     }
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -107,6 +139,10 @@
   handle.addEventListener('click', function (e) {
     if (!armed) return;
     if (e.detail === 0) { complete(); return; }
+    // 拖动过就不算「点一下」：真手感的弹簧归位由 up() 的过渡负责，
+    // 再叠一个 nudge 会盖掉它（CSS 动画优先级高于过渡）——用户反馈
+    // 「移到后半段再归位不够弹」就是这个原因。
+    if (dragged) { dragged = false; return; }
     slide.classList.add('is-nudge');
     setTimeout(function () { slide.classList.remove('is-nudge'); }, 320);
   });

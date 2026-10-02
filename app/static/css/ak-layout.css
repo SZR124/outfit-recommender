@@ -38,27 +38,10 @@ form.ak-2col {
   .ak-aside { margin-top: 6px; }
 }
 
-/* 两栏布局下，右栏**吸附 + 自己滚**。
-   右栏内容（01 热阻求解 / 刻度尺 / 02 配件 / 03 反馈 / 算法运行信息 / 提示）常常高过一屏，
-   以前只能连整页一起滚：读到主栏一半，右栏一滚就把主栏推走，视线要重新找位置。
-   现在右栏停在自己那一列，超出部分在栏内滚；滚轮在栏上只滚栏本身
-   （overscroll-behavior: contain），滚到两端也不会把页面带走。 */
-@media (min-width: 1080px) {
-  .ak-aside {
-    position: sticky;
-    top: 72px;                        /* 吸顶栏约 61px，再留一点余量 */
-    max-height: calc(100vh - 92px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-  .ak-aside::-webkit-scrollbar { width: 8px; }
-  .ak-aside::-webkit-scrollbar-track { background: transparent; }
-  .ak-aside::-webkit-scrollbar-thumb {
-    background: var(--th-line-2);
-    border-radius: 4px;
-  }
-}
+/* 右栏的「吸附 + 自己滚」已按反馈取消（2026-10-02）：观感不好。
+   现在回到原来的行为 —— 右栏在页面流里，跟着整页一起滚，
+   滚轮在它上面就是滚页面，没有栏内滚动条、也没有 sticky。
+   想恢复的话，把刚才那段 @media (min-width: 1080px) 的 .ak-aside 规则加回来即可。 */
 
 /* ---------------- 分节块头（主栏副栏共用） ---------------- */
 .ak-main .sect {
@@ -173,8 +156,10 @@ form.ak-2col {
 .ak-fold > summary {
   cursor: pointer;
   list-style: none;
-  padding: 7px 12px;
-  font-size: var(--fs-sm);
+  /* 行整体压矮：内距 7/12 → 4/10（副栏那条覆盖规则同步改成一样） */
+  padding: 4px 10px;
+  /* 原来 --fs-sm(14px)，用户觉得小：提到 --fs-md(16px)，与副栏其它小标题同档 */
+  font-size: var(--fs-md);
   letter-spacing: var(--ls-2);
   color: var(--th-ink-2);
   display: flex;
@@ -254,9 +239,12 @@ form.ak-2col {
 .ak-aside > .ak-hover > .sect::after { background: var(--th-line-2); }
 .ak-aside > .ak-hover > .sect { margin-bottom: 0; }
 
-/* 副栏内的折叠条：与标题同宽同边距，视觉上成为它的下一行 */
-.ak-aside .ak-fold { margin: 0 0 10px; }
-.ak-aside .ak-fold > summary { padding: 9px 12px; }
+/* 副栏内的折叠条：与标题同宽同边距，视觉上成为它的下一行。
+   2026-10-02：行整体压矮——内距 9/12 → 4/10、下外边距 10 → 6（字号保持 16px）。
+   副栏这条内距原本覆盖了 .ak-fold > summary 的 7/12，所以两处一起改成同一组值，
+   免得页面里的折叠条与副栏的不一致。 */
+.ak-aside .ak-fold { margin: 0 0 6px; }
+.ak-aside .ak-fold > summary { padding: 4px 10px; }
 
 /* 热阻说明文字（如「你比理论模型怕冷」）常显，只有数字行走 hover */
 .ak-hover .strip-note { display: block; }
@@ -432,6 +420,10 @@ form.ak-2col {
 /* OVERLAY-POP：读数以浮层形式覆盖在下方内容之上，而不是撑开布局。
    之前是把它们插进正常流，展开时整列被顶下去、观感很乱。
    浮层需要：绝对定位 + 不透明底 + 阴影（浮起来才有层次）+ 高 z-index。 */
+/* 浮层材质。
+   01 热阻读数：**保持毛玻璃**（60% + 模糊 + 极淡发丝边 + 无投影）——用户认这一版。
+   02 配件 / 03 反馈：见下面 .ak-hover-pop-gear，那两块要**实底**，
+   因为它们的说明下面直接压着别的框，半透明会把那张框透出来（用户：「文字底部有两个框」）。 */
 .ak-hover-pop {
   position: absolute;
   top: 100%;
@@ -440,16 +432,31 @@ form.ak-2col {
   z-index: 40;
   display: none;
   margin-top: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--th-line-2);
-  border-radius: 2px;
-  background: var(--th-surface-3);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .22);
+  padding: 12px 14px;
+  /* 边框去掉：分节标题本身已经是一个框，浮层再描一圈就成了「上下两个框」。
+     现在浮层只是一片 .8 的底板，浮在标题下面，不再自己画框。 */
+  border: 0;
+  border-radius: var(--th-r-sm);
+  background: var(--ak-glass);
+  backdrop-filter: var(--ak-blur);
+  -webkit-backdrop-filter: var(--ak-blur);
+  box-shadow: none;
   text-align: left;
 }
 .ak-hover:hover .ak-hover-pop,
 .ak-hover:focus-within .ak-hover-pop { display: block; }
+
+/* 浮层里的说明块**不要再自带「实底 + 边框 + 内距」**：
+   .acc-note（02）和 .ak-fb-notes（03）原本是页面上的独立小卡片，搬进浮层之后
+   就成了「浮层里再套一个实底框」——用户看到的就是这个（「我不要实底」）。
+   浮层自己已经是底板，内层只留文字。 */
+.ak-hover-pop .acc-note,
+.ak-hover-pop .ak-fb-notes {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
 
 /* 浮层里的读数恢复成正常一行一项（外层那条隐藏规则会误伤） */
 .ak-hover-pop .strip-item {
@@ -515,9 +522,9 @@ form.ak-2col {
   line-height: 1.5 !important;
 }
 
-/* GEAR-POPUP：配件提示用和热阻读数同一套浮层。
-   弹窗里的内容恢复成正常字号与正文色——之前那版把说明压到很小，
-   用户反馈又太小。可见部分只留标题，信息移入浮层。 */
+/* GEAR-POPUP：配件提示（02）与穿着反馈说明（03）共用这个类。
+   材质**与 01 完全一致**（.8 毛玻璃 + 极淡发丝边 + 无投影）——用户明确不要实底。
+   这里只保留它俩自己需要的尺寸与排版。 */
 .ak-hover-pop-gear {
   padding: 12px 14px;
   min-width: 260px;
@@ -529,9 +536,12 @@ form.ak-2col {
   margin: 0 0 6px !important;
 }
 .ak-hover-pop-gear > *:last-child { margin-bottom: 0 !important; }
-/* 雨伞标签保留自己的强调色与体量 */
-.ak-hover-pop-gear .chip,
-.ak-hover-pop-gear > *:first-child {
+/* 「雨伞标签保留自己的强调色与体量」——这句原本还带着一条 `.ak-hover-pop-gear > *:first-child`，
+   那是「标签被搬进浮层」那版设计留下的：那时第一个子元素是标签；
+   现在浮层里第一个子元素是**说明文字**，于是整句说明被染成了 --th-warm-ink
+   （深色下就是亮黄 rgb(255,245,0)，用户：「不要黄字」）。
+   去掉那半句，文字回到上面 .ak-hover-pop-gear > * 的统一墨色。 */
+.ak-hover-pop-gear .chip {
   font-size: var(--fs-lg) !important;
   color: var(--th-warm-ink) !important;
 }
@@ -554,12 +564,12 @@ form.ak-2col {
 .ak-gear-keep .chip { display: inline-block; }
 
 /* GEAR-NEUTRAL：雨伞标签改成中性样式。
-   上一版套了 --th-warm-ink（金）与 --th-gold-soft 底——那套颜色是
-   「比昨天更暖」的语义色，用在雨伞提醒上既不对味、深色下还成了一块
-   发闷的橄榄黄。这里改成与站内其它标签一致的：中性面 + 发丝线 + 正文墨色，
-   只有数值（59%）用主色提一下。 */
-.ak-gear-keep > *,
-.ak-hover-pop-gear > *:first-child {
+   注意这里**只针对留在页面里的那份**（.ak-gear-keep）。
+   原来还带了一条 `.ak-hover-pop-gear > *:first-child` —— 那是「标签被搬进浮层」
+   那版设计留下的：那时浮层第一个子元素是标签；现在标签留在外面、浮层里第一个
+   子元素是**说明文字**，于是那段说明被套上了标签的实底 + 边框 + 内距，
+   看起来就是浮层里又有一个框（用户：「我不要实底」）。 */
+.ak-gear-keep > * {
   color: var(--th-ink) !important;
   background: var(--th-surface-2) !important;
   border: 1px solid var(--th-line-2) !important;
@@ -614,13 +624,12 @@ form.ak-2col {
 /* 展开后不加分隔线：下面的正文自带 1px 边框，两道线会叠成双层 */
 .ak-fold-wide[open] > summary { border-bottom: 0 !important; }
 
-/* DROP-UP：这两个块在左栏最底部（补充模板、重置衣柜）。往下展开时内容会越过屏幕底
-   —— 实测「补充模板」超出视口 117px、「重置衣柜」64px，而整页只剩 127px 可滚，
-   所以展开后要先滚页面才看得全。改成向上弹：标题原地不动，框浮在它上方，
-   正好落在本来就空着的位置，也不推动下面的东西。 */
+/* DROP-UP：**只给「补充模板」**用。
+   「重置衣柜」按用户反馈改回之前的样子：向下正常展开（不是浮层），所以这里用
+   :not(.ak-fold-danger) 把它排除掉——它展开时照旧把下面的内容往下撑。 */
 .ak-fold-wide { position: relative; }
-.ak-fold-wide[open] { z-index: 40; }
-.ak-fold-wide[open] > *:not(summary) {
+.ak-fold-wide[open]:not(.ak-fold-danger) { z-index: 40; }
+.ak-fold-wide[open]:not(.ak-fold-danger) > *:not(summary) {
   position: absolute;
   left: 0;
   right: 0;
@@ -647,18 +656,26 @@ form.ak-2col {
 /* NO-LAYERING：收掉「颜色分层」。
    深色主题原本有四级底色（页面 #17181b → 面板 #1f2124 → 次级面 #24262a
    → 浮层 #282a2e），每嵌套一层就多一道台阶，于是出现一条条深浅不一的色带，
-   就是用户说的颜色分层。这里把四个面令牌收成同一个底色，
+   就是用户说的颜色分层。这里把四个面令牌收成同一个值，
    层次改由 1px 发丝线与方角来区分——和站内其余处理一致。
-   浮层（hover 弹窗）仍靠边框 + 阴影浮起来，不靠更亮的底。 */
+   浮层（hover 弹窗）仍靠边框 + 阴影浮起来，不靠更亮的底。
+
+   2026-10-02 调整：用户反馈「深色有点暗」，选择**只提面、不动底**——
+   四个面统一从 #1b1d20 提到 #23262a（页面底 --th-bg 仍是 #17181b）。
+   四个值保持一致，所以之前消掉的色带不会回来。 */
 [data-theme="dark"] {
-  --th-solid: #1b1d20;
-  --th-surface: #1b1d20;
-  --th-surface-2: #1b1d20;
-  --th-surface-3: #1b1d20;
+  --th-solid: #23262a;
+  --th-surface: #23262a;
+  --th-surface-2: #23262a;
+  --th-surface-3: #23262a;
 }
 /* 浮层需要轻微可辨：给一点极淡的提亮 + 阴影，避免和卡片完全溶在一起。
    材质与弹窗一致：毛玻璃（半透明 + 背景模糊），比正文卡片更实一点。 */
-[data-theme="dark"] .ak-hover-pop,
+[data-theme="dark"] .ak-hover-pop {
+  /* 三块浮层统一这一档：.8 毛玻璃（用户：不要实底） */
+  background: var(--ak-glass) !important;
+  box-shadow: none !important;
+}
 [data-theme="dark"] .modal-box {
   background: var(--ak-glass-strong) !important;
   backdrop-filter: var(--ak-blur);

@@ -132,35 +132,21 @@
     </div>
 
     {% if total > 0 %}
-    {# 这个块只要「动作 + 一句说明」：它是一次性入口，不是数据面板。
-       把「将移除多少件、参数保不保留」摊成五行表格是啰嗦——那些话在点下去之后
-       的确认弹窗里会说清楚，那里才是需要看细节的地方。 #}
-    <div class="panel pad-sm raw-body" data-ak-fold="danger" style="margin-top:14px">
-      <div class="tech" style="margin-bottom:12px">危险操作</div>
-      <form method="post" action="{{ url_for('wardrobe.reset') }}"
-            data-confirm-title="重置衣柜"
-            data-confirm-danger
-            {# 整柜清空不可撤销，弹窗里的「确定」换成拖到最右的滑块（见 js/ak-confirm-drag.js）；
-               单件「移除」仍是一次点击确认——那件事小得多，不该加摩擦。 #}
-            data-confirm-slide
-            data-confirm="将移除全部 {{ total }} 件衣物，回到未录入的状态，此操作不可撤销。
+    {# 重置衣柜：**只有一行**，长得和别的折叠行一模一样（金色 ◦ + 名称），
+       但它本身是提交按钮——点它直接出最后那道确认弹窗（拖到最右才执行）。
+       之前是「折叠行 → 展开 → 红按钮」两步，现在两步都去掉了。 #}
+    <form method="post" action="{{ url_for('wardrobe.reset') }}"
+          data-confirm-title="重置衣柜"
+          data-confirm-danger
+          data-confirm-slide
+          data-confirm="将移除全部 {{ total }} 件衣物，回到未录入的状态，此操作不可撤销。
 
 · 已积累的冷暖偏好参数会保留
-· 单品级校准将被重置（衣物已不存在）">
+· 单品级校准将被重置（衣物已不存在）
+· 想从零重新录入时使用；只想删一件，用每行右侧的「移除」">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-quiet btn-sm btn-block"
-                style="justify-content:flex-start; color:var(--ak-accent-red)">
-          重置衣柜（{{ total }} 件）
-        </button>
-      </form>
-      {# 这里其实是两件事：这个按钮是干什么用的、以及「只想删一件」该走哪。
-         原来挤在一条里，窄屏还会从句子中间硬折（读起来就是半句话）。
-         各占一行，一行一个意思。 #}
-      <div class="tiny dim row-note">
-        <span>想从零重新录入时使用</span>
-        <span>单件衣物可逐个「移除」</span>
-      </div>
-    </div>
+      <button type="submit" class="ak-danger-row">重置衣柜</button>
+    </form>
     {% endif %}
   </div>
 
@@ -214,7 +200,11 @@
           </div>
           <ul class="list">
             {% for it in items %}
-            <li{{ ' class="is-off"' if not it.active }}>
+            {# --i / --d 给 CSS 用：i = 从前往后的序号，d = 从后往前的序号。
+               粘性堆叠靠它们算错位（同一层里每张卡依次让 6px），
+               这样卡片数量变了也不用改 CSS（原先写死 nth-child(5..10) 就会错）。 #}
+            <li style="--i: {{ loop.index0 }}; --d: {{ loop.revindex0 }}"
+                {% if not it.active %}class="is-off"{% endif %}>
               <div style="flex:1; min-width:0">
                 {# 备注与档位就地编辑：一个「改」展开两项，取消可收回。
                    用 details/summary 而非 JS 显隐——原生元素即可用，

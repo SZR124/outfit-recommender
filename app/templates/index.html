@@ -309,18 +309,24 @@
   {# clo 标尺：把「理论基线 → 目标热阻」这条链路画在同一根尺子上，
      一眼能看出个性化把目标挪了多少。刻度沿用页面已有的读数刻度语言。
      数值在上面的链路里已经写过，所以这里对辅助技术隐藏，纯视觉。
-     两值相同（个人修正为 0）时不再重复标注基线——标两个一样的数字是噪音。 #}
+     两值相同（个人修正为 0）时不再重复标注基线——标两个一样的数字是噪音。
+
+     量程**跟着数据走**：上限 = max(1.5, 两个数值里较大的那个向上取整 + 0.5)。
+     原来固定 1.5，当目标热阻 3.00 clo 时指针被算到 200% 的位置、直接画到尺子外面，
+     用户看到的就是「坐标卡尺没了」。取「两个值」是为了基线标记也不会跑出去。 #}
+  {% set ruler_top = [r.target_user, r.target_raw] | max %}
+  {% set ruler_max = [1.5, (ruler_top | round(0, 'ceil')) + 0.5] | max %}
   <div class="ruler" aria-hidden="true">
     <div class="ruler-track">
       <span class="ruler-mark is-base"
-            style="--p: {{ '%.2f'|format(r.target_raw / 1.5 * 100) }}%"
+            style="--p: {{ '%.2f'|format(r.target_raw / ruler_max * 100) }}%"
             data-v="{{ '%.2f'|format(r.target_raw) if (r.target_user - r.target_raw)|abs >= 0.02 else '' }}"></span>
       <span class="ruler-mark is-user"
-            style="--p: {{ '%.2f'|format(r.target_user / 1.5 * 100) }}%"
+            style="--p: {{ '%.2f'|format(r.target_user / ruler_max * 100) }}%"
             data-v="{{ '%.2f'|format(r.target_user) }}"></span>
     </div>
     <span class="ruler-end is-left">0</span>
-    <span class="ruler-end is-right">1.5 clo</span>
+    <span class="ruler-end is-right">{{ '%g'|format(ruler_max) }} clo</span>
   </div>
 
   <details class="raw">
@@ -354,12 +360,12 @@
      只有一个配件时，「体感 X℃」直接写在框里；两个以上就不写了——说不清是哪一个
      的功劳，一眼看去还全是同一个数字——改成鼠标移到那个配件的框上才出原因。
      那句「不计入热阻计算」的说明放在面板**外面**，方便脚本单独把它收进 hover 浮层。 #}
-  <div class="panel pad-sm">
-    <div class="accs{{ ' accs-multi' if r.accessories|length > 1 }}">
-      {% for a in r.accessories %}
-        <span class="acc" tabindex="0">{{ a.label }} <span class="r">{{ a.reason }}</span></span>
-      {% endfor %}
-    </div>
+  {# 配件直接摆在副栏上，**不再套一层 .panel 框**（用户：外层的边框去掉）。
+     标签自己已经是「中性面 + 发丝线」，外面再包一圈框就成了框套框。 #}
+  <div class="accs{{ ' accs-multi' if r.accessories|length > 1 }}">
+    {% for a in r.accessories %}
+      <span class="acc" tabindex="0">{{ a.label }} <span class="r">{{ a.reason }}</span></span>
+    {% endfor %}
   </div>
   <div class="acc-note tiny dim">
     配件不计入热阻计算，作为独立的体感补偿建议输出。
@@ -427,11 +433,9 @@
       <div class="hint">用于个性化调整围巾 / 帽子 / 手套的提示时机</div>
     </div>
 
-    <div class="field">
-      <label class="label" for="note">补充说明</label>
-      <textarea name="note" id="note" class="textarea" rows="2"
-                placeholder="例如：上午刚好，下午起风后有点冷"></textarea>
-    </div>
+    {# 「补充说明」输入框已去掉（用户：反正也没用）。
+       后端 recommend.py 只把它原样存进 feedback.note，没有任何解析或计算依赖，
+       所以移除输入框不影响任何逻辑：该列从此一直是空的。 #}
 
     <button type="submit" class="btn btn-primary">提交反馈</button>
   </div>
