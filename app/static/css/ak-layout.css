@@ -176,3 +176,34 @@ form.ak-2col {
    让每项均分宽度、并给折叠条整行宽——栏内因此不留空档。 */
 .ak-main .hero-metrics > .metric { flex: 1 1 0; min-width: 0; }
 .ak-main .hero .ak-fold { width: 100%; }
+
+/* HOVER-REVEAL：热阻求解默认只显示标题，鼠标移上去才弹出四行读数
+   ---- 收起时副栏保持干净（只有三行标题），要看得具体数值时再移上去。
+   触屏没有 hover，用 @media (hover: none) 让它常显，免得内容永远看不到。 */
+.ak-hover { position: relative; }
+.ak-hover .strip,
+.ak-hover .ruler,
+.ak-hover details.raw { display: none; }
+.ak-hover:hover .strip,
+.ak-hover:hover .ruler,
+.ak-hover:hover details.raw,
+.ak-hover:focus-within .strip,
+.ak-hover:focus-within .ruler,
+.ak-hover:focus-within details.raw { display: block; }
+
+/* 悬停时标题给一点可展开的提示：左缘信号色变实 + 文字变亮 */
+.ak-hover > .sect { cursor: help; transition: border-color .15s ease, color .15s ease; }
+.ak-hover:hover > .sect {
+  border-left-color: var(--th-violet);
+  background: var(--th-surface-2);
+}
+.ak-hover:hover > .sect .sect-label { color: var(--th-ink); }
+
+/* 键盘可达：Tab 到标题也能展开（标题加 tabindex 由脚本负责的话；
+   这里先保证 focus-within 生效，鼠标之外的手段也能看到读数）。 */
+
+@media (hover: none) {
+  .ak-hover .strip,
+  .ak-hover .ruler,
+  .ak-hover details.raw { display: block; }
+}
