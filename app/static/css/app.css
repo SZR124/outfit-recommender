@@ -2323,15 +2323,15 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   border-radius: 0;
   overflow: visible;
 }
-/* 轨道是一条线，2px，画在通行行的中线上（与「取消」对齐）。
-   它从虫子**身后**穿过：重叠处被虫子挡住，两侧接着延伸——
-   像滑块在轨道上，而不是线压在图标下面。 */
+/* 轨道是一条线，2px，画在虫子的**脚下**：虫子压在线上面，
+   线从它身后两侧延伸出去。抓手本身与「取消」同轴（见下面 align-items: center），
+   所以虫子不会显得沉在下面。 */
 .modal-box.is-slide .slide-ok::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 23px;
+  top: 44px;
   height: 2px;
   background: var(--th-line-2);
   pointer-events: none;
@@ -2341,17 +2341,17 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .slide-ok-fill {
   position: absolute;
   left: 0;
-  top: 23px;
+  top: 44px;
   height: 2px;
   width: 0;
   background: var(--ak-accent-red);
   pointer-events: none;
 }
 
-/* 提示文字贴在线上方，不跟线打架；拖动时压暗，让视线跟着虫子走 */
+/* 提示文字贴在线的上方右端；拖动时压暗，让视线跟着虫子走 */
 .slide-ok-label {
   position: absolute;
-  top: 0;
+  bottom: 8px;
   right: 0;
   font-size: var(--fs-sm);
   letter-spacing: var(--ls-3);
