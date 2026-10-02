@@ -178,43 +178,68 @@
                     <summary class="nick-btn" title="修改备注与厚薄档位">改</summary>
                     {# 面板单独包一层：展开时整层绝对定位到本行下方（见 app.css 的
                        .nick-edit[open] > .nick-panel）。这样「改」留在名字那一行
-                       不换行，行高也只由名字与信息行决定。 #}
+                       不换行，行高也只由名字与信息行决定。
+
+                       面板是浮层，会把下面几行盖住，所以开头要写明「在改哪一件」，
+                       否则它看起来像一张没有归属的框。
+                       两个表单各成一组（小标签 + 控件行），组间用发丝线分隔。 #}
                     <div class="nick-panel">
-                    <form method="post" action="{{ url_for('wardrobe.rename', item_id=it.id) }}"
-                          class="nick-form">
+                      <div class="nick-head">
+                        <span class="nick-title">{{ it.name }}</span>
+                        <span class="nick-sub">修改备注与厚薄档位</span>
+                      </div>
+
+                      <form method="post" action="{{ url_for('wardrobe.rename', item_id=it.id) }}"
+                            class="nick-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      <input type="text" name="nickname" class="input nick-input" aria-label="备注名称"
-                             value="{{ it.nickname }}" maxlength="16"
-                             placeholder="{{ it.category }}" autocomplete="off">
-                      <button class="btn btn-ghost btn-xs">保存备注</button>
-                    </form>
-                    {% if it.has_tiers %}
-                    <form method="post" action="{{ url_for('wardrobe.set_tier', item_id=it.id) }}"
-                          class="nick-form">
+                        <label class="nick-label" for="nick_{{ it.id }}">备注名称</label>
+                        <div class="nick-row">
+                          <input type="text" name="nickname" id="nick_{{ it.id }}"
+                                 class="input nick-input"
+                                 value="{{ it.nickname }}" maxlength="16"
+                                 placeholder="{{ it.category }}" autocomplete="off">
+                          <button class="btn btn-ghost btn-xs">保存备注</button>
+                        </div>
+                      </form>
+
+                      {% if it.has_tiers %}
+                      <form method="post" action="{{ url_for('wardrobe.set_tier', item_id=it.id) }}"
+                            class="nick-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      {% if it.anchor_options %}
-                      {# 跟哪件比：同类别、启用、非自己。服务端渲染，无需脚本 #}
-                      <label class="label" for="anchor_{{ it.id }}">跟哪件比</label>
-                      <select name="anchor_item_id" id="anchor_{{ it.id }}" class="select nick-input">
-                        <option value="0" {{ 'selected' if not it.anchor_id }}>按类别默认（不跟别的比）</option>
-                        {% for o in it.anchor_options %}
-                        <option value="{{ o.id }}" {{ 'selected' if o.id == it.anchor_id }}>{{ o.name }}</option>
-                        {% endfor %}
-                      </select>
+                        <span class="nick-label">厚薄档位</span>
+                        {% if it.anchor_options %}
+                        {# 跟哪件比单独占一行：它和档位单选挤在同一行时，
+                           下拉框会被压到不足文字宽（实测「按类别默认（不跟别的比）」
+                           被截成「按类别默认（不」）。 #}
+                        <div class="nick-row">
+                          {# 跟哪件比：同类别、启用、非自己。服务端渲染，无需脚本 #}
+                          <label class="nick-ib" for="anchor_{{ it.id }}">跟哪件比</label>
+                          <select name="anchor_item_id" id="anchor_{{ it.id }}"
+                                  class="select nick-select">
+                            <option value="0" {{ 'selected' if not it.anchor_id }}>按类别默认（不跟别的比）</option>
+                            {% for o in it.anchor_options %}
+                            <option value="{{ o.id }}" {{ 'selected' if o.id == it.anchor_id }}>{{ o.name }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                        {% endif %}
+                        <div class="nick-row">
+                          <div class="nick-radios" role="radiogroup" aria-label="厚薄档位">
+                            {% for token in TIER_TOKENS %}
+                            <label class="check">
+                              <input type="radio" name="clo_tier" value="{{ token }}"
+                                     {{ 'checked' if it.tier == token }}> {{ TIER_LABELS[token] }}
+                            </label>
+                            {% endfor %}
+                          </div>
+                          <button class="btn btn-ghost btn-xs">保存档位</button>
+                        </div>
+                        <div class="hint nick-hint">
+                          {%- if it.anchor_options %}薄一些 / 厚一些是相对上面那件衣服而言{% else %}这类还没有别的衣服，按标准档位{% endif -%}
+                          {%- if it.clo_override is none %}；当前未设档位{% endif %}
+                        </div>
+                      </form>
                       {% endif %}
-                      {% for token in TIER_TOKENS %}
-                      <label class="check">
-                        <input type="radio" name="clo_tier" value="{{ token }}"
-                               {{ 'checked' if it.tier == token }}> {{ TIER_LABELS[token] }}
-                      </label>
-                      {% endfor %}
-                      <button class="btn btn-ghost btn-xs">保存档位</button>
-                    </form>
-                    <div class="hint nick-hint">
-                      {%- if it.anchor_options %}薄一些 / 厚一些是相对上面那件衣服而言{% else %}这类还没有别的衣服，按标准档位{% endif -%}
-                      {%- if it.clo_override is none %}；当前未设档位{% endif %}
-                    </div>
-                    {% endif %}
                     </div>
                   </details>
                 </div>

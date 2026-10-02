@@ -1228,23 +1228,111 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
    截图里能看到下层文字透出来）。把展开的那一行整体抬起即可。 */
 .list li:has(.nick-edit[open]) { z-index: 40; }
 
+/* 展开态的「改」保持行内，不换行 */
+.nick-edit[open] > summary { display: inline-block; }
+
 .nick-edit[open] > .nick-panel {
   position: absolute;
   left: 0;
-  right: 0;
   top: 100%;
   z-index: 30;
-  margin-top: 6px;
-  padding: 14px 16px;
+  /* 不再拉满整行：面板里只有两组控件，通栏会显得空荡。
+     440px 刚好容下「输入框 + 保存备注」与「档位单选 + 保存档位」两行，
+     读起来像一张贴在本行下方的浮层卡片；窄屏（<440px）自动退回整行宽。 */
+  width: min(100%, 440px);
+  margin-top: 8px;
+  padding: 14px 16px 16px;
   background: var(--th-solid);
   border: 1px solid var(--th-line-2);
   border-radius: var(--th-r-md);
   box-shadow: var(--th-elev-3);
+  /* 入场：从「改」字那一点放大出现。
+     面板左边缘对齐行首，而「改」跟在衣物名后面——原点写死成百分比就会
+     从面板的另一头弹出来，所以位置由 js/ak-wardrobe.js 量好后写进
+     --nick-ox（JS 没跑起来时回落到 0 0：仍是从行首长出来，不会从正中间炸开）。 */
+  transform-origin: var(--nick-ox, 0) 0;
+  animation: nick-panel-in .18s cubic-bezier(.2, .7, .3, 1) both;
 }
-.nick-edit[open] > summary { display: inline-block; }
-/* 浮层里的两个表单不再需要各自的外边距 */
-.nick-panel .nick-form { margin-top: 0; }
-.nick-panel .nick-form + .nick-form { margin-top: 10px; }
+
+@keyframes nick-panel-in {
+  from { opacity: 0; transform: scale(.94) translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 尊重"减少动态效果"：浮层照旧出现在同一位置，只是不再缩放淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .nick-edit[open] > .nick-panel { animation: none; }
+}
+
+/* 抬头：浮层会盖住后面几行，不写清「在改哪一件」就像一个没有归属的框 */
+.nick-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--th-line);
+}
+.nick-title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--th-ink);
+}
+.nick-sub {
+  font-family: var(--th-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-5);
+  color: var(--th-ink-3);
+}
+
+/* 两个表单各成一组：上行小标签，下行控件。组间一条发丝线。
+   标签沿用 .tech 那一族的等宽小字，但去掉圆环——它是控件组的名字，
+   不该再抢一个几何标记的注意力（页面里每个 .tech 都是一个章节的开头）。 */
+.nick-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: 0;
+}
+.nick-form + .nick-form {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--th-line);
+}
+.nick-label {
+  font-family: var(--th-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-5);
+  color: var(--th-ink-3);
+}
+.nick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* 两行的「保存」都贴到面板右边缘（控件在左、动作在右）：
+   一行里只有一个短按钮时，紧跟在控件后面会显得那截空白是没排完的；
+   对齐到同一条右边线后，两张表单读起来才像同一张卡片里的两组。 */
+.nick-row > .btn { margin-left: auto; }
+/* 档位单选的每一项都不换行：「薄一些」被折成两行会看不清哪个圈配哪个词 */
+.nick-radios { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; }
+.nick-row .check { white-space: nowrap; }
+/* 「跟哪件比」是 select 的行内说明，不能沿用 .label（块级 + 下边距 10px，
+   会把下拉框挤到下一行去） */
+.nick-ib {
+  font-size: var(--fs-sm);
+  color: var(--th-ink-3);
+  white-space: nowrap;
+}
+.nick-hint {
+  margin-top: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
 
 /* 「改」与其他动作按钮统一为无边框文字动作：
    原先它带边框、字号 11.5px，和右栏 .btn-quiet 的「停用 / 移除」不是同一种
@@ -1273,22 +1361,23 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   border-color: var(--th-line);
 }
 
-.nick-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-  margin-top: 8px;
-}
+/* 备注输入框：占满除「保存备注」之外的整行——16 字的备注名要看得全，
+   尾部留一截空白反而像是没排满。 */
 .nick-input {
-  flex: 1;
-  min-width: 150px;
-  max-width: 280px;
-  padding: 6px 10px;
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 8px 10px;
   font-size: var(--fs-md);
 }
-.nick-hint { margin-top: 0; }
+
+/* 跟哪件比的下拉框：这一行只有它一个控件，就让它把宽度用满——
+   原生下拉的宽度是按当前选中项定的，留窄了会把长衣物名截掉 */
+.nick-select {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 8px 30px 8px 10px;   /* 右侧 30px 留给 .select 的箭头 */
+  font-size: var(--fs-md);
+}
 
 .item-meta {
   font-family: var(--th-mono);
@@ -2111,6 +2200,14 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
      行高会随之增加，26 件的列表在手机上更长，但换取不误触。 */
   .list .btn-xs,
   .list .nick-btn { min-height: 44px; }
+  /* 「改」浮层里的备注输入框：手机上的按钮更宽（触控目标 44px），
+     160px 的 flex 基准会把「保存备注」挤到下一行去，收窄基准让两者同排。
+     输入框自己会伸长补满余下的宽度，字不会因此被截。 */
+  .nick-input { flex-basis: 110px; }
+  /* 「跟哪件比」这一行：手机上放不下「标签 + 下拉」，下拉只剩 157px，
+     长衣物名会被截（实测「按类别默认（不跟别的比）」要 216px）。
+     让它独占一行：flex-basis 100% 会把标签挤到上一行，下拉则拿满整行。 */
+  .nick-select { flex-basis: 100%; }
   /* 只限高度还不够：320px 下「改」只有 38px 宽、主题开关 41px 宽。
      min-width 保证两个方向都够 44px（WCAG 2.5.5 的触控目标建议值）。 */
   .btn-xs,
