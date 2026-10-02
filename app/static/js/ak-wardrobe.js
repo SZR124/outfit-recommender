@@ -51,7 +51,17 @@
     if (shell.getAttribute('data-ak-wardrobe') === 'ok') return;
 
     // 1) 补充模板：那一组是「+ 全类别 / + 学生基础款 / …」按钮
-    var made = foldByText(shell, '全类别', '展开补充模板');
+    var made = foldByText(shell, '全类别', '补充模板');   // 与「求解详情」同款：◦ + 名称
+    if (made) {
+      // 展开后里面那行「补充模板」与折叠行重复，隐藏掉
+      Array.prototype.slice.call(made.querySelectorAll('*')).forEach(function (el) {
+        if (el === made.querySelector('summary')) return;
+        if (el.children.length) return;
+        if ((el.textContent || '').trim() !== '补充模板') return;
+        var row = el.closest('div, p, span') || el;
+        row.style.display = 'none';
+      });
+    }
     if (made) made.classList.add('ak-fold-tpl');
 
     // 2) 手机端折叠「添加衣物」表单（桌面端保持展开，鼠标操作更方便）

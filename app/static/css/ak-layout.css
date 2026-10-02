@@ -596,3 +596,29 @@ form.ak-2col {
   color: var(--th-ink-3) !important;
   line-height: 1.75 !important;
 }
+
+/* FOLD-TPL-RAW：衣柜「补充模板」展开后与「求解详情 / 算法运行信息」同款——
+   透明、无框、行与行之间用发丝线，四个模板按钮平铺成行而不是塞进一张卡。 */
+.ak-fold-tpl { border: 0 !important; background: none !important; }
+.ak-fold-tpl > *:not(summary) {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.ak-fold-tpl .btn,
+.ak-fold-tpl a.btn {
+  display: flex !important;
+  width: 100% !important;
+  justify-content: flex-start;
+  text-align: left;
+  border: 0 !important;
+  border-bottom: 1px solid var(--th-line) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 9px 0 !important;
+  font-size: var(--fs-md) !important;
+  color: var(--th-ink-2) !important;
+}
+.ak-fold-tpl .btn:last-child { border-bottom: 0 !important; }
