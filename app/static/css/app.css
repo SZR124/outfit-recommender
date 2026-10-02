@@ -2289,23 +2289,24 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  align-items: flex-end;              /* 抓手贴底 → 脚正好落在轨道线上 */
-  height: 56px;                       /* 上留给提示文字，下给 40px 的虫子 */
+  align-items: center;                /* 抓手居中 → 线正好落在「取消」的中线上 */
+  height: 48px;                       /* 40px 的虫子 + 上下各 4px */
   padding: 0;
   background: none;
   border: 0;
   border-radius: 0;
   overflow: visible;
 }
-/* 轨道就是一条线，画在虫子**脚下**（不是穿过它身子），
-   于是那只虫子看起来是站在线上被拖走。原来的「朱红淡底 + 描边槽」收掉了。 */
+/* 轨道是一条线，2px，画在通行行的中线上（与「取消」对齐）。
+   它从虫子**身后**穿过：重叠处被虫子挡住，两侧接着延伸——
+   像滑块在轨道上，而不是线压在图标下面。 */
 .modal-box.is-slide .slide-ok::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 52px;
-  height: 1px;
+  top: 23px;
+  height: 2px;
   background: var(--th-line-2);
   pointer-events: none;
 }
@@ -2314,8 +2315,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .slide-ok-fill {
   position: absolute;
   left: 0;
-  top: 52px;
-  height: 1px;
+  top: 23px;
+  height: 2px;
   width: 0;
   background: var(--ak-accent-red);
   pointer-events: none;
@@ -2324,7 +2325,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 /* 提示文字贴在线上方，不跟线打架；拖动时压暗，让视线跟着虫子走 */
 .slide-ok-label {
   position: absolute;
-  top: 2px;
+  top: 0;
   right: 0;
   font-size: var(--fs-sm);
   letter-spacing: var(--ls-3);
