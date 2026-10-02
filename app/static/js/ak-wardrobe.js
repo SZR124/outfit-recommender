@@ -72,8 +72,12 @@
     });
     if (!leaf) return null;
 
-    // 往上取一个"像卡片/分组"的祖先；取不到就退回直接父节点
-    var block = leaf.closest('.panel, .card, .split-wide > *, section') || leaf.parentElement;
+    // 往上取一个"像卡片/分组"的祖先；取不到就退回直接父节点。
+    // 模板里已经用 data-ak-fold 指名了要折的那一块（就是 raw-body 那个框），
+    // 优先认它——否则会在 .panel 里再套一层，框套框。
+    var block = leaf.closest('[data-ak-fold]')
+             || leaf.closest('.panel, .card, .split-wide > *, section')
+             || leaf.parentElement;
     if (!block || block === shell || block.tagName === 'FORM') block = leaf.parentElement;
     if (!block || block === shell) return null;
     if (block.closest('details.ak-fold')) return null;         // 已经折过就不重复

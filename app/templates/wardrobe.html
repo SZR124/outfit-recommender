@@ -106,26 +106,41 @@
       </form>
     </div>
 
-    <div class="panel pad-sm">
-      <div class="tech" style="margin-bottom:14px">补充模板</div>
-      {% for key, tpl in templates.items() %}
-      <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}" style="margin-bottom:8px"
-            data-confirm-title="套用模板"
-            data-confirm="将套用「{{ tpl.label }}」
+    {# 与推荐页「求解详情 / 算法运行信息」同一套格式：折叠行 ◦ + 名称，展开后是
+       raw-body 框里的「左标签 / 右数值」表格 + 一句说明。
+       这里的数值本身就是动作（+ 26 件），行仍然是表格行，点击面在右格。 #}
+    <div class="panel pad-sm raw-body" data-ak-fold="tpl">
+      <div class="tech" style="margin-bottom:12px">补充模板</div>
+      <table>
+        {% for key, tpl in templates.items() %}
+        <tr>
+          <td>{{ tpl.name }}</td>
+          <td class="num">
+            <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}"
+                  data-confirm-title="套用模板"
+                  data-confirm="将套用「{{ tpl.label }}」
 将新增最多 {{ tpl.count }} 件衣物到你的衣柜。
 已存在的类别不会重复添加。">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-quiet btn-sm btn-block" style="justify-content:flex-start">
-          + {{ tpl.label }}
-        </button>
-      </form>
-      {% endfor %}
-      <div class="hint">已存在的类别不会重复添加</div>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="row-add">+ {{ tpl.count }} 件</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+      <div class="tiny dim row-note">已存在的类别不会重复添加</div>
     </div>
 
     {% if total > 0 %}
-    <div class="panel pad-sm" style="margin-top:14px">
+    <div class="panel pad-sm raw-body" data-ak-fold="danger" style="margin-top:14px">
       <div class="tech" style="margin-bottom:12px">危险操作</div>
+      <table>
+        <tr><td>将移除</td><td class="num">全部 {{ total }} 件衣物</td></tr>
+        <tr><td>回到未录入状态</td><td class="num">是</td></tr>
+        <tr><td>此操作可撤销</td><td class="num">否</td></tr>
+        <tr><td>冷暖偏好参数</td><td class="num">保留</td></tr>
+        <tr><td>单品级校准</td><td class="num">重置</td></tr>
+      </table>
       <form method="post" action="{{ url_for('wardrobe.reset') }}"
             data-confirm-title="重置衣柜"
             data-confirm-danger
@@ -137,12 +152,14 @@
 · 已积累的冷暖偏好参数会保留
 · 单品级校准将被重置（衣物已不存在）">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-quiet btn-sm btn-block"
-                style="justify-content:flex-start; color:var(--ak-accent-red)">
-          重置衣柜（{{ total }} 件）
-        </button>
+        <div class="row-action">
+          <button class="btn btn-quiet btn-sm btn-block"
+                  style="justify-content:flex-start; color:var(--ak-accent-red)">
+            重置衣柜（{{ total }} 件）
+          </button>
+        </div>
       </form>
-      <div class="hint">想从零重新录入时使用；单件衣物可逐个「移除」</div>
+      <div class="tiny dim row-note">想从零重新录入时使用；单件衣物可逐个「移除」</div>
     </div>
     {% endif %}
   </div>

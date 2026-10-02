@@ -1213,6 +1213,33 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   text-align: right;
 }
 
+/* 「值」本身是个动作时（补充模板的 + 26 件）：仍走右对齐那一列，
+   做成安静的文字按钮，负外边距把它的内边距吃掉、与其它行的右边缘对齐。 */
+.raw-body form { margin: 0; }
+.raw-body .row-add {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 6px 8px;
+  margin: -6px -8px -6px 0;
+  font-family: var(--th-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+  letter-spacing: var(--ls-1);
+  color: var(--th-ink);
+  cursor: pointer;
+  transition: color var(--th-t);
+}
+.raw-body .row-add:hover { color: var(--th-violet); }
+/* 表格下面那句说明（与算法运行信息同款） */
+.raw-body .row-note { margin-top: 12px; line-height: 1.7; }
+/* 表格之后的破坏性动作：发丝线与最后一行隔开，别让它贴着一堆数字 */
+.raw-body .row-action {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--th-line);
+}
+
 /* ---------------- 衣柜分层切换 ----------------
    五层的衣物原本一块块竖着排下来（26 件时右栏能拉到 3000px 高，
    点一次「鞋履」要滚很久）。这里把它们做成一条滑动分段：

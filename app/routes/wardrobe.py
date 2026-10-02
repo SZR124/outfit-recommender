@@ -142,12 +142,17 @@ def _tpl(name: str, desc: str, items: list[str]) -> dict:
     """
     构造模板条目；件数由清单长度推导，不手工维护。
 
+    name 与 label 并存：label 是「名字（N 件）」，用于快速开始卡片与确认弹窗——
+    那里每套模板只出现一次，带上件数信息量更大；name 只有名字，用于「补充模板」的
+    表格，因为件数在右列单独成格，再写进标签就是重复，窄栏里还会把标签挤成两行。
+
     额外提供 count 字段：模板里不能写 `tpl.items`——Jinja 的属性查找
     优先于键查找，`tpl.items` 会解析成 dict 的 items() **方法**而非
     "items" 键，`|length` 随即报
     「object of type 'builtin_function_or_method' has no len()」。
     """
     return {
+        "name": name,
         "label": f"{name}（{len(items)} 件）",
         "desc": desc,
         "items": items,

@@ -549,20 +549,27 @@ form.ak-2col {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 !important;
+  padding: 8px 0 !important;              /* 与 details.raw > summary 同值 */
   border: 0 !important;
   background: none !important;
   font-size: var(--fs-md) !important;
-  color: var(--th-ink-2) !important;
-  letter-spacing: var(--ls-2);
+  font-weight: 500 !important;
+  color: var(--th-ink-3) !important;
+  letter-spacing: var(--ls-6) !important;
 }
+/* 与「求解详情 / 算法运行信息」用同一个 ◦：这几处折叠块现在是同一套格式，
+   标记、字色、展开后的框都得一样，只有「重置衣柜」按危险色另算。
+   注意：content 必须是带引号的字符串——原来这里写的 `\25B8` 是无效声明，
+   解析器直接丢掉，所以那枚 ▸ 从来就没出现过。 */
 .ak-fold-wide > summary::before {
-  content: \25B8 !important;          /* ▸ 与求解详情一致 */
-  color: var(--th-ink-3);
-  font-size: 10px;
+  content: "\25E6" !important;            /* ◦ */
+  color: var(--th-gold);
+  font-size: var(--fs-base);
 }
-.ak-fold-wide[open] > summary::before { transform: rotate(90deg); }
-.ak-fold-wide[open] > summary { border-bottom: 1px solid var(--th-line) !important; }
+.ak-fold-wide[open] > summary::before { color: var(--th-violet); transform: none; }
+/* 展开后不加分隔线：下面的正文自带 1px 边框，两道线会叠成双层 */
+.ak-fold-wide[open] > summary { border-bottom: 0 !important; }
+.ak-fold-wide > summary:hover { color: var(--th-violet) !important; }
 /* 展开后的内容不再套框（原本的卡片自带样式，保持原样即可） */
 .ak-fold-wide > *:not(summary) { padding: 0; }
 
