@@ -70,6 +70,34 @@
               || foldByText(shell, '危险操作', '重置衣柜');
     if (danger) danger.classList.add('ak-fold-danger');
 
+    // 4) 颜色归位：衣柜列表里的服装名不该用「暖色/金色」——
+    //    那是「比昨天更暖」的语义色，借用来染名字在深色下会发黄发绿、很怪。
+    //    做法：把暖色与金色的**计算值**取出来（token 在深浅两套主题下不同），
+    //    再逐个子元素比对；命中的改回正文墨色，并只打印不静默。
+    (function () {
+      function probe(v) {
+        var d = document.createElement('span');
+        d.style.color = 'var(' + v + ')';
+        d.style.display = 'none';
+        document.body.appendChild(d);
+        var c = getComputedStyle(d).color;
+        document.body.removeChild(d);
+        return c;
+      }
+      var bad = [probe('--th-gold'), probe('--th-warm-ink')];
+      var fixed = [];
+      Array.prototype.slice.call(shell.querySelectorAll('*')).forEach(function (el) {
+        if (el.children.length) return;
+        var c = getComputedStyle(el).color;
+        if (bad.indexOf(c) < 0) return;
+        el.style.color = 'var(--th-ink)';
+        fixed.push((el.textContent || '').trim().slice(0, 8));
+      });
+      if (fixed.length) {
+        console.log('[ak-wardrobe] 暖色文字改回墨色：' + fixed.slice(0, 8).join(' / '));
+      }
+    })();
+
     shell.setAttribute('data-ak-wardrobe', 'ok');
   });
 })();
