@@ -143,6 +143,9 @@ form.ak-2col {
 .ak-main .panel, .ak-main .outfit, .ak-main .note,
 .ak-aside .panel, .ak-aside .note {
   border-radius: 2px;
+  /* 顶光渐变只在深色被关掉过，浅色还留着——同一种卡片两个主题两种材质。
+     这里一起关掉，材质统一为「发丝线 + 实底」，高光交给背景。 */
+  background-image: none;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -180,7 +183,7 @@ form.ak-2col {
 }
 .ak-fold > summary::-webkit-details-marker { display: none; }
 .ak-fold > summary::before {
-  content: \25B8;              /* ▸ */
+  content: "\25B8";            /* ▸（原来没加引号，是无效声明，标记一次都没出现过） */
   color: var(--th-ink-3);
   font-size: 10px;
   transition: transform .15s ease;
@@ -623,7 +626,7 @@ form.ak-2col {
    就是用户说的颜色分层。这里把四个面令牌收成同一个底色，
    层次改由 1px 发丝线与方角来区分——和站内其余处理一致。
    浮层（hover 弹窗）仍靠边框 + 阴影浮起来，不靠更亮的底。 */
-[data-theme=dark] {
+[data-theme="dark"] {
   --th-solid: #1b1d20;
   --th-surface: #1b1d20;
   --th-surface-2: #1b1d20;
@@ -631,8 +634,8 @@ form.ak-2col {
 }
 /* 浮层需要轻微可辨：给一点极淡的提亮 + 阴影，避免和卡片完全溶在一起。
    材质与弹窗一致：毛玻璃（半透明 + 背景模糊），比正文卡片更实一点。 */
-[data-theme=dark] .ak-hover-pop,
-[data-theme=dark] .modal-box {
+[data-theme="dark"] .ak-hover-pop,
+[data-theme="dark"] .modal-box {
   background: var(--ak-glass-strong) !important;
   backdrop-filter: var(--ak-blur);
   -webkit-backdrop-filter: var(--ak-blur);

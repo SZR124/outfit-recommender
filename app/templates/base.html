@@ -164,7 +164,9 @@
   <div class="modal-box" role="dialog" aria-modal="true"
        aria-labelledby="modalTitle" aria-describedby="modalText">
     <div class="modal-title" id="modalTitle">确认操作</div>
-    <p class="modal-text" id="modalText"></p>
+    {# 用 div 而不是 p：renderText() 会往里塞一个段落 + 一个备注列表，
+       段落里套段落/列表是无效内容模型（原来是 <p>，实测过）。 #}
+    <div class="modal-text" id="modalText"></div>
     <div class="modal-actions">
       <button type="button" class="btn btn-quiet btn-sm" data-modal-cancel>取消</button>
       <button type="button" class="btn btn-primary btn-sm modal-ok">确定</button>
@@ -198,6 +200,9 @@ document.addEventListener('click', function (e) {
      内容区滑走，再推迟这一下跳转（方向记在 sessionStorage 里给下一页）。
      这里直接放行——脚本没加载成功时，链接本身照样能用。 */
   if (a.closest('.seg-slide')) return;
+  /* 带修饰键的点击（Ctrl/Cmd/中键/Shift）是「新标签页打开」的意思，
+     不能抢过来原地跳转——ak-activity.js 早就这么做了，这里补齐。 */
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
   e.preventDefault();
   var url = new URL(window.location.href);
   url.searchParams.set(a.dataset.param, a.dataset.value);
@@ -316,17 +321,28 @@ document.addEventListener('click', function (e) {
     document.addEventListener('keydown', function (e) {
       if (modal.hidden) return;
       if (e.key === 'Escape') { e.preventDefault(); close(); }
-      else if (e.key === 'Enter' && document.activeElement !== okBtn
-               && modal.contains(document.activeElement)) {
+      /* 回车只在「焦点不在任何按钮上」时才当成确定。
+         原来只排除了 okBtn，于是焦点在「取消」上按回车会：先 preventDefault 掉
+         取消自己的激活，再点确定——正好把用户的意思做反（实测确认过）。
+         焦点在按钮上时，回车本来就该由那个按钮自己处理。 */
+      else if (e.key === 'Enter'
+               && modal.contains(document.activeElement)
+               && (!document.activeElement
+                   || document.activeElement.tagName !== 'BUTTON')) {
         e.preventDefault();
         okBtn.click();
       }
     });
 
-    /* 焦点陷阱：Tab 在弹窗内循环，不让焦点跑到背后的页面上 */
+    /* 焦点陷阱：Tab 在弹窗内循环，不让焦点跑到背后的页面上。
+       只算**可见**的按钮：滑块抓手默认 display:none，把它当成最后一个
+       会让正向 Tab 从确定直接逃到页面外，反向 Tab 又 focus 到一个不可见节点。 */
     modal.addEventListener('keydown', function (e) {
       if (e.key !== 'Tab') return;
-      var f = modal.querySelectorAll('button');
+      var all = modal.querySelectorAll('button');
+      var f = Array.prototype.filter.call(all, function (b) {
+        return b.offsetParent !== null && !b.disabled;
+      });
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) {

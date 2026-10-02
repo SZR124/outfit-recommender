@@ -109,7 +109,9 @@ b = Browser()
 try:
     login(b)
     for theme in ("light", "dark"):
-        for w in (1280, 390):
+        # 320 是最窄的一档（设计清单要求 320/768/1280 三档）——
+        # 原来只查 390，窄机（小屏安卓 / 分屏）会漏掉。
+        for w in (1280, 768, 390, 320):
             b.viewport((w, 900 if w > 500 else 844))
             b.goto(f"{BASE}/", wait=1.2)
             b.js(f"localStorage.setItem('theme','{theme}')")

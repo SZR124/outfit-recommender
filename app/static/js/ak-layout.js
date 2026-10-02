@@ -115,6 +115,8 @@
           hoverBox.appendChild(strip);          // strip 里只剩说明文字
         });
         hot.setAttribute('title', '鼠标移上来查看读数');
+      /* 也能用键盘打开：容器可聚焦，:focus-within 才会命中（见 ak-layout.css） */
+      hot.setAttribute('tabindex', '0');
       }
     }
 
@@ -165,6 +167,7 @@
 
       if (pop.children.length) box.appendChild(pop);
       h.setAttribute('title', '鼠标移上来查看说明');
+      h.setAttribute('tabindex', '0');
     });
 
     // ⑤.5 「衣柜保暖能力不足」「昼夜温差…」这类提示：原来压在主栏最底部，
@@ -198,6 +201,7 @@
       fbPop.appendChild(fbNotes);
       fbHover.appendChild(fbPop);
       fbHead.setAttribute('title', '鼠标移上来查看说明');
+      fbHead.setAttribute('tabindex', '0');
     }
 
     // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），

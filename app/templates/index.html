@@ -29,7 +29,7 @@
   </div>
   {% if c.relaxed > 0 %}
   <div class="tiny" style="color:var(--th-gold); margin-top:9px">
-    ⚠ 衣柜条件受限，该方案在放宽 {{ c.relaxed }} 级约束后生成
+    [!] 衣柜条件受限，该方案在放宽 {{ c.relaxed }} 级约束后生成
   </div>
   {% endif %}
 </label>
@@ -107,7 +107,7 @@
                    aria-label="搜索城市">
           </div>
           <div class="loc-kbd">按 <kbd>↑</kbd><kbd>↓</kbd> 选择，<kbd>Enter</kbd> 确认</div>
-          <div class="loc-results" id="locResults"></div>
+          <div class="loc-results" id="locResults" role="listbox" aria-live="polite" aria-label="位置检索结果"></div>
         </div>
 
         <div class="loc-sec">
@@ -129,7 +129,7 @@
     </div>
   </div>
 
-  <div class="loc-status" id="locStatus" hidden></div>
+  <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
 
   {# ---- 日期切换：点哪天看哪天 ---- #}
   {% if days %}
@@ -357,7 +357,7 @@
   <div class="panel pad-sm">
     <div class="accs{{ ' accs-multi' if r.accessories|length > 1 }}">
       {% for a in r.accessories %}
-        <span class="acc">{{ a.icon }} {{ a.label }} <span class="r">{{ a.reason }}</span></span>
+        <span class="acc" tabindex="0">{{ a.label }} <span class="r">{{ a.reason }}</span></span>
       {% endfor %}
     </div>
   </div>
@@ -399,7 +399,7 @@
     <input type="hidden" name="wore_recommended" value="yes">
 
     <div class="field">
-      <label class="label" id="tsvLabel">整体感觉</label>
+      <span class="label" id="tsvLabel">整体感觉</span>
       {# 五档做成一条轴上的五个点：默认落在中间（刚好），只有当前这一点显示程度名称。
          底下仍是 5 个 radio——表单字段、键盘方向键、无障碍都靠它们；
          圆点就是它们各自的 label，所以点、拖、键盘三种操作都落在同一套状态上。
@@ -409,7 +409,7 @@
         {% for key, ch in FEEDBACK_CHOICES.items() %}
           <input type="radio" name="tsv" id="tsv_{{ key }}" value="{{ key }}"
                  {{ 'checked' if key == 'ok' }}>
-          <label for="tsv_{{ key }}" class="tsv-dot" title="{{ ch.label }}">
+          <label for="tsv_{{ key }}" class="tsv-dot">
             <span class="tsv-name">{{ ch.label }}</span>
           </label>
         {% endfor %}
@@ -417,7 +417,7 @@
     </div>
 
     <div class="field">
-      <label class="label" id="partsLabel">局部觉得冷（可多选）</label>
+      <span class="label" id="partsLabel">局部觉得冷（可多选）</span>
       <div class="seg seg-grid seg-grid-3" role="group" aria-labelledby="partsLabel">
         {% for part, label in LOCAL_PART_LABELS.items() %}
           <input type="checkbox" name="local_parts" id="lp_{{ part }}" value="{{ part }}">

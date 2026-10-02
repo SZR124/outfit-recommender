@@ -38,15 +38,9 @@ body {
 body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: url("../img/geometry.svg"); background-repeat: no-repeat; background-position: 58% -6%; background-size: 1240px auto; opacity: .62; animation: th-drift 28s ease-in-out infinite; }
 
 
-/* ---- 通透光晕：三处柔光叠加，制造空间感而非平面感 ---- */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:ar(--th-t);
-}
+/* 这里原先有一层 body::after 的「通透光晕」，但写的是 background:ar(--th-t)：
+   var() 打错了、--th-t 也根本不是颜色令牌——它从来没画出来过。
+   按「内容面不用辉光」的一贯取向，直接删掉，不留半截规则。 */
 a:hover { color: var(--th-violet); }
 
 ::selection { background: rgba(106, 90, 224, .2); color: var(--th-ink); }
@@ -243,6 +237,16 @@ a:hover { color: var(--th-violet); }
   background: linear-gradient(90deg, rgba(184, 148, 46, .3), transparent);
 }
 
+/* 320px（最窄档）下分节头装不下「圆环 + 标题 + 副标签 + 收尾金线」：
+   副标签被挤出屏幕右侧（实测 right=354 > 320）。窄档让副标签换行，
+   对齐到标题下面，装饰用的金线让位。 */
+@media (max-width: 420px) {
+  .sect { flex-wrap: wrap; row-gap: 2px; }
+  .sect-label { white-space: normal; }
+  .sect > .tiny { flex-basis: 100%; padding-left: 24px; }
+  .sect::after { display: none; }
+}
+
 /* 编号：以几何刻度形式呈现 */
 .hud-no {
   font-family: var(--th-mono);
@@ -267,7 +271,6 @@ a:hover { color: var(--th-violet); }
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .44), rgba(255, 255, 255, 0) 46%),
     var(--th-surface);
-  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-2);
@@ -290,7 +293,6 @@ a:hover { color: var(--th-violet); }
   gap: 8px 0;
   padding: 14px 20px;
   background: var(--th-surface);
-  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
 }
@@ -368,7 +370,6 @@ a:hover { color: var(--th-violet); }
   z-index: 40;
   background:
     linear-gradient(142deg, rgba(255, 255, 255, .92) 0%, rgba(246, 246, 255, .74) 52%, rgba(240, 242, 255, .68) 100%);
-  -webkit-
   border: 1px solid var(--th-line-2);
   box-shadow: var(--th-elev-3);
 }
@@ -572,7 +573,6 @@ h1, h2, h3, h4 {
   position: relative;
   padding: 16px 18px;
   background: var(--th-surface);
-  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
   box-shadow: var(--th-inset-soft);
@@ -1117,7 +1117,6 @@ select {
   display: block;
   padding: 16px 18px;
   background: var(--th-surface);
-  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
   cursor: pointer;
@@ -1154,7 +1153,16 @@ select {
 /* 展开区内的卡片不做悬浮抬升——它们本就在折叠层里，抬升会显得躁动 */
 .more-body .outfit:hover { transform: none; }
 
-.outfit input[type="radio"] { display: none; }
+/* 搭配卡里的 radio：**不能用 display:none**——那样它既不可聚焦，也从无障碍树里消失，
+   整张卡就只剩鼠标能选，而下面那条 .outfit:has(input:focus-visible) 的焦点样式
+   永远匹配不到（等于一直没生效）。改用与 .tsv-slider input 同一套「视觉隐藏但可聚焦」写法。 */
+.outfit input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
 
 .outfit-head {
   display: flex;
@@ -1266,7 +1274,6 @@ select {
   border-radius: var(--th-r-md);
   border: 1px solid var(--th-line-2);
   background: rgba(255, 255, 255, .72);
-  -webkit-
   font-size: var(--fs-base);
   line-height: 1.7;
   color: var(--th-ink-2);
@@ -1460,6 +1467,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   border-bottom: 1px solid var(--th-line);
 }
 .list li:last-child { border-bottom: 0; }
+/* 停用的衣物整行压暗（原来是行内 style="opacity:.42"，启用的那些会留下空的 style=""） */
+.list li.is-off { opacity: .42; }
 
 .item-name {
   font-size: var(--fs-lg);
@@ -1700,7 +1709,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
    但为了与名字在同一基线上，这里把上下 padding 去掉、改用行内对齐：
    12px 文字 + 5px 上下内边距会让它比 14px 的名字高出一截，居中后文字反而偏上。 */
 .nick-btn {
-  list-style: none;              /* 去掉 details 默认的三角标记 */;
+  list-style: none;              /* 去掉 details 默认的三角标记 */
   cursor: pointer;
   font-size: var(--fs-base);
   line-height: 1.6;
@@ -1892,7 +1901,6 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   overflow-y: auto;
   padding: 16px;
   background: rgba(255, 255, 255, .97);
-  -webkit-
   border: 1px solid var(--th-line-2);
   border-radius: var(--th-r-md);
   box-shadow: var(--th-elev-3);
@@ -2148,7 +2156,6 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   margin-bottom: 16px;
   padding: 14px 18px 14px 22px;
   background: var(--th-surface);
-  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-2);
@@ -2445,6 +2452,13 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 }
 
 /* 危险操作：确定键换成朱红，与「重置衣柜」按钮的语义一致 */
+/* 深色下危险键也走平色 + 无辉光：渐变与彩色光晕属于浅色那套。
+   这条 (0,3,0) 比 [data-theme=dark] .btn-primary (0,2,0) 高，所以必须显式覆盖。 */
+[data-theme="dark"] .modal-box.is-danger .modal-ok {
+  background: var(--ak-accent-red);
+  box-shadow: none;
+}
+
 .modal-box.is-danger .modal-ok {
   background: linear-gradient(150deg, #c4596e, #a8455c);
   border-color: transparent;

@@ -71,7 +71,7 @@
         <div class="field">
           {# 单选组没有单个可关联的控件，用 role=radiogroup + aria-labelledby
              把组标题绑上，否则屏幕阅读器只念得出「薄一些」而不知道这组是什么 #}
-          <label class="label" id="tierLabel">厚薄档位</label>
+          <span class="label" id="tierLabel">厚薄档位</span>
           {# 跟哪件比由用户选：同类别的其他衣物。薄/厚都相对它而言。
              类别是客户端选择，服务端渲染时还不知道，故由 js/wardrobe_tier.js
              按 #tier-anchor-data 里的清单填充；没有 JS 时这一块不显示，
@@ -94,7 +94,7 @@
         </div>
 
         <div class="field">
-          <label class="label" id="attrLabel">附加属性 <span class="dim">类别已带时可跳过</span></label>
+          <span class="label" id="attrLabel">附加属性 <span class="dim">类别已带时可跳过</span></span>
           <div style="display:flex; gap:18px"
                role="group" aria-labelledby="attrLabel">
             <label class="check"><input type="checkbox" name="windproof"> 防风</label>
@@ -208,7 +208,7 @@
           </div>
           <ul class="list">
             {% for it in items %}
-            <li style="{{ 'opacity:.42' if not it.active }}">
+            <li{{ ' class="is-off"' if not it.active }}>
               <div style="flex:1; min-width:0">
                 {# 备注与档位就地编辑：一个「改」展开两项，取消可收回。
                    用 details/summary 而非 JS 显隐——原生元素即可用，
@@ -219,7 +219,9 @@
                   <span class="nick-view">{{ it.name }}</span>
                   {% if not it.active %}<span class="tag tag-off">停用</span>{% endif %}
                   <details class="nick-edit">
-                    <summary class="nick-btn" title="修改备注与厚薄档位">改</summary>
+                    {# 不用 title 当提示：浮层展开后自己写着「备注名称 / 厚薄档位」，
+                       系统原生 tooltip 又慢又不属于这套视觉。 #}
+                    <summary class="nick-btn">改</summary>
                     {# 面板单独包一层：展开时整层绝对定位到本行下方（见 app.css 的
                        .nick-edit[open] > .nick-panel）。这样「改」留在名字那一行
                        不换行，行高也只由名字与信息行决定。
