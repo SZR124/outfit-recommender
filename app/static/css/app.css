@@ -2285,22 +2285,22 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  align-items: flex-end;              /* 抓手贴底 → 中心正好落在轨道线上 */
-  height: 48px;                       /* 上方留给提示文字，下方给 32px 的虫子 */
+  align-items: flex-end;              /* 抓手贴底 → 脚正好落在轨道线上 */
+  height: 56px;                       /* 上留给提示文字，下给 40px 的虫子 */
   padding: 0;
   background: none;
   border: 0;
   border-radius: 0;
   overflow: visible;
 }
-/* 轨道就是一条线：虫子在这条线上被从左拉到右。
-   原来的「朱红淡底 + 描边槽」收掉了——线更能说明这是一条要拖到底的路径。 */
+/* 轨道就是一条线，画在虫子**脚下**（不是穿过它身子），
+   于是那只虫子看起来是站在线上被拖走。原来的「朱红淡底 + 描边槽」收掉了。 */
 .modal-box.is-slide .slide-ok::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 32px;
+  top: 52px;
   height: 1px;
   background: var(--th-line-2);
   pointer-events: none;
@@ -2310,7 +2310,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .slide-ok-fill {
   position: absolute;
   left: 0;
-  top: 32px;
+  top: 52px;
   height: 1px;
   width: 0;
   background: var(--ak-accent-red);
@@ -2336,7 +2336,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   z-index: 1;
   flex: none;
   width: auto;                        /* 宽度由图片决定：JS 量 offsetWidth 就是它 */
-  height: 32px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2350,10 +2350,9 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 }
 /* 抓手上的源石虫。图片不吃指针事件：拖动统一由 handle 负责，
    图片自己也不许被原生拖拽（模板里另加了 draggable="false"）。
-   图是贴着轮廓裁的（宽高比约 1.5），所以按高度定尺寸：
-   30px 高、宽约 45px，是这条线上还能保住轮廓的尺寸。 */
+   图是贴着轮廓裁的（宽高比约 1.5），所以按高度定尺寸：40px 高、宽约 60px。 */
 .slide-ok-icon {
-  height: 30px;
+  height: 40px;
   width: auto;
   display: block;
   pointer-events: none;
