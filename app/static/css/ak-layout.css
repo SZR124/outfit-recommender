@@ -281,6 +281,19 @@ form.ak-2col {
    在副栏里由 .ak-aside > * + * 统一给间距，所以这里要 !important 压掉它。 */
 .ak-aside > .ak-aside-note { margin-top: 0 !important; }
 
+/* 穿着反馈的两段说明：常显时（无脚本）是标题下的一段小字；
+   有脚本时它们被搬进「03 穿着反馈」标题的 hover 弹窗，样式由
+   .ak-hover-pop-gear 接管，这里只负责段落本身。 */
+.ak-fb-notes { margin: 0 0 12px; }
+.ak-fb-notes p {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  color: var(--th-ink-3);
+}
+.ak-fb-notes p:last-child { margin-bottom: 0; }
+.ak-hover-pop .ak-fb-notes { margin: 0; }
+
 /* 说明文字（如「你比理论模型怕冷」）作为常显的一行，和标题同宽 */
 .ak-hover .strip {
   padding: 10px 12px;

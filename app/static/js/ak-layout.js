@@ -173,6 +173,28 @@
       aside.appendChild(hint);
     });
 
+    // ⑤.6 穿着反馈的两段说明（「反馈会用于校准…」「只有「按推荐穿的」…」）：
+    //      原来摊在表单里，一展开就顶着一大段字。它们与 01 热阻求解那四行读数
+    //      同性质——是解释，不是要填的东西——所以搬进标题的 hover 弹窗，
+    //      表单里只留问题与选项。没有脚本时它们仍是标题下一段常显说明。
+    var fbNotes = aside.querySelector('.ak-fb-notes');
+    var fbHead = null;
+    Array.prototype.slice.call(aside.querySelectorAll('.sect')).forEach(function (h) {
+      if (!fbHead && (h.textContent || '').indexOf('穿着反馈') >= 0) fbHead = h;
+    });
+    if (fbNotes && fbHead) {
+      var fbHover = document.createElement('div');
+      fbHover.className = 'ak-hover';
+      fbHead.parentNode.insertBefore(fbHover, fbHead);
+      fbHover.appendChild(fbHead);
+      var fbPop = document.createElement('div');
+      fbPop.className = 'ak-hover-pop ak-hover-pop-gear';
+      fbNotes.parentNode.removeChild(fbNotes);
+      fbPop.appendChild(fbNotes);
+      fbHover.appendChild(fbPop);
+      fbHead.setAttribute('title', '鼠标移上来查看说明');
+    }
+
     // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），
     //    所以必须**整块**搬到副栏末尾——上一版只搬了 summary，
     //    结果标题跑到下面、内容还留在「00 今天搭配」下面。

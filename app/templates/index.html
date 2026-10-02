@@ -377,25 +377,25 @@
 
   {% else %}
   <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 穿着反馈</span>{% set ns.no = ns.no + 1 %}</div>
+  {# 两段说明从表单里搬出来：表单只留要填的东西。
+     有脚本时它们被放进「03 穿着反馈」标题的 hover 弹窗（与「01 热阻求解」同款，
+     见 ak-layout.js）；没有脚本时就是标题下面一段常显的说明——信息不会丢。 #}
+  <div class="ak-fb-notes">
+    <p>反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。</p>
+    <p>只有「按推荐穿的」反馈会用于调整推荐参数。若穿了别的，其感受反映的是你自己的衣物，系统会单独记录，不会混入推荐模型的校准样本。</p>
+  </div>
   <div class="panel pad">
-    <p class="muted small" style="margin:0 0 22px">
-      反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。
-    </p>
-
     <div class="field">
       <label class="label" id="woreLabel">今天穿的是上面推荐的搭配吗</label>
       {# 副栏只有 300px，而这组问题有 2/5/3 个选项。按内容宽排会一行一个宽度、
          行数还多；seg-grid 把它们排成等宽网格（列数按每组选项的长短定），
-         见 app.css 的「反馈里的选项组」。 #}
+         见 app.css 的「反馈里的选项组」。
+         选项文字只留「是 / 不是」：语境由上面那句问题给出，说明已挪到弹窗里。 #}
       <div class="seg seg-grid seg-grid-2" role="radiogroup" aria-labelledby="woreLabel">
         <input type="radio" name="wore_recommended" id="wy" value="yes" checked>
-        <label for="wy">是，按推荐穿的</label>
+        <label for="wy">是</label>
         <input type="radio" name="wore_recommended" id="wn" value="no">
-        <label for="wn">不是，穿了自己的</label>
-      </div>
-      <div class="hint">
-        只有「按推荐穿的」反馈会用于调整推荐参数。若穿了别的，其感受反映的是你自己的衣物，
-        系统会单独记录，不会混入推荐模型的校准样本。
+        <label for="wn">不是</label>
       </div>
     </div>
 
