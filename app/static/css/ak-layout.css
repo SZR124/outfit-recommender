@@ -442,3 +442,31 @@ form.ak-2col {
 /* 分隔竖线跟着项走，均分后间距仍然均匀 */
 .ak-main .hero-metrics > .metric { padding-right: 10px; }
 .ak-main .hero-metrics > .metric:last-child { padding-right: 0; }
+
+/* GEAR-COMPACT：「配件提示」压成一行。
+   原来是一块带框面板，里面只有一个雨伞标签加两句说明，占了很大面积又显得空。
+   现在改成一行：标签与说明并排，说明压小变暗，整块透明无框——
+   和刻度尺、求解详情保持同一种轻的处理。 */
+.ak-gear-body {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  min-height: 0;
+  margin-bottom: 14px !important;
+}
+.ak-gear-body > * {
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+/* 说明文字压小变暗，作为补充而不是正文 */
+.ak-gear-body > *:not(:first-child) {
+  font-size: var(--fs-sm) !important;
+  color: var(--th-ink-3) !important;
+  line-height: 1.5 !important;
+}

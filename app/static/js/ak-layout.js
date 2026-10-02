@@ -128,6 +128,13 @@
       h.parentNode.insertBefore(fold('展开填写反馈', body), h.nextElementSibling);
     });
 
+    // ⑤b 给「02 配件提示」的正文打标：它原本是一块带框的面板，
+    //     内容只有一行提示却占很大面积。打标后由 CSS 压成一行。
+    Array.prototype.slice.call(aside.querySelectorAll('.sect')).forEach(function (h) {
+      if ((h.textContent || '').indexOf('配件') < 0) return;
+      bodyOf(h).forEach(function (n) { n.classList.add('ak-gear-body'); });
+    });
+
     // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），
     //    所以必须**整块**搬到副栏末尾——上一版只搬了 summary，
     //    结果标题跑到下面、内容还留在「00 今天搭配」下面。
