@@ -1509,10 +1509,13 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   flex-direction: column;
   gap: 8px;
   padding: 2px 2px 2px 0;
-  /* 「四张整 + 第五张露半张」（用户选的方案）：
-     一开始就能看出下面还有，露出的那半张就是「还有一叠」的提示。
-     卡片实测 96px、缝 8px → 一张的步距 104px；四张 416px + 半张 48px = 464px。 */
-  max-height: min(464px, 58vh);
+  /* 清单高度 457px（2026-10-03 微调，用户："稍微微调卡片尺寸就好了"）：
+     · 右列可用 = 左面板底边(695) − 清单顶边(204) = 491px，减去面板自身 34px 框 = **457px**，
+       所以清单底边与左面板底边**齐平**（"5 件时和旁边平行"）。
+     · 卡片竖向内边距同时 12px → 9px（每张矮 6px）：5 张 = 453px < 457 → **5 件及以内不滚动、不折叠** ✔
+     · 6 件以上超出 → 清单内部滚动、粘性叠放（顶部错 4px、底部露 12px）出现 ✔
+     ⚠️ 457 / 9px 是当前布局与字号下的实测值；改左栏内容、字号或卡片内边距都要重新量。 */
+  max-height: 457px;
   overflow-y: auto;
   /* 滚动吸附（用户要求）：卡片滚到顶部就位。proximity = 靠近才吸，不强制每次都对位，
      手感比 mandatory 松。 */
@@ -1527,7 +1530,11 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .layer-panel .list::-webkit-scrollbar { display: none; }   /* Chromium / Edge */
 /* 打开「改」时在清单底部留出浮层的高度：浮层绝对定位在行下方，落在最后一行之外时
    会被滚动容器下沿切掉，而那时已经滚到底、再滚不动（实测差 21px）。 */
-.layer-panel .list:has(details.nick-edit[open]) { padding-bottom: 240px; }
+/* 2026-10-03 删除：原来打开「改」会给清单加 240px 底部留白
+   （.layer-panel .list:has(details.nick-edit[open]) { padding-bottom: 240px }）。
+   那正是用户说的"弹窗影响了其他卡片的位置"—— 打开浮层就改变清单高度与滚动范围。
+   现在弹窗是 position: fixed、由 ak-wardrobe.js 的 placePanel 给坐标，
+   完全脱离布局，不需要任何留白，也不再被清单的 overflow-y: auto 裁切。 */
 /* 打开「改」时把它带进可见范围（见 ak-wardrobe.js 的 toggle 处理） */
 .layer-panel .list li.is-revealed { scroll-margin-bottom: 12px; }
 
@@ -1562,46 +1569,95 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   padding: 2px 2px 2px 0;      /* 给焦点环留一点余地，别被裁掉 */
 }
 .layer-panel .list li {
-  padding: 12px 14px;
+  padding: 9px 14px;
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-sm);
   /* 实底而不是 --th-surface：后者在深色是极淡的白纱，背景那层等高线会透进卡片里
      （实测能看见曲线横穿卡面）。承载文字的面板用实底，这也是全站一致的取向。 */
   background: var(--th-solid);
-  /* **上下两端都粘**：
-     top  —— 往上滚时卡片停在容器顶部，后一张盖住前一张；
-     bottom —— 还在下沿之外的卡片被「拉」到容器下沿堆起来。
-     错位由 --i / --d 算（模板里逐张给出）：同一叠里每张依次让 6px，
-     于是每张都露出上边，一眼看得出这是「一叠」。
-     卡片少、没有堆叠时这些偏移不起作用（sticky 只在元素要越出视区时才生效）。 */
+  /* 上下两端都做粘性叠放（用户明确要的：往上滚时往上叠，往下看时底部也叠一摞）。
+     2026-10-03 我一度只留顶部，用户追问"底部的粘性折叠怎么没了"——恢复。
+     两个方向的叠放都靠**自然 DOM 层序**：后一张画在前一张之上，也就是
+     "新卡片盖住旧卡片"，与用户要的"覆盖上去"一致（不要给 z-index）。
+     步距统一 4px：露出的边更窄，叠起来像一摞而不是错位。 */
   position: sticky;
-  top: calc(var(--i, 0) * 6px);
-  bottom: calc(var(--d, 0) * 6px);
+  top: calc(var(--i, 0) * 4px);
+  /* 底部叠放（用户选的 B + "不要露出那么多，能让人看出折了东西就行"）：
+     只有倒数第二张被顶上来，露边从 48px（半张）收到 **12px** —— 就一条边，
+     足以看出"下面还有一张"，不再抢占视觉。再往上不叠（--d 截到 1）。 */
+  bottom: calc(min(var(--d, 0), 1) * 12px);
   /* 滚动吸附的对位点 = 每张卡的上边 */
   scroll-snap-align: start;
   scroll-margin-top: 2px;
-  /* 被覆盖的卡片由脚本加 .is-covered（轻微缩小 + 变暗），过渡让它自然 */
-  transition: transform .18s ease, opacity .18s ease,
-              border-color .18s ease;
+  /* 被覆盖的卡片由脚本加 .is-covered（只做轻微变暗），过渡让它自然 */
+  transition: opacity .18s ease, border-color .18s ease;
 }
-/* 被后面那张压住的卡片：轻微缩小 + 变暗（脚本按滚动位置打这个类） */
+/* 被后面那张压住的卡片：**不缩小**（scale 会让两张卡边缘对不齐），只轻微压暗。
+   压暗幅度 2026-10-03 从 .86 收到 **.94**：用户反馈底部那条 12px 露边"不透"、
+   看不清是张卡 —— .86 叠在深底上把整条边压得几乎看不出内容。 */
 .layer-panel .list li.is-covered {
-  transform: scale(.972);
-  transform-origin: top center;
-  opacity: .72;
+  opacity: .94;
+}
+/* 钉在容器顶部的那张（脚本按滚动位置打 .is-stuck）。
+   ⚠️ 方向：用户要的是"**新卡片往上滚、盖住上一张**"（用户："你的动画不像覆盖上去的，
+   像插在下面的"）。所以：
+     · **不给 z-index** —— 保持 DOM 顺序，后一张自然画在前一张之上（这就是"覆盖上去"）；
+       上一版我给钉住那张加了 z-index: 2，反而变成"新卡片插到下面"。
+     · 边界与投影改到**上边**：既然这张是盖在上一张上面的，
+       可读信号应该是它上缘的细线与向上的投影，而不是底边。 */
+.layer-panel .list li.is-stuck {
+  border-top-color: var(--th-line-3);
+}
+html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
+  box-shadow: 0 -8px 16px -10px rgba(60, 70, 150, .32);
+}
+[data-theme="dark"] .layer-panel .list li.is-stuck {
+  box-shadow: 0 -10px 18px -12px rgba(0, 0, 0, .7),
+              inset 0 1px 0 rgba(255, 255, 255, .05);
 }
 
-/* 衣物卡的**选中态**：左侧一道强调色竖条 + 边框转强调色。
-   竖条用 inset 阴影画，不占布局宽度，选中时卡片不会跳。
-   键盘也可达：Tab 到卡片、回车/空格切换（见 ak-wardrobe.js）。 */
+/* 打开「改」的那张卡必须**抬到所有卡片之上** —— 弹窗独立存在的关键。
+   为什么必须抬的是"卡片"而不是弹窗：li 是 position: sticky（已定位，
+   会形成自己的层叠上下文），弹窗作为它的子元素，z-index 只在**这张卡内部**有效；
+   排在后面的卡片按 DOM 顺序画在整张卡之上，于是弹窗会被后一张卡盖住、
+   看起来像"被穿过去"。把外层 li 抬起来，弹窗才真正独立。
+   （与上一轮的教训配套：叠放要"新卡片盖旧卡片"所以不给 .is-stuck 加 z-index，
+     但**打开编辑的那张**必须例外。） */
+.layer-panel .list li:has(details[open]) {
+  z-index: 5;
+}
+/* 弹窗自身也用实底，避免背景的地形纹理透进来（承载文字的浮层一律实底）。 */
+.layer-panel .list li details[open] > .nick-panel {
+  background: var(--th-solid);
+}
+
+/* 衣物卡的**选中态**。
+   2026-10-03（用户：「卡片选中黄框我不是让你去掉了」）：**不再用强调色画框**。
+   深色主题下 --th-violet 就是 #fff500（黄），原来那版会变成"整卡一圈黄 + 左侧黄条"，
+   正是用户反复要求去掉的东西；浅色下同理也不该用强调色描边。
+   现在选中只保留"名称转为正文级亮色"这一个信号（够清楚、又不吵）。
+   键盘可达性不受影响：Tab 到卡片、回车/空格切换（见 ak-wardrobe.js）。 */
 .layer-panel .list li.is-sel {
-  border-color: var(--th-violet);
-  box-shadow: inset 3px 0 0 0 var(--th-violet);
+  border-color: var(--th-line-2);
+  box-shadow: none;
 }
 .layer-panel .list li.is-sel .item-name { color: var(--th-ink); }
 .layer-panel .list li:focus-visible {
   outline: 2px solid var(--th-violet);
   outline-offset: 2px;
+}
+
+/* 深色主题的焦点环不再用黄色。
+   --th-violet 在深色下等于 #fff500，于是 Tab/点击后到处都是粗黄描边
+   （用户截图里「改」和卡片上的黄框就是它）。
+   环本身保留（键盘用户需要看得见焦点），只是换成中性灰；
+   浅色主题仍是紫色环，不受影响。 */
+[data-theme="dark"] .btn:focus-visible,
+[data-theme="dark"] a:focus-visible,
+[data-theme="dark"] summary:focus-visible,
+[data-theme="dark"] [tabindex]:focus-visible,
+[data-theme="dark"] .layer-panel .list li:focus-visible {
+  outline-color: var(--th-line-3);
 }
 /* 关掉动效偏好：不做缩小/变暗的过渡，状态仍生效 */
 @media (prefers-reduced-motion: reduce) {

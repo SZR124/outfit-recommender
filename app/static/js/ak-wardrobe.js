@@ -142,18 +142,27 @@
           lis.forEach(function (li, i) {
             var covered = false;
             // 打开「改」的那一行**永远不算被覆盖**：它是当前操作对象，
-            // 一旦被标上 .is-covered，里面的浮层会继承 opacity .72 + scale(.972)，
+            // 一旦被标上 .is-covered，里面的浮层会继承透明度/缩放，
             // 看起来就是"发灰、被下面的卡片穿过去"（用户报的就是这个）。
+            // 判定用**真实重叠**：后一张的顶边压进这一张的高度里才算被盖住。
+            // （原来用"上边距小于 20px"，堆叠时两张是自然间距、它判不出来，
+            //  于是被盖住的那张不变暗，看着就没有层次。）
             if (!li.querySelector('details[open]')) {
+              var h = li.offsetHeight;
               for (var j = i + 1; j < lis.length; j++) {
-                if (tops[j] <= tops[i] + 20) { covered = true; break; }
+                if (tops[j] < tops[i] + h - 2) { covered = true; break; }
               }
             }
             li.classList.toggle('is-covered', covered);
-            // 正在被"钉住"的那张（上边贴在容器顶）：给它一个明确的抬升投影，
-            // 否则它和下张卡之间那 10 来像素的重叠看起来像"卡片底下多了一层"
-            // （实测：清单滚 19px 时，第 1 张钉在 206–302，第 2 张自然位置 290）。
-            var stuck = tops[i] <= listTop + 9;
+            // 正在被"钉住"的那张：只有**清单自己滚动过**才成立。
+            // 原来只判断"上边贴近容器顶"，于是静止状态下第 1 张也命中，
+            // 一进页面它就带着抬升投影浮在别的卡上面（用户："没有滑动过的时候太奇怪了"）。
+            // 清单是独立滚动容器，滚动量为 0 时没有任何卡片被顶住。
+            var scrolled = list.scrollTop > 1;
+            // 容差 6px 而不是 2px：粘性 `top: 0` 是相对滚动容器的 padding 边对齐的，
+            // 而清单有 padding-top: 2px，再加亚像素舍入，钉住那张的顶边会比 listTop
+            // 低 2~3px。实测 2px 容差永远不成立（exp_pinOK = False），叠放因此完全不触发。
+            var stuck = scrolled && tops[i] <= listTop + i * 4 + 6;
             li.classList.toggle('is-stuck', stuck && !covered);
           });
         });
@@ -169,19 +178,43 @@
     // 浮层朝上还是朝下：下方空间不足时向上弹。
     // 这样就不必给清单预留 240px 的 padding —— 预留会让清单变高、把下面的内容顶走，
     // 用户的原话是「输入改字弹窗的时候其他部分不要动」。
+    // 弹窗**完全脱离布局**（用户要求："改的弹窗不要影响其他卡片的位置，作为相对独立的弹窗出现"）。
+    // 做法：position: fixed（inline，避免层叠顺序打架）—— 不参与清单布局，也不被
+    // 清单的 overflow-y: auto 裁掉；坐标在这里按行的位置算，向下空间不足就翻到上方。
+    // 这样打开/关闭弹窗时，其他卡片的 top 一个像素都不会变。
     function placePanel(list, details) {
       var panel = details.querySelector('.nick-panel');
       var li = details.closest('li');
       if (!panel || !li) return;
-      panel.classList.remove('is-up');
-      var box = list.getBoundingClientRect();
       var row = li.getBoundingClientRect();
-      var need = panel.offsetHeight + 10;
-      var below = box.bottom - row.bottom;   // 行下方还有多少可见空间
-      var above = row.top - box.top;         // 行上方还有多少
-      if (below < need && above > below) {
-        panel.classList.add('is-up');
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      var w = Math.max(240, Math.min(li.offsetWidth || row.width, vw - 24));
+      panel.style.position = 'fixed';
+      panel.style.zIndex = '60';
+      panel.style.width = w + 'px';
+      panel.style.left = Math.max(8, Math.min(row.left, vw - w - 8)) + 'px';
+      var h = panel.offsetHeight;
+      var below = vh - row.bottom;
+      var above = row.top;
+      var top;
+      if (below < h + 12 && above > below) {
+        top = row.top - h - 8;                       // 上方
+      } else {
+        top = row.bottom + 8;                        // 下方
       }
+      top = Math.max(8, Math.min(top, vh - h - 8));
+      panel.style.top = Math.round(top) + 'px';
+      panel.style.bottom = 'auto';
+    }
+
+    // 滚动时让弹窗跟着那一行（fixed 后不会自动跟随）
+    function repositionOpenPanels() {
+      Array.prototype.slice.call(shell.querySelectorAll('details.nick-edit[open]'))
+        .forEach(function (d) {
+          var list = d.closest('.layer-panel .list');
+          if (list) placePanel(list, d);
+        });
     }
 
     Array.prototype.slice.call(shell.querySelectorAll('.layer-panel .list'))
@@ -197,7 +230,20 @@
           }
         }, true);
       });
-    window.addEventListener('resize', queuePaint, { passive: true });
+    window.addEventListener('resize', function () {
+      queuePaint();
+      repositionOpenPanels();
+    }, { passive: true });
+    // 2026-10-03：**在 document 上捕获监听所有滚动**。
+    // scroll 事件不冒泡，之前只在每个 .list 上挂监听；一旦某次滚动不是「清单自己滚」
+    // （页面滚、外层容器滚、程序化滚动……）就不会重算，叠放状态就停在旧值上
+    // （实测：清单滚了 63px、等了两帧，.is-stuck /.is-covered 依然没被加上）。
+    // capture 能接住任何元素的滚动事件，不依赖冒泡。
+    // 另外：fixed 定位的弹窗不会自己跟着行移动，滚动时要重定位。
+    document.addEventListener('scroll', function () {
+      queuePaint();
+      repositionOpenPanels();
+    }, { passive: true, capture: true });
     paintCovered();
 
     // 4.2) 衣物卡的**选中态**：点卡片选中，再点取消（单选）。
@@ -401,39 +447,13 @@
       wrap.setAttribute('data-layer-tabs', 'ok');
     })();
 
-    // 3.6) 清单现在是**框内滚动**的（.layer-panel .list 有 max-height）：
-    //      打开「改」时把浮层带进可见范围，否则最后一行的浮层会落在容器下沿之外。
-    //      自己算需要的位移，只动这个滚动容器——scrollIntoView 会连带滚整页，
-    //      而且它在浮层布局落定前量不准（实测仍差 21px）。
-    Array.prototype.slice.call(shell.querySelectorAll('details.nick-edit'))
-      .forEach(function (d) {
-        if (d.getAttribute('data-ak-reveal') === '1') return;
-        d.setAttribute('data-ak-reveal', '1');
-        d.addEventListener('toggle', function () {
-          if (!d.open) return;
-          // 浮层出现后布局还会动（.nick-panel 的高度要看内容），所以校两次；
-          // 底部留白由 CSS 负责（.list:has(details[open]) 的 padding-bottom），
-          // 这里只把已经存在的滚动余量用掉。
-          var tries = 0;
-          function adjust() {
-            if (tries++ > 3) return;
-            var panel = d.querySelector('.nick-panel');
-            var list = d.closest('.list');
-            if (!panel || !list) return;
-            var over = panel.getBoundingClientRect().bottom
-                     - list.getBoundingClientRect().bottom;
-            if (over > 0) {
-              list.scrollTop += over + 12;    // 留一点呼吸
-              if (tries > 3) {
-                list.scrollTop = list.scrollHeight;   // 兜底：直接滚到底
-              } else {
-                requestAnimationFrame(adjust);
-              }
-            }
-          }
-          requestAnimationFrame(adjust);
-        });
-      });
+    // 3.6) 【2026-10-03 删除】原来这里会在打开「改」时把浮层滚进清单可见范围
+    //      （list.scrollTop += over + 12，兜底再滚到底）。
+    //      那正是用户说的"弹窗影响了其他卡片的位置"：一打开，整个清单就滚一段，
+    //      所有卡片的位置全变。
+    //      现在浮层是 position: fixed（见 placePanel），脱离布局、也不会被清单裁切，
+    //      无论行在哪儿都能完整显示 —— 不需要任何滚动，也没有任何副作用。
+    //      （此前配套的 CSS 留白 .list:has(details[open]){padding-bottom:240px} 也已删除。）
 
     // 4) 颜色归位：衣柜列表里的服装名不该用「暖色/金色」——
     //    那是「比昨天更暖」的语义色，借用来染名字在深色下会发黄发绿、很怪。
