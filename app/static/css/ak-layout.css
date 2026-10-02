@@ -38,6 +38,28 @@ form.ak-2col {
   .ak-aside { margin-top: 6px; }
 }
 
+/* 两栏布局下，右栏**吸附 + 自己滚**。
+   右栏内容（01 热阻求解 / 刻度尺 / 02 配件 / 03 反馈 / 算法运行信息 / 提示）常常高过一屏，
+   以前只能连整页一起滚：读到主栏一半，右栏一滚就把主栏推走，视线要重新找位置。
+   现在右栏停在自己那一列，超出部分在栏内滚；滚轮在栏上只滚栏本身
+   （overscroll-behavior: contain），滚到两端也不会把页面带走。 */
+@media (min-width: 1080px) {
+  .ak-aside {
+    position: sticky;
+    top: 72px;                        /* 吸顶栏约 61px，再留一点余量 */
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .ak-aside::-webkit-scrollbar { width: 8px; }
+  .ak-aside::-webkit-scrollbar-track { background: transparent; }
+  .ak-aside::-webkit-scrollbar-thumb {
+    background: var(--th-line-2);
+    border-radius: 4px;
+  }
+}
+
 /* ---------------- 分节块头（主栏副栏共用） ---------------- */
 .ak-main .sect {
   margin: 18px 0 10px;
