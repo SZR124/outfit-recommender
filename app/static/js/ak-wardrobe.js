@@ -53,31 +53,18 @@
     // 1) 补充模板：那一组是「+ 全类别 / + 学生基础款 / …」按钮
     var made = foldByText(shell, '全类别', '补充模板');   // 与「求解详情」同款：◦ + 名称
     if (made) {
-      // 展开后里面那行「补充模板」与折叠行重复，隐藏掉
+      // 展开后里面那行「补充模板」与折叠行重复：按**整块文本相等**来找，
+      // 不要求是叶子节点（上一版限定叶子，所以没命中）。
       Array.prototype.slice.call(made.querySelectorAll('*')).forEach(function (el) {
         if (el === made.querySelector('summary')) return;
-        if (el.children.length) return;
         if ((el.textContent || '').trim() !== '补充模板') return;
-        var row = el.closest('div, p, span') || el;
-        row.style.display = 'none';
+        // 取它在 details 里的直接子级，整块隐掉，避免留下空壳
+        var node = el;
+        while (node.parentElement && node.parentElement !== made) node = node.parentElement;
+        if (node !== made.querySelector('summary')) node.style.display = 'none';
       });
     }
-    if (made) made.classList.add('ak-fold-tpl');
 
-    // 2) 手机端折叠「添加衣物」表单（桌面端保持展开，鼠标操作更方便）
-    var narrow = window.matchMedia && window.matchMedia('(max-width: 1079px)').matches;
-    if (narrow) {
-      var add = foldByText(shell, '加入衣柜', '展开添加衣物');
-      if (add) {
-        add.classList.add('ak-fold-add');
-        add.removeAttribute('open');                            // 手机端默认收起
-      }
-    }
-
-    // 3) 危险操作（原「危险操作」区块）：改名「重置衣柜」并折叠起来。
-    //    先按原文字找，找不到再按新名字找，两种都兼容。
-    var danger = foldByText(shell, '重置衣柜', '重置衣柜')
-              || foldByText(shell, '危险操作', '重置衣柜');
     if (danger) danger.classList.add('ak-fold-danger');
 
     // 4) 颜色归位：衣柜列表里的服装名不该用「暖色/金色」——
