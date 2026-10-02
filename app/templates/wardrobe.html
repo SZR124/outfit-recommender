@@ -153,7 +153,13 @@
           重置衣柜（{{ total }} 件）
         </button>
       </form>
-      <div class="tiny dim row-note">想从零重新录入时使用；单件衣物可逐个「移除」</div>
+      {# 这里其实是两件事：这个按钮是干什么用的、以及「只想删一件」该走哪。
+         原来挤在一条里，窄屏还会从句子中间硬折（读起来就是半句话）。
+         各占一行，一行一个意思。 #}
+      <div class="tiny dim row-note">
+        <span>想从零重新录入时使用</span>
+        <span>单件衣物可逐个「移除」</span>
+      </div>
     </div>
     {% endif %}
   </div>

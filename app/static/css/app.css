@@ -1387,6 +1387,10 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .raw-body .row-add:hover { color: var(--th-violet); }
 /* 表格下面那句说明（与算法运行信息同款） */
 .raw-body .row-note { margin-top: 12px; line-height: 1.7; }
+/* 说明里的多个意思是**各自的**一行：不再挤成一句、也不再从句子中间硬折
+   （行高 1.7 给折行留了余地，但主动断句读起来清楚得多） */
+.raw-body .row-note > span { display: block; }
+.raw-body .row-note > span + span { margin-top: 2px; }
 /* 表格之后的破坏性动作：发丝线与最后一行隔开，别让它贴着一堆数字 */
 .raw-body .row-action {
   margin-top: 14px;
