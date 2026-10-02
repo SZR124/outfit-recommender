@@ -431,6 +431,9 @@ class TestWeatherOfflineFallback(unittest.TestCase):
         from app.db import engine
         from app.models import Base
 
+        # ⚠️ engine 是模块级的，不理会 TestingConfig；测试库靠 tests/conftest.py
+        # 把 DATABASE_URL 指到临时文件来隔离。**没有那个 conftest，这两行会
+        # 清空本地开发库 data/outfit_rec.db**（本地账号与衣柜就是这么丢过一次）。
         Base.metadata.drop_all(engine)
         Base.metadata.create_all(engine)
         self._saved = (
