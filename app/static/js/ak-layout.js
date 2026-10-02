@@ -128,25 +128,12 @@
       h.parentNode.insertBefore(fold('展开填写反馈', body), h.nextElementSibling);
     });
 
-    // ⑥ 「算法运行信息」那行小字原本夹在搭配块头与搭配卡之间，位置突兀。
-    //    移到副栏最末（穿着反馈下面）。按文本精确定位到最小节点再搬，
-    //    搬完若其外层容器空了就顺手隐藏，避免留下空档。
-    var hit = null;
-    Array.prototype.slice.call(main.querySelectorAll('*')).forEach(function (el) {
-      if (hit || el.children.length) return;
-      if ((el.textContent || '').trim() === '算法运行信息') hit = el;
-    });
-    if (hit) {
-      var holder = hit.closest('div, p, span') || hit;
-      var move = (holder.textContent || '').trim() === '算法运行信息' ? holder : hit;
-      var parent = move.parentElement;
-      if (move.tagName === 'SPAN' && parent && parent.children.length === 1 &&
-          (parent.textContent || '').trim() === '算法运行信息') { move = parent; parent = move.parentElement; }
-      aside.appendChild(move);
-      if (parent && parent !== aside && !parent.textContent.trim() && !parent.querySelector('input, select, textarea, button')) {
-        parent.style.display = 'none';        // 清掉留下的空壳
-      }
-    }
+    // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），
+    //    所以必须**整块**搬到副栏末尾——上一版只搬了 summary，
+    //    结果标题跑到下面、内容还留在「00 今天搭配」下面。
+    //    搬过去之后它本身就是「求解详情」同款（同一个组件、同一种展开方式）。
+    var mainRaw = main.querySelector('details.raw');
+    if (mainRaw) aside.appendChild(mainRaw);
 
     form.classList.add('ak-2col');
     shell.setAttribute('data-layout', 'ok');
