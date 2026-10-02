@@ -318,3 +318,15 @@ form.ak-2col {
   color: var(--th-ink) !important;
   letter-spacing: var(--ls-2);
 }
+
+/* NOTE-BIGGER：结论文字再放大一档，但**不动上下间距**。
+   办法是把行高同步收紧（22×1.2 ≈ 18×1.6 的行盒高度），
+   因此它占的垂直空间与上一版一致，块与块之间的 14px 间距也不变。
+   边距与内距一律不动——只改字号与行高。 */
+.ak-aside .strip-note,
+.ak-hover > .strip-note {
+  font-size: 22px !important;
+  line-height: 1.2 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
