@@ -173,7 +173,13 @@
       <div class="slide-ok">
         <span class="slide-ok-fill" aria-hidden="true"></span>
         <span class="slide-ok-label">拖到最右确认</span>
-        <button type="button" class="slide-ok-handle" aria-label="拖到最右确认">&raquo;</button>
+        <button type="button" class="slide-ok-handle" aria-label="拖到最右确认">
+          {# 源石虫：滑块上的抓手。draggable="false" 是必须的——否则浏览器
+             先上手拖这张图（原生图片拖拽），把自定义的按住拖动顶掉。 #}
+          <img class="slide-ok-icon" alt=""
+               src="{{ url_for('static', filename='img/originium-slug.png', v=config.ASSET_V) }}"
+               draggable="false">
+        </button>
       </div>
     </div>
   </div>

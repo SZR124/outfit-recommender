@@ -2302,7 +2302,10 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   z-index: 1;
   flex: none;
   height: 100%;
-  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
   font-family: var(--th-sans);
   font-size: var(--fs-lg);
   line-height: 1;
@@ -2315,6 +2318,18 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   /* 手指拖动时别被页面滚动/回退手势抢走 */
   touch-action: none;
   will-change: transform;
+}
+/* 抓手上的源石虫。图片不吃指针事件：拖动统一由 handle 负责，
+   图片自己也不许被原生拖拽（模板里另加了 draggable="false"）。
+   尺寸 24px 是配着槽的内高定的：槽 34px、内缩 3px、边框 1px，剩 26px，
+   槽又 overflow:hidden —— 再大就会被上下切掉。 */
+.slide-ok-icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
 }
 .slide-ok-handle:active { cursor: grabbing; }
 /* 只点一下（没拖）时的反馈：往右顶一下再弹回来，告诉用户这东西要拖 */
