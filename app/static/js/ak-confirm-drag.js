@@ -33,6 +33,22 @@
   var reduce = !!(window.matchMedia &&
                   window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  /* 焦点环只留给键盘用户
+   * ------------------------------------------------------------------
+   * 弹窗打开时脚本会主动 handle.focus()（此刻「确定」被藏起来，焦点该落在滑块上），
+   * 但 :focus-visible 在「刚点过鼠标」的情况下也会命中，于是虫子身上会常年套一个
+   * 方框——那是纯噪声。这里记一个「最后一次输入是键盘吗」的开关，CSS 只在键盘
+   * 操作过之后才画环：鼠标用户看不到，键盘用户照样有。 */
+  document.addEventListener('keydown', function () {
+    document.documentElement.setAttribute('data-ak-kbd', '1');
+  }, true);
+  document.addEventListener('mousedown', function () {
+    document.documentElement.removeAttribute('data-ak-kbd');
+  }, true);
+  document.addEventListener('touchstart', function () {
+    document.documentElement.removeAttribute('data-ak-kbd');
+  }, { capture: true, passive: true });
+
   var max = 0;          // 可拖动距离 = 轨道内宽 − 滑块宽
   var x = 0;            // 当前位移
   var armed = false;    // 这次弹窗是不是滑动确认

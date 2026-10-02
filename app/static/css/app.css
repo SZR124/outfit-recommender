@@ -2285,35 +2285,43 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  align-items: center;
-  height: 34px;                       /* 与 .btn-sm 等高，整行才对得齐 */
-  padding: 3px;                       /* 滑块内缩，槽的四条边才都看得见 */
-  overflow: hidden;                   /* 滑块滑到右端时不出圆角 */
-  background: rgba(192, 87, 110, .07);
-  border: 1px solid rgba(192, 87, 110, .32);
-  border-radius: var(--th-r-sm);
+  align-items: flex-end;              /* 抓手贴底 → 中心正好落在轨道线上 */
+  height: 48px;                       /* 上方留给提示文字，下方给 32px 的虫子 */
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
 }
-[data-theme="dark"] .modal-box.is-slide .slide-ok {
-  background: rgba(192, 87, 110, .13);
-}
-
-/* 进度：跟着滑块一起长，指到哪儿填到哪儿 */
-.slide-ok-fill {
+/* 轨道就是一条线：虫子在这条线上被从左拉到右。
+   原来的「朱红淡底 + 描边槽」收掉了——线更能说明这是一条要拖到底的路径。 */
+.modal-box.is-slide .slide-ok::before {
+  content: "";
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  background: rgba(192, 87, 110, .2);
+  right: 0;
+  top: 32px;
+  height: 1px;
+  background: var(--th-line-2);
   pointer-events: none;
 }
 
+/* 进度：从左侧沿这条线画到虫子的右缘（脚本给宽度），拉到哪画到哪 */
+.slide-ok-fill {
+  position: absolute;
+  left: 0;
+  top: 32px;
+  height: 1px;
+  width: 0;
+  background: var(--ak-accent-red);
+  pointer-events: none;
+}
+
+/* 提示文字贴在线上方，不跟线打架；拖动时压暗，让视线跟着虫子走 */
 .slide-ok-label {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  top: 2px;
+  right: 0;
   font-size: var(--fs-sm);
   letter-spacing: var(--ls-3);
   color: var(--th-ink-3);
@@ -2321,26 +2329,20 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   pointer-events: none;
   transition: opacity var(--th-t);
 }
-/* 拖动中把提示压暗，视线跟着滑块走 */
 .modal-box.is-dragging .slide-ok-label { opacity: .35; }
 
 .slide-ok-handle {
   position: relative;
   z-index: 1;
   flex: none;
-  height: 100%;
+  width: auto;                        /* 宽度由图片决定：JS 量 offsetWidth 就是它 */
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
-  font-family: var(--th-sans);
-  font-size: var(--fs-lg);
-  line-height: 1;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(150deg, #c4596e, #a8455c);
+  padding: 0;
+  background: none;                   /* 只有虫子，不再垫一块红板 */
   border: 0;
-  border-radius: calc(var(--th-r-sm) - 1px);
   cursor: grab;
   /* 手指拖动时别被页面滚动/回退手势抢走 */
   touch-action: none;
@@ -2348,11 +2350,11 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 }
 /* 抓手上的源石虫。图片不吃指针事件：拖动统一由 handle 负责，
    图片自己也不许被原生拖拽（模板里另加了 draggable="false"）。
-   尺寸 24px 是配着槽的内高定的：槽 34px、内缩 3px、边框 1px，剩 26px，
-   槽又 overflow:hidden —— 再大就会被上下切掉。 */
+   图是贴着轮廓裁的（宽高比约 1.5），所以按高度定尺寸：
+   30px 高、宽约 45px，是这条线上还能保住轮廓的尺寸。 */
 .slide-ok-icon {
-  width: 24px;
-  height: 24px;
+  height: 30px;
+  width: auto;
   display: block;
   pointer-events: none;
   -webkit-user-drag: none;
@@ -2368,11 +2370,15 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   45%  { transform: translateX(9px); }
   100% { transform: translateX(0); }
 }
-/* 槽是 overflow: hidden，向外扩的焦点环会被裁掉，环收到内圈 */
-.modal-box.is-slide .slide-ok-handle:focus-visible {
+/* 焦点环收在抓手内圈，而且只给键盘用户（html[data-ak-kbd] 由 ak-confirm-drag.js
+   在键盘操作后打上）：鼠标点开弹窗时脚本会 focus 滑块，光看 :focus-visible
+   会在虫子身上套一个亮色方框。 */
+html[data-ak-kbd] .modal-box.is-slide .slide-ok-handle:focus-visible {
   outline: 2px solid var(--th-violet);
-  outline-offset: -2px;
+  outline-offset: 0;
 }
+/* 拖动过程中更不要这个环 */
+.modal-box.is-dragging .slide-ok-handle:focus-visible { outline: none; }
 
 /* 回弹/归位才走过渡；拖动过程由脚本控制（is-animating 不在时是瞬时跟手） */
 .slide-ok.is-animating .slide-ok-handle {

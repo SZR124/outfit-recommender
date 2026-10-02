@@ -132,15 +132,11 @@
     </div>
 
     {% if total > 0 %}
+    {# 这个块只要「动作 + 一句说明」：它是一次性入口，不是数据面板。
+       把「将移除多少件、参数保不保留」摊成五行表格是啰嗦——那些话在点下去之后
+       的确认弹窗里会说清楚，那里才是需要看细节的地方。 #}
     <div class="panel pad-sm raw-body" data-ak-fold="danger" style="margin-top:14px">
       <div class="tech" style="margin-bottom:12px">危险操作</div>
-      <table>
-        <tr><td>将移除</td><td class="num">全部 {{ total }} 件衣物</td></tr>
-        <tr><td>回到未录入状态</td><td class="num">是</td></tr>
-        <tr><td>此操作可撤销</td><td class="num">否</td></tr>
-        <tr><td>冷暖偏好参数</td><td class="num">保留</td></tr>
-        <tr><td>单品级校准</td><td class="num">重置</td></tr>
-      </table>
       <form method="post" action="{{ url_for('wardrobe.reset') }}"
             data-confirm-title="重置衣柜"
             data-confirm-danger
@@ -152,12 +148,10 @@
 · 已积累的冷暖偏好参数会保留
 · 单品级校准将被重置（衣物已不存在）">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="row-action">
-          <button class="btn btn-quiet btn-sm btn-block"
-                  style="justify-content:flex-start; color:var(--ak-accent-red)">
-            重置衣柜（{{ total }} 件）
-          </button>
-        </div>
+        <button class="btn btn-quiet btn-sm btn-block"
+                style="justify-content:flex-start; color:var(--ak-accent-red)">
+          重置衣柜（{{ total }} 件）
+        </button>
       </form>
       <div class="tiny dim row-note">想从零重新录入时使用；单件衣物可逐个「移除」</div>
     </div>
