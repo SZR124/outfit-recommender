@@ -190,22 +190,25 @@
       var vw = window.innerWidth;
       var vh = window.innerHeight;
       var w = Math.max(240, Math.min(li.offsetWidth || row.width, vw - 24));
-      panel.style.position = 'fixed';
-      panel.style.zIndex = '60';
-      panel.style.width = w + 'px';
-      panel.style.left = Math.max(8, Math.min(row.left, vw - w - 8)) + 'px';
-      var h = panel.offsetHeight;
+      // ⚠️ 必须用 !important：CSS 里有一条
+      //   .nick-edit[open] > .nick-panel { position: absolute; left: 0; top: 100%; z-index: 30 }
+      // 普通行内样式会和它同级竞争，结果锚点算出来却被带偏（用户："弹窗怎么离得那么远"）。
+      var imp = 'important';
+      panel.style.setProperty('position', 'fixed', imp);
+      panel.style.setProperty('z-index', '60', imp);
+      panel.style.setProperty('width', w + 'px', imp);
+      panel.style.setProperty('left', Math.max(8, Math.min(row.left, vw - w - 8)) + 'px', imp);
+      var h = panel.offsetHeight || 260;
       var below = vh - row.bottom;
       var above = row.top;
-      var top;
-      if (below < h + 12 && above > below) {
-        top = row.top - h - 8;                       // 上方
-      } else {
-        top = row.bottom + 8;                        // 下方
-      }
+      var top = (below < h + 12 && above > below)
+        ? row.top - h - 8            // 上方空间更足：翻到上面
+        : row.bottom + 8;            // 否则贴在行下方
       top = Math.max(8, Math.min(top, vh - h - 8));
-      panel.style.top = Math.round(top) + 'px';
-      panel.style.bottom = 'auto';
+      panel.style.setProperty('top', Math.round(top) + 'px', imp);
+      panel.style.setProperty('bottom', 'auto', imp);
+      panel.style.setProperty('max-height', Math.max(160, vh - 24) + 'px', imp);
+      panel.style.setProperty('overflow-y', 'auto', imp);
     }
 
     // 滚动时让弹窗跟着那一行（fixed 后不会自动跟随）
