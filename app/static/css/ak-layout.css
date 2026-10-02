@@ -491,3 +491,20 @@ form.ak-2col {
   font-size: var(--fs-lg) !important;
   color: var(--th-warm-ink) !important;
 }
+
+/* GEAR-KEEP：常显的雨伞标签——去掉之前压缩版的小字处理，恢复正常体量；
+   它是这一节唯一常显的信息，应该一眼看清。 */
+.ak-gear-keep {
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  margin-bottom: 8px !important;
+}
+.ak-gear-keep > * {
+  font-size: var(--fs-lg) !important;
+  color: var(--th-warm-ink) !important;
+  margin: 0 !important;
+}
+.ak-gear-keep .chip { display: inline-block; }

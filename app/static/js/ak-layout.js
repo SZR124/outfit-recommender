@@ -128,23 +128,38 @@
       h.parentNode.insertBefore(fold('展开填写反馈', body), h.nextElementSibling);
     });
 
-    // ⑤b 「02 配件提示」也改成 hover 弹出（与热阻读数同一套组件）：
-    //     平时只留一行标题，鼠标移上去才把雨伞标签与说明弹出来。
-    //     这样它既不再占地方，也不会因为压小字号而看不清。
+    // ⑤b 「02 配件提示」：**雨伞标签常显**（一眼看出要不要带伞），
+    //     **说明文字折叠**进 hover 浮层。
+    //     实测该分节正文是一个包裹节点，雨伞与说明是它的两个子元素，
+    //     所以按留第一个、折其余来分——雨伞在前，说明在后。
     Array.prototype.slice.call(aside.querySelectorAll('.sect')).forEach(function (h) {
       if ((h.textContent || '').indexOf('配件') < 0) return;
       if (h.closest('.ak-hover')) return;
       var body = bodyOf(h);
       if (!body.length) return;
+
       var box = document.createElement('div');
       box.className = 'ak-hover';
       h.parentNode.insertBefore(box, h);
       box.appendChild(h);
+
       var pop = document.createElement('div');
       pop.className = 'ak-hover-pop ak-hover-pop-gear';
-      body.forEach(function (n) { pop.appendChild(n); });
-      box.appendChild(pop);
-      h.setAttribute('title', '鼠标移上来查看配件提示');
+
+      body.forEach(function (node) {
+        var kids = Array.prototype.slice.call(node.children);
+        if (kids.length > 1 && !node.classList.contains('ak-keep')) {
+          // 包裹节点：第一个子元素（雨伞标签）留在外面，其余折进浮层
+          node.classList.add('ak-gear-keep');
+          kids.slice(1).forEach(function (k) { pop.appendChild(k); });
+          box.appendChild(node);
+        } else {
+          pop.appendChild(node);          // 纯说明节点：整体折叠
+        }
+      });
+
+      if (pop.children.length) box.appendChild(pop);
+      h.setAttribute('title', '鼠标移上来查看说明');
     });
 
     // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），
