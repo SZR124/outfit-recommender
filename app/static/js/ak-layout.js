@@ -87,19 +87,7 @@
       target.appendChild(el);
     });
 
-    // ③ 天气：折掉次要指标（湿度/风速/降水）与温区行；
-    //    气温、体感、天气三个主读数留在外面。
-    var hero = main.querySelector('.hero');
-    if (hero) {
-      var metrics = hero.querySelectorAll('.hero-metrics > .metric');
-      var extras = [];
-      for (var i = 3; i < metrics.length; i++) extras.push(metrics[i]);
-      var span = hero.querySelector('.hero-span');
-      if (span) extras.push(span);
-      if (extras.length) {
-        hero.appendChild(fold('更多天气：湿度 / 风速 / 降水 / 温区', extras, 'ak-fold-weather'));
-      }
-    }
+    // ③ 天气整块保持原样（用户要求：这一块没必要折叠）
 
     // ④ 副栏第一个分节（01 热阻求解）→ 只留标题，鼠标移上去才弹出读数
     var heads = aside.querySelectorAll('.sect');

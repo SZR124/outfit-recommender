@@ -172,10 +172,6 @@ form.ak-2col {
 /* 折叠起来后，天气那一行只剩 3 项，间距放宽一点更透气 */
 .ak-main .hero-metrics { gap: 0; }
 
-/* METRIC-FILL：折掉次要指标后天气栏只剩三项，容易右半空着。
-   让每项均分宽度、并给折叠条整行宽——栏内因此不留空档。 */
-.ak-main .hero-metrics > .metric { flex: 1 1 0; min-width: 0; }
-.ak-main .hero .ak-fold { width: 100%; }
 
 /* HOVER-REVEAL：热阻求解默认只显示标题，鼠标移上去才弹出四行读数
    ---- 收起时副栏保持干净（只有三行标题），要看得具体数值时再移上去。
