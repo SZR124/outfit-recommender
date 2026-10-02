@@ -536,3 +536,35 @@ form.ak-2col {
   padding: 0 !important;
   color: var(--th-ink-2) !important;
 }
+
+/* FOLD-PLAIN：衣柜页的折叠行改成「求解详情」那种朴素样式——
+   一行小字 + ◦ 前缀，无框、无底、透明，直接压在页面底纹上。
+   之前它带着整块边框与底色，和小字体量不匹配，显得笨重。 */
+.ak-fold-wide {
+  border: 0 !important;
+  background: none !important;
+  margin: 10px 0 14px !important;
+}
+.ak-fold-wide > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-size: var(--fs-md) !important;
+  color: var(--th-ink-2) !important;
+  letter-spacing: var(--ls-2);
+}
+.ak-fold-wide > summary::before {
+  content: \25B8 !important;          /* ▸ 与求解详情一致 */
+  color: var(--th-ink-3);
+  font-size: 10px;
+}
+.ak-fold-wide[open] > summary::before { transform: rotate(90deg); }
+.ak-fold-wide[open] > summary { border-bottom: 1px solid var(--th-line) !important; }
+/* 展开后的内容不再套框（原本的卡片自带样式，保持原样即可） */
+.ak-fold-wide > *:not(summary) { padding: 0; }
+
+/* 「重置衣柜」是危险操作：只在文字颜色上给一点提示，仍不套框 */
+.ak-fold-danger > summary { color: var(--th-warm-ink) !important; }

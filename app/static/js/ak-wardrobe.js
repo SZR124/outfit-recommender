@@ -64,6 +64,12 @@
       }
     }
 
+    // 3) 危险操作（原「危险操作」区块）：改名「重置衣柜」并折叠起来。
+    //    先按原文字找，找不到再按新名字找，两种都兼容。
+    var danger = foldByText(shell, '重置衣柜', '重置衣柜')
+              || foldByText(shell, '危险操作', '重置衣柜');
+    if (danger) danger.classList.add('ak-fold-danger');
+
     shell.setAttribute('data-ak-wardrobe', 'ok');
   });
 })();
