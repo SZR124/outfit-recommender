@@ -1096,6 +1096,17 @@ select {
 .tsv-dot:first-of-type .tsv-name { left: 0; transform: none; }
 .tsv-dot:last-of-type .tsv-name { left: auto; right: 0; transform: none; }
 
+/* 框内滚动不要带动整页：滚到自己的边界就停住，不把滚动「接力」给页面。
+   站内所有内部滚动容器都归这里管——衣柜清单、位置面板（含窄屏抽屉）、
+   改弹窗、横向分段槽。以前只有衣柜清单写了，其余几处滚到底仍会把整页带走。 */
+.layer-panel .list,
+.loc-panel,
+.nick-panel,
+.seg-scroll,
+.tsv-slider {
+  overscroll-behavior: contain;
+}
+
 /* ---------------- 搭配卡片 ---------------- */
 .outfit {
   position: relative;
