@@ -135,15 +135,26 @@
       Array.prototype.slice.call(shell.querySelectorAll('.layer-panel .list'))
         .forEach(function (list) {
           var lis = Array.prototype.slice.call(list.querySelectorAll('li'));
+          var listTop = list.getBoundingClientRect().top;
           var tops = lis.map(function (li) {
             return li.getBoundingClientRect().top;
           });
           lis.forEach(function (li, i) {
             var covered = false;
-            for (var j = i + 1; j < lis.length; j++) {
-              if (tops[j] <= tops[i] + 20) { covered = true; break; }
+            // 打开「改」的那一行**永远不算被覆盖**：它是当前操作对象，
+            // 一旦被标上 .is-covered，里面的浮层会继承 opacity .72 + scale(.972)，
+            // 看起来就是"发灰、被下面的卡片穿过去"（用户报的就是这个）。
+            if (!li.querySelector('details[open]')) {
+              for (var j = i + 1; j < lis.length; j++) {
+                if (tops[j] <= tops[i] + 20) { covered = true; break; }
+              }
             }
             li.classList.toggle('is-covered', covered);
+            // 正在被"钉住"的那张（上边贴在容器顶）：给它一个明确的抬升投影，
+            // 否则它和下张卡之间那 10 来像素的重叠看起来像"卡片底下多了一层"
+            // （实测：清单滚 19px 时，第 1 张钉在 206–302，第 2 张自然位置 290）。
+            var stuck = tops[i] <= listTop + 9;
+            li.classList.toggle('is-stuck', stuck && !covered);
           });
         });
     }
@@ -155,9 +166,36 @@
         paintCovered();
       });
     }
+    // 浮层朝上还是朝下：下方空间不足时向上弹。
+    // 这样就不必给清单预留 240px 的 padding —— 预留会让清单变高、把下面的内容顶走，
+    // 用户的原话是「输入改字弹窗的时候其他部分不要动」。
+    function placePanel(list, details) {
+      var panel = details.querySelector('.nick-panel');
+      var li = details.closest('li');
+      if (!panel || !li) return;
+      panel.classList.remove('is-up');
+      var box = list.getBoundingClientRect();
+      var row = li.getBoundingClientRect();
+      var need = panel.offsetHeight + 10;
+      var below = box.bottom - row.bottom;   // 行下方还有多少可见空间
+      var above = row.top - box.top;         // 行上方还有多少
+      if (below < need && above > below) {
+        panel.classList.add('is-up');
+      }
+    }
+
     Array.prototype.slice.call(shell.querySelectorAll('.layer-panel .list'))
       .forEach(function (list) {
         list.addEventListener('scroll', queuePaint, { passive: true });
+        // 打开/收起「改」：重算「被覆盖」状态（否则刚打开的那一行仍带着上一次的
+        // .is-covered，里面的浮层被一起压暗、缩小），并决定浮层朝上还是朝下。
+        list.addEventListener('toggle', function (e) {
+          queuePaint();
+          var d = e.target;
+          if (d && d.tagName === 'DETAILS' && d.open && d.classList.contains('nick-edit')) {
+            placePanel(list, d);
+          }
+        }, true);
       });
     window.addEventListener('resize', queuePaint, { passive: true });
     paintCovered();

@@ -568,11 +568,21 @@
      会把这里的 1 拉到 0.61，渐变层因此发灰。深色要的是稳定可控的明暗。 */
   animation: none;
   opacity: 1;
+  /* 三层叠在一起，列表里**越靠前越在上面**：
+       1 点阵（40px 网格上的一颗 1.4px 圆点）—— 2026-10-03 加回来
+       2 亮雾
+       3 竖向渐变
+     点阵必须和渐变写在同一条 background 里：body 只有 ::before / ::after 两个伪元素，
+     ::after 已经给等高线占了，再开一层没有位置。 */
   background:
-    /* 亮雾收窄、再往上挪：只留"从上方来的光"，不在顶栏后面压出一条亮带 */
+    /* 1 点阵 */
+    radial-gradient(circle, #2A2A2C 1.4px, transparent 1.5px),
+    /* 2 亮雾收窄、再往上挪：只留"从上方来的光"，不在顶栏后面压出一条亮带 */
     radial-gradient(74rem 44rem at 58% -34%, rgba(255, 255, 255, .07), transparent 66%),
-    /* 上略亮、下近黑：参考图那种"天光 → 沉黑地面"的纵深，幅度收在界面可用范围内 */
+    /* 3 上略亮、下近黑：参考图那种"天光 → 沉黑地面"的纵深，幅度收在界面可用范围内 */
     linear-gradient(180deg, #1c1e22 0%, #191b1f 38%, #131418 72%, #0e0f11 100%);
+  /* 只有点阵要 40px 平铺，另外两层保持 auto（铺满整屏） */
+  background-size: 40px 40px, auto, auto;
 }
 
 [data-theme="dark"] body::after {
