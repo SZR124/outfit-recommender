@@ -233,3 +233,39 @@ form.ak-2col {
 /* 热阻说明文字（如「你比理论模型怕冷」）常显，只有数字行走 hover */
 .ak-hover .strip-note { display: block; }
 .ak-hover .strip { padding: 10px 12px; }
+
+/* ASIDE-RHYTHM：副栏的节奏 —— 三块等宽、等间距，别再挤成一坨。
+   之前 01 的说明框和 02 的标题贴在一起、02 的内容盒又比标题窄，
+   看起来像三个凑在一起的不同控件。 */
+.ak-aside > * {
+  width: 100%;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 14px !important;     /* 统一的块间距 */
+}
+.ak-aside > *:last-child { margin-bottom: 0 !important; }
+
+/* 标题与自己的内容是一个整体：内容紧贴标题，块之间才有 14px 的呼吸 */
+.ak-aside > .ak-hover { margin-bottom: 14px !important; }
+.ak-aside > .ak-hover > .sect { margin-bottom: 8px !important; }
+.ak-aside > .ak-hover > .strip { margin-bottom: 0 !important; }
+
+/* 副栏里的内容盒统一内距与边框，宽度与标题对齐 */
+.ak-aside > .panel,
+.ak-aside > .note,
+.ak-aside > div:not(.ak-hover):not(.sect),
+.ak-aside > details {
+  padding: 10px 12px;
+  border: 1px solid var(--th-line-2);
+  border-radius: 2px;
+  background: var(--th-surface);
+}
+
+/* 说明文字（如「你比理论模型怕冷」）作为常显的一行，和标题同宽 */
+.ak-hover .strip {
+  padding: 10px 12px;
+  border: 1px solid var(--th-line-2);
+  border-radius: 2px;
+  background: var(--th-surface);
+}

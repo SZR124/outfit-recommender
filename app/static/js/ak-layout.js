@@ -89,17 +89,20 @@
 
     // ③ 天气整块保持原样（用户要求：这一块没必要折叠）
 
-    // ④ 副栏第一个分节（01 热阻求解）→ 只留标题，鼠标移上去才弹出读数
+    // ④ 副栏第一个分节（01 热阻求解）：
+    //    只把「四行数字读数」放进 hover 弹窗；
+    //    说明文字留在外面常显，刻度尺与求解详情也留在外面（用户要求）。
     var heads = aside.querySelectorAll('.sect');
     if (heads.length) {
       var hot = heads[0];
-      var hotBody = bodyOf(hot);
-      if (hotBody.length) {
+      var body = bodyOf(hot);
+      var numbers = body.filter(function (n) { return n.classList && n.classList.contains('strip'); });
+      if (numbers.length) {
         var hoverBox = document.createElement('div');
         hoverBox.className = 'ak-hover';
         hot.parentNode.insertBefore(hoverBox, hot);
         hoverBox.appendChild(hot);
-        hotBody.forEach(function (n) { hoverBox.appendChild(n); });
+        numbers.forEach(function (n) { hoverBox.appendChild(n); });
         hot.setAttribute('title', '鼠标移上来查看读数');
       }
     }
