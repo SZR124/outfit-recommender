@@ -162,6 +162,17 @@
       h.setAttribute('title', '鼠标移上来查看说明');
     });
 
+    // ⑤.5 「衣柜保暖能力不足」「昼夜温差…」这类提示：原来压在主栏最底部，
+    //      要滚过整套搭配列表才看得到，而它们本质是解释型信息，和副栏的
+    //      01 热阻求解 / 02 配件提示 / 03 穿着反馈同性质——整块挪到副栏，
+    //      放在「算法运行信息」之前（那是副栏末尾的一枚折叠块）。
+    Array.prototype.slice.call(
+      main.querySelectorAll('.note-warn, .day-hint')
+    ).forEach(function (hint) {
+      hint.classList.add('ak-aside-note');
+      aside.appendChild(hint);
+    });
+
     // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），
     //    所以必须**整块**搬到副栏末尾——上一版只搬了 summary，
     //    结果标题跑到下面、内容还留在「00 今天搭配」下面。

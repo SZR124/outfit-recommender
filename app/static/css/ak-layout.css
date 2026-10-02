@@ -277,6 +277,9 @@ form.ak-2col {
   border-radius: 2px;
   background: var(--th-surface);
 }
+/* 从主栏挪过来的提示块（衣柜能力不足 / 昼夜温差）：模板里写了行内 margin-top，
+   在副栏里由 .ak-aside > * + * 统一给间距，所以这里要 !important 压掉它。 */
+.ak-aside > .ak-aside-note { margin-top: 0 !important; }
 
 /* 说明文字（如「你比理论模型怕冷」）作为常显的一行，和标题同宽 */
 .ak-hover .strip {
