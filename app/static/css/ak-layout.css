@@ -431,3 +431,14 @@ form.ak-2col {
     backdrop-filter: none;
   }
 }
+
+/* METRIC-SPREAD：天气六项均分整行宽度。
+   它们原先是按内容宽度排的，右侧会剩下一大块空白（用户指出的问题）。
+   改为等分（flex:1）之后最右一项贴到面板内边，整行填满。 */
+.ak-main .hero-metrics > .metric {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* 分隔竖线跟着项走，均分后间距仍然均匀 */
+.ak-main .hero-metrics > .metric { padding-right: 10px; }
+.ak-main .hero-metrics > .metric:last-child { padding-right: 0; }
