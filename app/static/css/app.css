@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    项目层 —— 科技神学风格组件
    ------------------------------------------------------------
    核心手法：
@@ -1794,7 +1794,8 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
 /* 展开态的「改」保持行内，不换行 */
 .nick-edit[open] > summary { display: inline-block; }
 
-.nick-edit[open] > .nick-panel {
+.nick-edit[open] .nick-panel,
+.nick-panel.is-portal {
   position: absolute;
   left: 0;
   top: 100%;
@@ -1823,7 +1824,8 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
 
 /* 尊重"减少动态效果"：浮层照旧出现在同一位置，只是不再缩放淡入 */
 @media (prefers-reduced-motion: reduce) {
-  .nick-edit[open] > .nick-panel { animation: none; }
+  .nick-edit[open] .nick-panel,
+.nick-panel.is-portal { animation: none; }
 }
 
 /* 抬头：浮层会盖住后面几行，不写清「在改哪一件」就像一个没有归属的框 */

@@ -178,40 +178,36 @@
     // 浮层朝上还是朝下：下方空间不足时向上弹。
     // 这样就不必给清单预留 240px 的 padding —— 预留会让清单变高、把下面的内容顶走，
     // 用户的原话是「输入改字弹窗的时候其他部分不要动」。
-    // 弹窗**完全脱离布局**（用户要求："改的弹窗不要影响其他卡片的位置，作为相对独立的弹窗出现"）。
-    // 做法：position: fixed（inline，避免层叠顺序打架）—— 不参与清单布局，也不被
-    // 清单的 overflow-y: auto 裁掉；坐标在这里按行的位置算，向下空间不足就翻到上方。
-    // 这样打开/关闭弹窗时，其他卡片的 top 一个像素都不会变。
+    // 弹窗定位：**交回 CSS**（用户："弹窗怎么离得那么远 / 本地的也没好"）。
+    // 这里曾改成 position: fixed + 行内坐标，结果整个飘掉：这个页面有祖先元素带
+    // transform，fixed 不再相对视口而是相对那个祖先，坐标算对了却渲染在很远处。
+    // 实际上 CSS 里这条本来就够用：
+    //   .nick-edit[open] > .nick-panel { position: absolute; left: 0; top: 100%; z-index: 30 }
+    // 面板是 details 的直接子元素、li 是 position: sticky（定位祖先），
+    // 所以 top: 100% 就是"贴在这一行下面"，不依赖任何脚本时机。
+    // 这个函数只保留一件事：下方空间不足时，用 CSS 的 .is-up 把浮层翻到上方。
     function placePanel(list, details) {
       var panel = details.querySelector('.nick-panel');
       var li = details.closest('li');
       if (!panel || !li) return;
+      // 已经挂到 body 的旧 portal 先还原，避免残留
+      if (panel.classList.contains('is-portal') && panel.parentElement === document.body) {
+        panel.classList.remove('is-portal');
+        details.appendChild(panel);
+      }
+      ['position', 'left', 'top', 'bottom', 'width', 'z-index',
+       'max-height', 'overflow-y'].forEach(function (k) {
+        panel.style.removeProperty(k);
+      });
+      var box = list.getBoundingClientRect();
       var row = li.getBoundingClientRect();
-      var vw = window.innerWidth;
-      var vh = window.innerHeight;
-      var w = Math.max(240, Math.min(li.offsetWidth || row.width, vw - 24));
-      // ⚠️ 必须用 !important：CSS 里有一条
-      //   .nick-edit[open] > .nick-panel { position: absolute; left: 0; top: 100%; z-index: 30 }
-      // 普通行内样式会和它同级竞争，结果锚点算出来却被带偏（用户："弹窗怎么离得那么远"）。
-      var imp = 'important';
-      panel.style.setProperty('position', 'fixed', imp);
-      panel.style.setProperty('z-index', '60', imp);
-      panel.style.setProperty('width', w + 'px', imp);
-      panel.style.setProperty('left', Math.max(8, Math.min(row.left, vw - w - 8)) + 'px', imp);
-      var h = panel.offsetHeight || 260;
-      var below = vh - row.bottom;
-      var above = row.top;
-      var top = (below < h + 12 && above > below)
-        ? row.top - h - 8            // 上方空间更足：翻到上面
-        : row.bottom + 8;            // 否则贴在行下方
-      top = Math.max(8, Math.min(top, vh - h - 8));
-      panel.style.setProperty('top', Math.round(top) + 'px', imp);
-      panel.style.setProperty('bottom', 'auto', imp);
-      panel.style.setProperty('max-height', Math.max(160, vh - 24) + 'px', imp);
-      panel.style.setProperty('overflow-y', 'auto', imp);
+      var need = panel.offsetHeight + 10;
+      var below = box.bottom - row.bottom;
+      var above = row.top - box.top;
+      panel.classList.toggle('is-up', below < need && above > below);
     }
 
-    // 滚动时让弹窗跟着那一行（fixed 后不会自动跟随）
+    // 滚动/缩放时重算一次朝向（CSS 定位不需要跟随，这里只为翻上/翻下）
     function repositionOpenPanels() {
       Array.prototype.slice.call(shell.querySelectorAll('details.nick-edit[open]'))
         .forEach(function (d) {
@@ -228,8 +224,22 @@
         list.addEventListener('toggle', function (e) {
           queuePaint();
           var d = e.target;
-          if (d && d.tagName === 'DETAILS' && d.open && d.classList.contains('nick-edit')) {
-            placePanel(list, d);
+          if (d && d.tagName === 'DETAILS' && d.classList.contains('nick-edit')) {
+            if (d.open) {
+              placePanel(list, d);
+            } else {
+              // 收起时把浮层放回 details（portal 还原）并清掉定位样式，
+              // 否则下次打开时它还在 body 上、脱离这张卡片。
+              var pp = document.querySelector('.nick-panel.is-portal');
+              if (pp && pp.parentElement === document.body) {
+                pp.classList.remove('is-portal');
+                ['position', 'left', 'top', 'bottom', 'width',
+                 'z-index', 'max-height', 'overflow-y'].forEach(function (k) {
+                  pp.style.removeProperty(k);
+                });
+                d.appendChild(pp);
+              }
+            }
           }
         }, true);
       });
