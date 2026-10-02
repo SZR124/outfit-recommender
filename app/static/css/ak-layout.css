@@ -508,3 +508,31 @@ form.ak-2col {
   margin: 0 !important;
 }
 .ak-gear-keep .chip { display: inline-block; }
+
+/* GEAR-NEUTRAL：雨伞标签改成中性样式。
+   上一版套了 --th-warm-ink（金）与 --th-gold-soft 底——那套颜色是
+   「比昨天更暖」的语义色，用在雨伞提醒上既不对味、深色下还成了一块
+   发闷的橄榄黄。这里改成与站内其它标签一致的：中性面 + 发丝线 + 正文墨色，
+   只有数值（59%）用主色提一下。 */
+.ak-gear-keep > *,
+.ak-hover-pop-gear > *:first-child {
+  color: var(--th-ink) !important;
+  background: var(--th-surface-2) !important;
+  border: 1px solid var(--th-line-2) !important;
+  border-radius: 2px;
+  padding: 6px 10px !important;
+  font-size: var(--fs-lg) !important;
+}
+/* 数值用主色点一下，其余保持墨色 */
+.ak-gear-keep em,
+.ak-gear-keep strong,
+.ak-gear-keep .num {
+  color: var(--th-violet) !important;
+}
+/* 展开后的说明文字回到中性灰，不要沿用标签的底色 */
+.ak-hover-pop-gear > *:not(:first-child) {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: var(--th-ink-2) !important;
+}
