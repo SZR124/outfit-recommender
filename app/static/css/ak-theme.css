@@ -370,6 +370,16 @@
   -webkit-backdrop-filter: none;
 }
 
+/* 面板那层「顶光」渐变只属于浅色的玻璃质感，深色下必须单独关掉
+   （不能并到上面那组：.hero 在深色下有一条**深色**渐变，是刻意的）。
+   不关的话：面板上缘被提亮到 rgb(36,38,41)，而卡片里的行是纯色
+   --th-solid rgb(27,29,32)，每行看着都像一块更暗的内嵌块，
+   面板从上到下也不是一个色——这就是「颜色不统一」。
+   深色的分层只用发丝线与圆角，不给第二种底色。 */
+[data-theme="dark"] .panel {
+  background-image: none;
+}
+
 [data-theme="dark"] .tag-ac {
   color: #fff500;
   border-color: rgba(255, 245, 0, .45);
