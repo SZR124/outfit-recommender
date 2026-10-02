@@ -51,6 +51,18 @@
     else document.addEventListener('DOMContentLoaded', fn);
   }
 
+  /** 折叠行已经报了名字，框里那行同名标题就是重复的 → 隐藏掉 */
+  function hideDupHead(fold, text) {
+    if (!fold) return;
+    Array.prototype.slice.call(fold.querySelectorAll('*')).forEach(function (el) {
+      if (el === fold.querySelector('summary')) return;
+      if (el.children.length) return;                          // 只认叶子，避免命中大容器
+      if ((el.textContent || '').trim() !== text) return;
+      var row = el.closest('div, p, span') || el;
+      row.style.display = 'none';
+    });
+  }
+
   /** 把包含指定文字的那一块包进 <details>（默认收起） */
   function foldByText(shell, needle, label, cls) {
     var leaf = null;
@@ -84,16 +96,7 @@
 
     // 1) 补充模板：那一组是「+ 全类别 / + 学生基础款 / …」按钮
     var made = foldByText(shell, '全类别', '补充模板');   // 与「求解详情」同款：◦ + 名称
-    if (made) {
-      // 展开后里面那行「补充模板」与折叠行重复，隐藏掉
-      Array.prototype.slice.call(made.querySelectorAll('*')).forEach(function (el) {
-        if (el === made.querySelector('summary')) return;
-        if (el.children.length) return;
-        if ((el.textContent || '').trim() !== '补充模板') return;
-        var row = el.closest('div, p, span') || el;
-        row.style.display = 'none';
-      });
-    }
+    hideDupHead(made, '补充模板');
     if (made) made.classList.add('ak-fold-tpl');
 
     // 2) 手机端折叠「添加衣物」表单（桌面端保持展开，鼠标操作更方便）
@@ -110,7 +113,12 @@
     //    先按原文字找，找不到再按新名字找，两种都兼容。
     var danger = foldByText(shell, '重置衣柜', '重置衣柜')
               || foldByText(shell, '危险操作', '重置衣柜');
-    if (danger) danger.classList.add('ak-fold-danger');
+    if (danger) {
+      danger.classList.add('ak-fold-danger');
+      // 展开后里面那行「危险操作」与折叠行重复，一并隐藏
+      // （和上面对补充模板做的是同一件事：折叠行已经报了名字，框里不用再报一遍）
+      hideDupHead(danger, '危险操作');
+    }
 
     // 3.5) 分层切换：五层的清单不再一路竖排，改成一条滑动分段——
     //      选中块滑到点的那一层，内容区横向滑走再滑入（与推荐页「活动状态」同一种手感；

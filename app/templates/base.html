@@ -322,5 +322,8 @@ document.addEventListener('click', function (e) {
 <script src="{{ url_for('static', filename='js/ak-activity.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-confirm-drag.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-wardrobe.js', v=config.ASSET_V) }}"></script>
+{# 必须排在 ak-layout.js / ak-wardrobe.js 之后：这两者会在 DOMContentLoaded 里
+   现造折叠块，收起逻辑要绑到它们造出来的节点上 #}
+<script src="{{ url_for('static', filename='js/ak-collapse.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>
