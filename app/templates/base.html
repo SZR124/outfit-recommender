@@ -228,10 +228,37 @@ document.addEventListener('click', function (e) {
     if (b) { b.classList.add('is-busy'); b.setAttribute('aria-busy', 'true'); }
   }
 
+  /* 文案里的空行本来会被 white-space: pre-line 渲染成一整行空白，正文与
+     「·」清单之间就空出一大块。这里把它拆开：正文一段，以「·」开头的行收成
+     一条紧凑的备注清单，中间只留 8px。 */
+  function renderText(msg) {
+    var lead = [], notes = [];
+    String(msg).split('\n').forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;                                  // 空行直接丢掉
+      if (t.charAt(0) === '·') notes.push(t.replace(/^·\s*/, ''));
+      else lead.push(t);
+    });
+    textEl.textContent = '';
+    var p = document.createElement('p');
+    p.textContent = lead.join('\n');                   // 段内换行仍按原样
+    textEl.appendChild(p);
+    if (notes.length) {
+      var ul = document.createElement('ul');
+      ul.className = 'modal-notes';
+      notes.forEach(function (t) {
+        var li = document.createElement('li');
+        li.textContent = t;
+        ul.appendChild(li);
+      });
+      textEl.appendChild(ul);
+    }
+  }
+
   function open(form, msg) {
     pending = form;
     lastFocus = document.activeElement;
-    textEl.textContent = msg;
+    renderText(msg);
     var titleEl = modal.querySelector('.modal-title');
     if (titleEl) {
       var t = form.getAttribute('data-confirm-title');

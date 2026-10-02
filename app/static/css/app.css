@@ -2253,6 +2253,24 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   color: var(--th-ink-2);
   white-space: pre-line;
 }
+.modal-text > p { margin: 0; }
+/* 弹窗文案里的「·」备注：紧跟在正文后面，不再靠空一整行来分隔
+   （那一行空行在 1.8 行高下就是 28px 的空白，用户说中间空太多）。 */
+.modal-notes {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.modal-notes li {
+  position: relative;
+  padding-left: 14px;
+}
+.modal-notes li::before {
+  content: "·";
+  position: absolute;
+  left: 0;
+  color: var(--th-ink-3);
+}
 
 .modal-actions {
   display: flex;
