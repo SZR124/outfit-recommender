@@ -391,19 +391,12 @@
     <p>只有「按推荐穿的」反馈会用于调整推荐参数。若穿了别的，其感受反映的是你自己的衣物，系统会单独记录，不会混入推荐模型的校准样本。</p>
   </div>
   <div class="panel pad">
-    <div class="field">
-      <label class="label" id="woreLabel">今天穿的是上面推荐的搭配吗</label>
-      {# 副栏只有 300px，而这组问题有 2/5/3 个选项。按内容宽排会一行一个宽度、
-         行数还多；seg-grid 把它们排成等宽网格（列数按每组选项的长短定），
-         见 app.css 的「反馈里的选项组」。
-         选项文字只留「是 / 不是」：语境由上面那句问题给出，说明已挪到弹窗里。 #}
-      <div class="seg seg-grid seg-grid-2" role="radiogroup" aria-labelledby="woreLabel">
-        <input type="radio" name="wore_recommended" id="wy" value="yes" checked>
-        <label for="wy">是</label>
-        <input type="radio" name="wore_recommended" id="wn" value="no">
-        <label for="wn">不是</label>
-      </div>
-    </div>
+    {# 「今天穿的是上面推荐的搭配吗」这一题去掉了：反馈表就在推荐搭配正下方，
+       问「是不是穿的那套」多数时候是废话（用户直接说「没必要问」）。
+       后端仍用 wore_recommended 区分校准样本（若穿了别的则不进校准），
+       所以这里留一个隐藏字段固定为 yes：提交的数据与以前点「是」完全一致，
+       数据通路、模型与测试都不用改。想恢复这题就把它换回那组 radio。 #}
+    <input type="hidden" name="wore_recommended" value="yes">
 
     <div class="field">
       <label class="label" id="tsvLabel">整体感觉</label>
