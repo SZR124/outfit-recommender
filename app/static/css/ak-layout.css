@@ -613,6 +613,30 @@ form.ak-2col {
 .ak-fold-wide[open] > summary::before { color: var(--th-violet); transform: none; }
 /* 展开后不加分隔线：下面的正文自带 1px 边框，两道线会叠成双层 */
 .ak-fold-wide[open] > summary { border-bottom: 0 !important; }
+
+/* DROP-UP：这两个块在左栏最底部（补充模板、重置衣柜）。往下展开时内容会越过屏幕底
+   —— 实测「补充模板」超出视口 117px、「重置衣柜」64px，而整页只剩 127px 可滚，
+   所以展开后要先滚页面才看得全。改成向上弹：标题原地不动，框浮在它上方，
+   正好落在本来就空着的位置，也不推动下面的东西。 */
+.ak-fold-wide { position: relative; }
+.ak-fold-wide[open] { z-index: 40; }
+.ak-fold-wide[open] > *:not(summary) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  margin: 0 !important;
+  /* 它盖在「添加衣物」表单上面，下面是密排的文字——毛玻璃在这一档会把表单的字
+     透上来（实测：模板行和表单标签叠在一起看不出来）。按「承载文字的面板用实底」
+     的既定取向，这里用实底 + 发丝边 + 一档抬升；浮在背景纹路上的小浮层才用毛玻璃。 */
+  background: var(--th-solid);
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-sm);
+  box-shadow: var(--th-elev-2);
+  padding: 16px;
+}
+.ak-fold-wide[open] > *:not(summary) > .tech { margin-bottom: 10px !important; }
 .ak-fold-wide > summary:hover { color: var(--th-violet) !important; }
 /* 展开后的内容不再套框（原本的卡片自带样式，保持原样即可） */
 .ak-fold-wide > *:not(summary) { padding: 0; }

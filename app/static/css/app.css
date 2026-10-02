@@ -1245,20 +1245,23 @@ select {
   top: calc(100% + 4px);
   z-index: 3;
   white-space: nowrap;
-  padding: 4px 8px;
+  padding: 6px 10px;
   font-size: var(--fs-sm);
-  /* 比一般浮层更实一点（95%）：它悬在别的框上面，而框里是亮字，
-     0.76 那一档会让底下的文字透上来，看着像被裁掉半截（实测）。 */
-  background: rgba(255, 255, 255, .95);
+  /* 与站内其它小浮层（.ak-hover-pop、折叠块向上弹的那一框）**同一套材质**：
+     毛玻璃 + 发丝边 + 直角 + 一档抬升。
+     原来这里是单独写的一版 95% 实底（深浅色各一条硬编码），因为当时它还和
+     「配件不计入热阻计算」那张浮层叠在一起、0.76 透度会让底下的亮字透上来。
+     现在两者不再同时出现，统一之后既可读也少一套特例。 */
+  background: var(--ak-glass-strong);
   backdrop-filter: var(--ak-blur);
   -webkit-backdrop-filter: var(--ak-blur);
   border: 1px solid var(--th-line-2);
-  border-radius: 2px;
+  border-radius: var(--th-r-sm);
+  box-shadow: var(--th-elev-2);
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--th-t), visibility var(--th-t);
 }
-[data-theme="dark"] .accs-multi .acc .r { background: rgba(28, 30, 34, .95); }
 .accs-multi .acc:hover .r,
 .accs-multi .acc:focus-within .r { opacity: 1; visibility: visible; }
 /* 「配件不计入热阻计算…」：常显时（无脚本）跟在配件框下面；有脚本时被收进 hover 浮层 */
