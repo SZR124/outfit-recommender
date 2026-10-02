@@ -293,6 +293,40 @@
       wrap.setAttribute('data-layer-tabs', 'ok');
     })();
 
+    // 3.6) 清单现在是**框内滚动**的（.layer-panel .list 有 max-height）：
+    //      打开「改」时把浮层带进可见范围，否则最后一行的浮层会落在容器下沿之外。
+    //      自己算需要的位移，只动这个滚动容器——scrollIntoView 会连带滚整页，
+    //      而且它在浮层布局落定前量不准（实测仍差 21px）。
+    Array.prototype.slice.call(shell.querySelectorAll('details.nick-edit'))
+      .forEach(function (d) {
+        if (d.getAttribute('data-ak-reveal') === '1') return;
+        d.setAttribute('data-ak-reveal', '1');
+        d.addEventListener('toggle', function () {
+          if (!d.open) return;
+          // 浮层出现后布局还会动（.nick-panel 的高度要看内容），所以校两次；
+          // 底部留白由 CSS 负责（.list:has(details[open]) 的 padding-bottom），
+          // 这里只把已经存在的滚动余量用掉。
+          var tries = 0;
+          function adjust() {
+            if (tries++ > 3) return;
+            var panel = d.querySelector('.nick-panel');
+            var list = d.closest('.list');
+            if (!panel || !list) return;
+            var over = panel.getBoundingClientRect().bottom
+                     - list.getBoundingClientRect().bottom;
+            if (over > 0) {
+              list.scrollTop += over + 12;    // 留一点呼吸
+              if (tries > 3) {
+                list.scrollTop = list.scrollHeight;   // 兜底：直接滚到底
+              } else {
+                requestAnimationFrame(adjust);
+              }
+            }
+          }
+          requestAnimationFrame(adjust);
+        });
+      });
+
     // 4) 颜色归位：衣柜列表里的服装名不该用「暖色/金色」——
     //    那是「比昨天更暖」的语义色，借用来染名字在深色下会发黄发绿、很怪。
     //    做法：把暖色与金色的**计算值**取出来（token 在深浅两套主题下不同），

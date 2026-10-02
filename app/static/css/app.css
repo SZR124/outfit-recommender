@@ -1411,6 +1411,29 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 /* ---------------- 清单 ---------------- */
 .list { list-style: none; margin: 0; padding: 0; }
 
+/* 衣柜清单：默认只展开五件左右，多出来的在框内滚动。
+   26 件时右栏能拖到约 3000px，想看一眼鞋履要滚很久；现在一屏就够，
+   滚轮/触摸都在框内滚（overscroll-behavior 防止滚到底还把整页带走）。
+   滚动条按发丝线的调子收窄，不要一团黑。 */
+.layer-panel .list {
+  max-height: min(500px, 62vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.layer-panel .list::-webkit-scrollbar { width: 8px; }
+.layer-panel .list::-webkit-scrollbar-track { background: transparent; }
+.layer-panel .list::-webkit-scrollbar-thumb {
+  background: var(--th-line-2);
+  border-radius: 4px;
+}
+/* 打开「改」时在清单底部留出浮层的高度：浮层是绝对定位的，落在最后一行之外时
+   会被容器下沿切掉（实测差 21px），而这时已经滚到底、再滚不动了。
+   留出空间后既能看到整块浮层，也不会顶掉下面的内容。 */
+.layer-panel .list:has(details.nick-edit[open]) { padding-bottom: 240px; }
+/* 打开「改」的时候把它带到可见范围里（见 ak-wardrobe.js 的 toggle 处理）。 */
+.layer-panel .list li.is-revealed { scroll-margin-bottom: 12px; }
+
 .list li {
   display: flex;
   /* 顶端对齐而不是垂直居中：一行是「名字 + 第二行热阻信息」两行结构，
