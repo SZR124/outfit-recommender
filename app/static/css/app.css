@@ -45,18 +45,9 @@ body::after {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(44rem 32rem at 12% -6%, var(--th-glow-v), transparent 62%),
-    radial-gradient(38rem 28rem at 88% 8%, var(--th-glow-b), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 108%, var(--th-glow-c), transparent 62%);
+  background:ar(--th-t);
 }
-
-a {
-  color: var(--th-violet);
-  text-decoration: none;
-  transition: color var(--th-t);
-}
-a:hover { color: var(--th-blue); }
+a:hover { color: var(--th-violet); }
 
 ::selection { background: rgba(106, 90, 224, .2); color: var(--th-ink); }
 
@@ -276,8 +267,7 @@ a:hover { color: var(--th-blue); }
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .44), rgba(255, 255, 255, 0) 46%),
     var(--th-surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-2);
@@ -300,8 +290,7 @@ a:hover { color: var(--th-blue); }
   gap: 8px 0;
   padding: 14px 20px;
   background: var(--th-surface);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
 }
@@ -379,8 +368,7 @@ a:hover { color: var(--th-blue); }
   z-index: 40;
   background:
     linear-gradient(142deg, rgba(255, 255, 255, .92) 0%, rgba(246, 246, 255, .74) 52%, rgba(240, 242, 255, .68) 100%);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  -webkit-
   border: 1px solid var(--th-line-2);
   box-shadow: var(--th-elev-3);
 }
@@ -584,8 +572,7 @@ h1, h2, h3, h4 {
   position: relative;
   padding: 16px 18px;
   background: var(--th-surface);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
   box-shadow: var(--th-inset-soft);
@@ -649,15 +636,15 @@ h1, h2, h3, h4 {
 }
 
 .btn-primary {
-  background: linear-gradient(150deg, var(--th-violet), var(--th-blue));
+  background: var(--th-violet);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 2px 6px rgba(106, 90, 224, .2), 0 10px 28px rgba(106, 90, 224, .22);
+  box-shadow: 0 2px 6px rgba(106, 90, 224, .2), 0 10px 16px rgba(106, 90, 224, .22);
 }
 .btn-primary:hover {
   color: #fff;
   filter: brightness(1.07);
-  box-shadow: 0 4px 10px rgba(106, 90, 224, .24), 0 14px 36px rgba(106, 90, 224, .3);
+  box-shadow: 0 4px 10px rgba(106, 90, 224, .24), 0 14px 16px rgba(106, 90, 224, .3);
 }
 
 .btn-ghost { background: rgba(255, 255, 255, .5); }
@@ -738,7 +725,7 @@ summary:focus-visible,
 }
 .btn-primary:disabled,
 .btn-primary[aria-disabled="true"] {
-  background: linear-gradient(150deg, var(--th-violet), var(--th-blue));
+  background: var(--th-violet);
 }
 .btn-primary:disabled:hover,
 .btn-primary[aria-disabled="true"]:hover {
@@ -881,7 +868,7 @@ select {
 .seg input:checked + label,
 .seg a.on {
   color: #fff;
-  background: linear-gradient(150deg, var(--th-violet), var(--th-blue));
+  background: var(--th-violet);
   border-color: transparent;
   box-shadow: 0 2px 6px rgba(106, 90, 224, .2);
 }
@@ -906,8 +893,7 @@ select {
   display: block;
   padding: 16px 18px;
   background: var(--th-surface);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
   cursor: pointer;
@@ -928,7 +914,7 @@ select {
   background: rgba(255, 255, 255, .95);
   box-shadow:
     0 0 0 3px rgba(106, 90, 224, .1),
-    0 10px 32px rgba(106, 90, 224, .14);
+    0 10px 16px rgba(106, 90, 224, .14);
 }
 
 /* 按压与键盘焦点：卡片本身是 label，聚焦落在隐藏的 radio 上 */
@@ -1020,8 +1006,7 @@ select {
   border-radius: var(--th-r-md);
   border: 1px solid var(--th-line-2);
   background: rgba(255, 255, 255, .72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  -webkit-
   font-size: var(--fs-base);
   line-height: 1.7;
   color: var(--th-ink-2);
@@ -1035,7 +1020,7 @@ select {
 }
 
 .note-info { border-color: rgba(61, 126, 232, .28); color: #2c4f8a; }
-.note-info .note-icon { color: var(--th-blue); }
+.note-info .note-icon { color: var(--th-violet); }
 
 .note-warn { border-color: rgba(184, 148, 46, .38); color: var(--th-warm-ink); }
 .note-warn .note-icon { color: var(--th-gold); }
@@ -1058,7 +1043,7 @@ select {
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--th-violet), var(--th-blue) 60%, var(--th-cyan));
+  background: var(--th-violet);
   transition: width var(--th-t-slow);
 }
 
@@ -1445,8 +1430,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   overflow-y: auto;
   padding: 16px;
   background: rgba(255, 255, 255, .97);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  -webkit-
   border: 1px solid var(--th-line-2);
   border-radius: var(--th-r-md);
   box-shadow: var(--th-elev-3);
@@ -1702,8 +1686,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   margin-bottom: 16px;
   padding: 14px 18px 14px 22px;
   background: var(--th-surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  -webkit-
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-2);
@@ -1740,7 +1723,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   border: 1px solid var(--th-line-2);
   color: var(--th-ink-2);
 }
-.cmp-cold .cmp-badge { color: var(--th-blue); border-color: rgba(61, 126, 232, .35); background: rgba(61, 126, 232, .07); }
+.cmp-cold .cmp-badge { color: var(--th-violet); border-color: rgba(61, 126, 232, .35); background: rgba(61, 126, 232, .07); }
 .cmp-warm .cmp-badge { color: var(--th-warm-ink); border-color: rgba(184, 148, 46, .38); background: var(--th-gold-soft);}
 
 .cmp-delta {
@@ -1750,7 +1733,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   font-weight: 500;
   letter-spacing: var(--ls-tight)
 }
-.cmp-cold .cmp-delta { color: var(--th-blue); }
+.cmp-cold .cmp-delta { color: var(--th-violet); }
 .cmp-warm .cmp-delta { color: var(--th-warm-ink); }
 .cmp-same .cmp-delta { color: var(--th-ink-3); }
 
@@ -1945,8 +1928,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, 0) 54%),
     var(--th-surface-3);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  -webkit-
   border: 1px solid var(--th-line-2);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-3);
@@ -1954,7 +1936,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 }
 
 /* 顶缘金色发丝线：与顶栏的「神性一线」呼应 */
-.modal-box::after { content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--th-gold), transparent); opacity: .6;}
+.modal-box::after { content: ""; position: absolute; left: 12%; right: 12%; top: 0; height: 1px; background: var(--th-line-2); opacity: .6;}
 
 .modal-title {
   font-family: var(--th-display);
@@ -1986,13 +1968,13 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   color: #fff;
   box-shadow:
     0 2px 6px rgba(192, 87, 110, .22),
-    0 10px 28px rgba(192, 87, 110, .24);
+    0 10px 16px rgba(192, 87, 110, .24);
 }
 .modal-box.is-danger .modal-ok:hover {
   filter: brightness(1.06);
   box-shadow:
     0 4px 10px rgba(192, 87, 110, .26),
-    0 14px 36px rgba(192, 87, 110, .3);
+    0 14px 16px rgba(192, 87, 110, .3);
 }
 
 @keyframes th-fade {
