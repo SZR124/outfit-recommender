@@ -592,11 +592,15 @@
      再激进过滤掉短线（<40px）与小闭合环（<21px），所以既细密又没有碎屑。
      我照猫画虎重写两版都不像，最后是把它内核抽出来跑了一遍生成这张 SVG。
      单张 cover 不重复，因此没有平铺接缝。 */
-  background-image: url("../img/contour.svg");
+  /* 底图换成 hypsa-isopleth v0.6 分层方案生成的 terrain-atlas.svg
+     （其余一切都已回到 07a27bd 的状态，只有这张底图保持新版）。
+     新版线色自带透明度（主线 #9A9690@.26 / 辅线 #5A5752@.22），
+     所以不再压 .08 —— 原 contour.svg 是不带 alpha 的实色线，靠 opacity 压暗。 */
+  background-image: url("../img/terrain-atlas.svg");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 50%;
-  opacity: .08;
+  opacity: 1;
   /* 不用遮罩。上一版做了「边缘重、中间淡」，结果中段被抹掉纹理、只剩底色，
      和两侧一比就成了横贯页面的一条暗带。内容本来就被不透明的卡片盖住，
      可见的背景只在页边与卡片间的空隙里，保持均匀才对。 */
