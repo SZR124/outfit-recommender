@@ -2467,14 +2467,14 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   overflow: visible;
 }
 /* 轨道是一条线，2px，画在虫子的**脚下**：虫子压在线上面，
-   线从它身后两侧延伸出去。抓手本身与「取消」同轴（见下面 align-items: center），
-   所以虫子不会显得沉在下面。 */
+   线从它身后两侧延伸出去。抓手整体比行中线高 4px——虫子的尖刺朝上（很细），
+   真正的体量偏下，按几何居中看会显得「沉」，上提一点才是视觉居中。 */
 .modal-box.is-slide .slide-ok::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 44px;
+  top: 40px;
   height: 2px;
   background: var(--th-line-2);
   pointer-events: none;
@@ -2484,7 +2484,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .slide-ok-fill {
   position: absolute;
   left: 0;
-  top: 44px;
+  top: 40px;
   height: 2px;
   width: 0;
   background: var(--ak-accent-red);
@@ -2509,6 +2509,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   position: relative;
   z-index: 1;
   flex: none;
+  bottom: 4px;                        /* 视觉重心补偿：往上提一点（见上面轨道注释） */
   width: auto;                        /* 宽度由图片决定：JS 量 offsetWidth 就是它 */
   height: 44px;
   display: flex;
