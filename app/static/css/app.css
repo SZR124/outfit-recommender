@@ -1107,6 +1107,10 @@ select {
   overscroll-behavior: contain;
 }
 
+/* 提示条自动收起（js/ak-flash.js）：淡出并把高度收掉，内容不会突跳 */
+.is-flash { transition: opacity 240ms ease, height 240ms ease, margin-bottom 240ms ease; }
+.is-flash-out { opacity: 0; margin-bottom: 0 !important; }
+
 /* ---------------- 搭配卡片 ---------------- */
 .outfit {
   position: relative;

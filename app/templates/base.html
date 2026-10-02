@@ -120,7 +120,11 @@
       {% set kind = 'note-ok' if category == 'success'
                     else ('note-danger' if category == 'danger'
                     else ('note-warn' if category in ['warning', 'warn'] else 'note-info')) %}
-      <div class="note {{ kind }}" style="margin-bottom:14px">
+      {# 提示条是服务端渲染的，本身没有计时器——页面不跳转就一直在那里。
+         data-flash 交给 js/ak-flash.js：几秒后自己收起（见那里的注释），
+         role=status 让屏幕阅读器把这句确认读出来。 #}
+      <div class="note {{ kind }} is-flash" data-flash role="status"
+           style="margin-bottom:14px">
         <span class="note-icon">
           {{ '[OK]' if category == 'success' else ('[!]' if category in ['danger','warning','warn'] else '[i]') }}
         </span>
@@ -360,5 +364,7 @@ document.addEventListener('click', function (e) {
 <script src="{{ url_for('static', filename='js/ak-collapse.js', v=config.ASSET_V) }}"></script>
 {# 分段控件的「按住拖动」：要等 ak-activity.js / ak-wardrobe.js 给槽加上 .is-js #}
 <script src="{{ url_for('static', filename='js/ak-seg-drag.js', v=config.ASSET_V) }}"></script>
+{# 提示条自动收起（服务端 flash 没有计时器，见 js/ak-flash.js） #}
+<script src="{{ url_for('static', filename='js/ak-flash.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>
