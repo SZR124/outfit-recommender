@@ -348,3 +348,21 @@ form.ak-2col {
 .topbar nav a {
   font-size: 16.5px !important;
 }
+
+/* RULER-ALWAYS：刻度尺常显，不进折叠（用户明确要求）。
+   上一版把它藏进 hover，展开时才出现；现在改为始终可见，
+   透明样式保留（直接压在页面底纹上），宽度仍封顶在副栏内。 */
+.ak-aside > .ruler,
+.ak-aside > .ruler * {
+  display: block !important;
+  visibility: visible !important;
+}
+.ak-aside > .ruler {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  background: none !important;
+  border: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
