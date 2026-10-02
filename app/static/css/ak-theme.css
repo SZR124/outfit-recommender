@@ -494,6 +494,22 @@
 [data-theme="dark"] .more > summary:hover { background: var(--th-veil-2); }
 [data-theme="dark"] .more-count { background: rgba(255, 245, 0, .16); }
 
+/* ---------------- 毛玻璃令牌 ----------------
+   弹窗/浮层这类「压在内容之上」的面用半透明板材 + 背景模糊：
+   模糊把背景那层等高线化开成一片明暗，透进来是氛围而不是一道道线。
+   正文类卡片不在此列（它们要的是稳定可读的底）。
+   两套值分开写，深色下要更暗更收敛，否则透进来的背景会发灰。 */
+:root {
+  --ak-glass: rgba(255, 255, 255, .62);
+  --ak-glass-strong: rgba(255, 255, 255, .8);
+  --ak-blur: blur(14px) saturate(1.4);
+}
+[data-theme="dark"] {
+  --ak-glass: rgba(31, 33, 36, .6);
+  --ak-glass-strong: rgba(28, 30, 34, .76);
+  --ak-blur: blur(14px) saturate(1.15);
+}
+
 /* ---------------- 蓝色文字 ----------------
    --th-violet(#fff500) 作填充、描边、渐变都没问题，但作**文字**时
    在深底上只有 4.1:1，不到 AA 的 4.5。文字这一类统一换成更亮的蓝（6.5:1）。 */

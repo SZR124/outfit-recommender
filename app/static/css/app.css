@@ -1195,16 +1195,21 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .raw-body {
   margin-top: 12px;
   padding: 18px 20px;
-  /* 不透明板材，两个主题都一样：用 --th-solid 而不是半透明白。
-     原来是 rgba(255,255,255,.58)（深色下更是只剩 4% 的一层薄纱），
-     于是背景那层等高线会从框里透出来，看着像蒙了一层毛玻璃——
-     用户直接指出来了。氛围交给背景，框里只管承载内容。 */
-  background: var(--th-solid);
+  /* 毛玻璃：半透明板材 + 背景模糊。它压在页面之上，透出背后那层等高线是
+     要的效果——模糊会把线化开成一片明暗，不会变成一道道清楚的横线。
+     （先前一版把它做成不透明实色，用户指出「我要的弹窗是半透明的毛玻璃」。） */
+  background: var(--ak-glass);
+  backdrop-filter: var(--ak-blur);
+  -webkit-backdrop-filter: var(--ak-blur);
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
   font-size: var(--fs-md);
   color: var(--th-ink-2);
 }
+/* 衣柜里那两个折叠块同时带 .panel（JS 靠它认"要折的块"），属于弹窗家族，
+   材质按毛玻璃走：深色下 .panel 那条实色规则是 (0,2,0)，
+   得用同特异性的规则并且排在它之后（app.css 比 ak-theme.css 晚）才压得住。 */
+[data-theme="dark"] .raw-body { background: var(--ak-glass); }
 
 .raw-body table { width: 100%; border-collapse: collapse; }
 .raw-body td { padding: 8px 0; border-bottom: 1px solid var(--th-line); }
@@ -2224,10 +2229,13 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   width: 100%;
   max-width: 430px;
   padding: 22px 26px 20px;
+  /* 弹窗也用毛玻璃，但要比卡片更实一点：它盖在正文上，字必须压得住。
+     顶光渐变保留，叠在半透明底上就是那块玻璃的高光。 */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, 0) 54%),
-    var(--th-surface-3);
-  -webkit-
+    linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 54%),
+    var(--ak-glass-strong);
+  backdrop-filter: var(--ak-blur);
+  -webkit-backdrop-filter: var(--ak-blur);
   border: 1px solid var(--th-line-2);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-3);
