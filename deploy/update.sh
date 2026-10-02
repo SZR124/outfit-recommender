@@ -20,7 +20,10 @@ PIP_INDEX="${PIP_INDEX:-https://mirrors.aliyun.com/pypi/simple/}"
 cd "$APP_DIR"
 
 echo "==> 1/4 拉取最新代码"
-# 私有仓库需要凭据；最省事的办法是把上游仓库设为公开，或配置 credential.helper
+# 服务器用的是**只读部署公钥**（~/.ssh/id_ed25519_deploy → Gitee 仓库设置里的「部署公钥」），
+# 所以这里不需要任何账号密码；公钥只在仓库设置里加一次（见 docs 部署指南）。
+# 如果哪天报 "could not read Username"，说明远端还是 https 而没换成 ssh，执行：
+#   git remote set-url origin git@gitee.com:REDACTED/outfit-recommender.git
 git pull --ff-only
 
 echo "==> 2/4 构建镜像（构建阶段会跑部署自检，模型缺失会直接失败）"
@@ -29,19 +32,23 @@ docker build -t "$IMAGE" . \
   --build-arg "PIP_INDEX=$PIP_INDEX"
 
 echo "==> 3/4 重启容器"
-# 数据卷 outfit-data 保留 SQLite 与用户反馈；--env-file 让 SECRET_KEY 稳定，
-# 否则每次重建都会换密钥、把所有已登录会话踢掉。
+# 数据用**目录挂载**到 /app/data：数据就在 $APP_DIR/data 里，看得见、能备份、
+# 容器重建也不丢；--env-file 让 SECRET_KEY 与 TZ 稳定，否则每次重建都会换密钥、
+# 把所有已登录会话踢掉、并退回 UTC（日期会差一天）。
+# ⚠️ 这里**不能**用命名卷（-v outfit-data:/app/data）：线上实际跑的是目录挂载，
+#    换命名卷会让站点挂到一个空库上——演示账号与已录入衣物在页面上"消失"
+#    （文件还在，但服务读的是另一个卷）。2026-10-02 修正。
 docker rm -f "$CONTAINER" 2>/dev/null || true
 if [ -f .env ]; then
   docker run -d --name "$CONTAINER" --restart unless-stopped \
     -p 127.0.0.1:5000:5000 --env-file .env \
-    -v outfit-data:/app/data "$IMAGE"
+    -v "$APP_DIR/data:/app/data" "$IMAGE"
 else
   echo "!! 没有找到 .env，改用临时随机密钥（用户会话会在下次重建时失效）" >&2
   docker run -d --name "$CONTAINER" --restart unless-stopped \
     -p 127.0.0.1:5000:5000 \
     -e SECRET_KEY="$(python3 -c 'import secrets;print(secrets.token_hex(32))')" \
-    -v outfit-data:/app/data "$IMAGE"
+    -v "$APP_DIR/data:/app/data" "$IMAGE"
 fi
 
 echo "==> 4/4 健康检查"
