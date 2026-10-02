@@ -384,3 +384,50 @@ form.ak-2col {
   font-size: 20px !important;
   letter-spacing: var(--ls-3);
 }
+
+/* OVERLAY-POP：读数以浮层形式覆盖在下方内容之上，而不是撑开布局。
+   之前是把它们插进正常流，展开时整列被顶下去、观感很乱。
+   浮层需要：绝对定位 + 不透明底 + 阴影（浮起来才有层次）+ 高 z-index。 */
+.ak-hover-pop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: none;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--th-line-2);
+  border-radius: 2px;
+  background: var(--th-surface-3);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .22);
+  text-align: left;
+}
+.ak-hover:hover .ak-hover-pop,
+.ak-hover:focus-within .ak-hover-pop { display: block; }
+
+/* 浮层里的读数恢复成正常一行一项（外层那条隐藏规则会误伤） */
+.ak-hover-pop .strip-item {
+  display: flex !important;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 0;
+  border-left: 0;
+  border-top: 1px solid var(--th-line);
+}
+.ak-hover-pop .strip-item:first-child { border-top: 0; }
+.ak-hover-pop .strip-item .strip-v { margin-left: auto; }
+.ak-hover-pop .strip-arrow { display: none !important; }
+
+/* 触屏没有 hover：浮层退化为常显的一块，不覆盖也不撑坏布局 */
+@media (hover: none) {
+  .ak-hover-pop {
+    position: static;
+    display: block;
+    margin-top: 8px;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+}

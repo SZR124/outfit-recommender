@@ -102,7 +102,18 @@
         hoverBox.className = 'ak-hover';
         hot.parentNode.insertBefore(hoverBox, hot);
         hoverBox.appendChild(hot);
-        numbers.forEach(function (n) { hoverBox.appendChild(n); });
+        numbers.forEach(function (strip) {
+          // 四行读数装进绝对定位的浮层：展开时**覆盖**下面的块，
+          // 而不是把整列往下顶（用户要求覆盖而不是长出来）。
+          // 说明文字（.strip-note）留在原处，继续常显。
+          var pop = document.createElement('div');
+          pop.className = 'ak-hover-pop';
+          Array.prototype.slice.call(
+            strip.querySelectorAll('.strip-item, .strip-arrow')
+          ).forEach(function (it) { pop.appendChild(it); });
+          hoverBox.appendChild(pop);
+          hoverBox.appendChild(strip);          // strip 里只剩说明文字
+        });
         hot.setAttribute('title', '鼠标移上来查看读数');
       }
     }
