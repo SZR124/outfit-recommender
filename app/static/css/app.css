@@ -2443,7 +2443,12 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   }
   .tabbar a.on .tabbar-dot { background: currentColor; }
 
-  body { padding-bottom: 64px; }
+  /* body 留出的底部空间要与页签栏**实际**高度一致：页签栏是
+     50px + 安全区，这里就得是 64px + 安全区。只写死 64px 时，
+     带 home 指示条的机型上页签栏比预留的还高，页脚最后一段就落到
+     页签栏**底下**——它带 0.96 透明度 + 毛玻璃，于是那两行文字与发丝线
+     透出来变成几条淡淡的横线（实测安全区 34px 时重叠 21px）。 */
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 
   /* ---------------- 触控目标 ----------------
      移动端可点元素至少 44px 高（WCAG 2.5.5 建议值，也是苹果 HIG 的 44pt）。
