@@ -2430,6 +2430,10 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
     font-size: var(--fs-md);
     letter-spacing: var(--ls-3);
     color: var(--th-ink-2);
+    /* 和顶栏的 .nav a 一样：链接文字不带下划线。
+       漏了这一条时，标签下面就是浏览器默认的下划线（「今日推荐 / 我的衣柜」
+       底下那两道横线），而选中态本来就靠字色 + 前面那个小圆点表示。 */
+    text-decoration: none;
     transition: color var(--th-t);
   }
   .tabbar a.on { color: var(--th-violet); }
