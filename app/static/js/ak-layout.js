@@ -128,11 +128,23 @@
       h.parentNode.insertBefore(fold('展开填写反馈', body), h.nextElementSibling);
     });
 
-    // ⑤b 给「02 配件提示」的正文打标：它原本是一块带框的面板，
-    //     内容只有一行提示却占很大面积。打标后由 CSS 压成一行。
+    // ⑤b 「02 配件提示」也改成 hover 弹出（与热阻读数同一套组件）：
+    //     平时只留一行标题，鼠标移上去才把雨伞标签与说明弹出来。
+    //     这样它既不再占地方，也不会因为压小字号而看不清。
     Array.prototype.slice.call(aside.querySelectorAll('.sect')).forEach(function (h) {
       if ((h.textContent || '').indexOf('配件') < 0) return;
-      bodyOf(h).forEach(function (n) { n.classList.add('ak-gear-body'); });
+      if (h.closest('.ak-hover')) return;
+      var body = bodyOf(h);
+      if (!body.length) return;
+      var box = document.createElement('div');
+      box.className = 'ak-hover';
+      h.parentNode.insertBefore(box, h);
+      box.appendChild(h);
+      var pop = document.createElement('div');
+      pop.className = 'ak-hover-pop ak-hover-pop-gear';
+      body.forEach(function (n) { pop.appendChild(n); });
+      box.appendChild(pop);
+      h.setAttribute('title', '鼠标移上来查看配件提示');
     });
 
     // ⑥ 「算法运行信息」其实就是一个 details.raw 的标题（◦ 是同款组件前缀），

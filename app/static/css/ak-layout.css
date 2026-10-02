@@ -470,3 +470,24 @@ form.ak-2col {
   color: var(--th-ink-3) !important;
   line-height: 1.5 !important;
 }
+
+/* GEAR-POPUP：配件提示用和热阻读数同一套浮层。
+   弹窗里的内容恢复成正常字号与正文色——之前那版把说明压到很小，
+   用户反馈又太小。可见部分只留标题，信息移入浮层。 */
+.ak-hover-pop-gear {
+  padding: 12px 14px;
+  min-width: 260px;
+}
+.ak-hover-pop-gear > * {
+  font-size: var(--fs-md) !important;
+  color: var(--th-ink-2) !important;
+  line-height: 1.6 !important;
+  margin: 0 0 6px !important;
+}
+.ak-hover-pop-gear > *:last-child { margin-bottom: 0 !important; }
+/* 雨伞标签保留自己的强调色与体量 */
+.ak-hover-pop-gear .chip,
+.ak-hover-pop-gear > *:first-child {
+  font-size: var(--fs-lg) !important;
+  color: var(--th-warm-ink) !important;
+}
