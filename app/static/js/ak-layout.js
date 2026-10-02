@@ -91,7 +91,9 @@
     if (hero) {
       var metrics = hero.querySelectorAll('.hero-metrics > .metric');
       var extras = [];
-      for (var i = 2; i < metrics.length; i++) extras.push(metrics[i]);
+      // 0=气温 1=体感 2=天气 —— 这三个是主读数，留在外面；
+      // 从第 4 项（湿度）开始折。上一版从 2 开始，把「天气」也折进去了。
+      for (var i = 3; i < metrics.length; i++) extras.push(metrics[i]);
       var span = hero.querySelector('.hero-span');
       if (span) extras.push(span);
       if (extras.length) {
