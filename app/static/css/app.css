@@ -1509,13 +1509,13 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   flex-direction: column;
   gap: 8px;
   padding: 2px 2px 2px 0;
-  /* 清单高度 457px（2026-10-03 微调，用户："稍微微调卡片尺寸就好了"）：
-     · 右列可用 = 左面板底边(695) − 清单顶边(204) = 491px，减去面板自身 34px 框 = **457px**，
-       所以清单底边与左面板底边**齐平**（"5 件时和旁边平行"）。
-     · 卡片竖向内边距同时 12px → 9px（每张矮 6px）：5 张 = 453px < 457 → **5 件及以内不滚动、不折叠** ✔
-     · 6 件以上超出 → 清单内部滚动、粘性叠放（顶部错 4px、底部露 12px）出现 ✔
-     ⚠️ 457 / 9px 是当前布局与字号下的实测值；改左栏内容、字号或卡片内边距都要重新量。 */
-  max-height: 457px;
+  /* 清单高度 491px（2026-10-03 定稿）：卡片竖向内边距恢复 12px（用户："小过头了"），
+     所以 5 件卡片的清单内容实测 483px < 491 →
+       · **5 件及以内不滚动、不折叠** ✔
+       · 6 件以上内容超出 → 清单内部滚动、粘性叠放出现 ✔
+     两列底边因此差约 36px —— 用户明确说过"不要求对齐了"，这里优先保住卡片尺寸与 5 件规则。
+     ⚠️ 491 是当前布局与字号下的实测值；改左栏内容、字号或卡片内边距都要重新量。 */
+  max-height: 491px;
   overflow-y: auto;
   /* 滚动吸附（用户要求）：卡片滚到顶部就位。proximity = 靠近才吸，不强制每次都对位，
      手感比 mandatory 松。 */
@@ -1569,7 +1569,7 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   padding: 2px 2px 2px 0;      /* 给焦点环留一点余地，别被裁掉 */
 }
 .layer-panel .list li {
-  padding: 9px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-sm);
   /* 实底而不是 --th-surface：后者在深色是极淡的白纱，背景那层等高线会透进卡片里
