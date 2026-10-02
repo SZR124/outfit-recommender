@@ -366,3 +366,13 @@ form.ak-2col {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+
+/* TOPBAR-BIG：顶栏再放大一档。
+   品牌名（左侧站名）与页签分开给值——它们是两种角色：
+   站名是标识，可以更大；页签是导航，略小一档才不会抢。
+   字号变大后页签的内距略放宽，避免文字贴住底色块的边。 */
+.topbar .brand { font-size: 20px !important; letter-spacing: var(--ls-3); }
+.topbar nav a { font-size: 18px !important; padding: 7px 14px; }
+.topbar .topbar-inner > a { font-size: 18px !important; }
+/* 右侧按钮（主题/退出）跟着抬一点，但保持小于站名 */
+.topbar .btn { font-size: 14.5px !important; }
