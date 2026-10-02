@@ -192,9 +192,14 @@
 </div>
 
 {# ==================== 活动强度 ==================== #}
+{# 分段控件：选中块（.seg-glider）由 js/ak-activity.js 挪位置，是**会滑动**的；
+   没有脚本时 .is-js 不存在，退回原来「每个选项各自成块、选中项自己变色」的样子。
+   点选后由同一脚本把内容区（见 ak-layout.js 标出的 .ak-swap）横向滑出，
+   下一页按 sessionStorage 里的方向滑入。 #}
 <div style="display:flex; align-items:center; gap:14px; margin-bottom:22px; flex-wrap:wrap">
   <span class="tech" style="flex:none">活动状态</span>
-  <div class="seg seg-scroll">
+  <div class="seg seg-scroll seg-slide">
+    <span class="seg-glider" aria-hidden="true"></span>
     {% for key, cfg in ACTIVITY_LEVELS.items() %}
       <a href="?activity={{ key }}"
          data-param="activity" data-value="{{ key }}"

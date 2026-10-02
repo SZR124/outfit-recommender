@@ -40,11 +40,26 @@ AUDIT = r"""
     return fg.rgb.map(function (v, i) { return v * fg.a + bg[i] * (1 - fg.a); });
   }
 
-  var de = document.documentElement, over_flow = 0, low = [];
+  var de = document.documentElement, over_flow = 0, low = [], in_scroller = 0;
+
+  /* 横向可滚动的容器内部不算溢出：那类元素本来就允许超出可视区，
+     手指可以滚过去（活动状态分段控件在窄屏就是一条横滚的槽）。
+     只有「没地方滚、直接被裁掉」的才算问题——位置面板曾在 390px 下
+     left=-102 被切掉，那才是这条规则要抓的。 */
+  function inScrollX(el) {
+    for (var p = el.parentElement; p; p = p.parentElement) {
+      var ox = getComputedStyle(p).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return true;
+    }
+    return false;
+  }
+
   document.querySelectorAll('body *').forEach(function (el) {
     var r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || el.offsetParent === null) return;
-    if (r.right > de.clientWidth + 1 || r.left < -1) over_flow++;   /* 左溢出也要查：位置面板曾在 390px 下 left=-102 被切掉 */
+    if (r.right > de.clientWidth + 1 || r.left < -1) {
+      if (inScrollX(el)) in_scroller++; else over_flow++;
+    }
     var txt = '';
     for (var i = 0; i < el.childNodes.length; i++)
       if (el.childNodes[i].nodeType === 3) txt += el.childNodes[i].textContent;
@@ -67,7 +82,7 @@ AUDIT = r"""
       low.push(txt.slice(0, 12) + '|' + ratio.toFixed(2) +
                '|' + (el.className || el.tagName).toString().slice(0, 24));
   });
-  return {opened: opened, flow: over_flow, low: low};
+  return {opened: opened, flow: over_flow, inScroller: in_scroller, low: low};
 })()
 """
 
@@ -84,7 +99,8 @@ try:
                 r = b.js(AUDIT)
                 real = [x for x in r["low"] if not x.endswith("|1.00")]
                 print(f"  [{theme:<5} {w:>4}px {label}] 打开 {len(r['opened'])} 个 | "
-                      f"溢出 {r['flow']} | 低对比 {len(real)}")
+                      f"溢出 {r['flow']} | 滚区内 {r['inScroller']} | "
+                      f"低对比 {len(real)}")
                 for x in real[:6]:
                     print(f"        · {x}")
 finally:

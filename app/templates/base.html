@@ -33,6 +33,22 @@
       } catch (e) { /* 隐私模式下读不到就按浅色渲染 */ }
     })();
   </script>
+
+  {# 内容区切换的方向：上一页点「活动状态」时把方向写进 sessionStorage，
+      这里在**首次绘制前**打到 <html data-navdir>，内容区的横向滑入才知道
+      从哪一侧进场（写在 <head> 里是刻意的：晚一步就会先看到内容停在终点再跳开）。
+      读到即删——不删的话，之后一次普通导航（比如切日期）也会被当成横滑。
+      逻辑与 js/ak-activity.js 成对：那边写入，这边读取。 #}
+  <script>
+    (function () {
+      try {
+        var dir = sessionStorage.getItem('ak-navdir');
+        if (!dir) return;
+        sessionStorage.removeItem('ak-navdir');
+        document.documentElement.setAttribute('data-navdir', dir);
+      } catch (e) { /* 隐私模式读不到就按无动画处理 */ }
+    })();
+  </script>
 </head>
 <body>
 
@@ -156,6 +172,10 @@
 document.addEventListener('click', function (e) {
   var a = e.target.closest('[data-param]');
   if (!a) return;
+  /* 「活动状态」分段控件交给 js/ak-activity.js：它要先让滑块滑到位、
+     内容区滑走，再推迟这一下跳转（方向记在 sessionStorage 里给下一页）。
+     这里直接放行——脚本没加载成功时，链接本身照样能用。 */
+  if (a.closest('.seg-slide')) return;
   e.preventDefault();
   var url = new URL(window.location.href);
   url.searchParams.set(a.dataset.param, a.dataset.value);
@@ -287,6 +307,7 @@ document.addEventListener('click', function (e) {
 <script src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/pending.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-layout.js', v=config.ASSET_V) }}"></script>
+<script src="{{ url_for('static', filename='js/ak-activity.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-wardrobe.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>

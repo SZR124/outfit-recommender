@@ -887,6 +887,78 @@ select {
 .seg-scroll { overflow-x: auto; padding-bottom: 4px; }
 .seg-scroll::-webkit-scrollbar { height: 0; }
 
+/* ---------------- 分段控件：会滑动的选中块 ----------------
+   只在 .is-js 存在时接管（js/ak-activity.js 加的那个类）：
+   没有脚本时这一整段不生效，选项回到上面「各自成块、选中项自己变色」的样子，
+   链接照旧能跳转——滑块是增强，不是依赖。
+
+   为什么需要一个单独的滑块元素而不是给选中项换样式：
+   「选中块跟着手指滑过去」这个动作，CSS 没法在兄弟元素之间补间——
+   底块必须是同一个元素，才能用 transform 从一项挪到另一项。
+   所以选中项自身只留字色，底块交给滑块。 */
+.seg-slide.is-js {
+  position: relative;
+  /* 一行不换行：滑块是按一维位置算的，换行后它就对不上了。
+     窄屏放不下时靠 .seg-scroll 横着滚（选中项会跟着滚进视野）。 */
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 3px;
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-sm);
+  /* 底色要够浅：选中项的字用的是主色（#6a5ae0），而底块是滑块、不是它自己的
+     背景，对比度探针只能顺着祖先找到这里的槽底。槽底一旦带上明显的灰紫
+     （--th-bg-2 是 #eef0fa），主色压上去只有 4.45 就掉到 4.5 以下了。
+     所以槽底近乎白、形状交给发丝线，滑块靠描边与投影从槽里浮出来。 */
+  background: rgba(255, 255, 255, .55);
+  scrollbar-width: none;
+}
+[data-theme="dark"] .seg-slide.is-js { background: rgba(255, 255, 255, .05); }
+
+.seg-slide.is-js a {
+  position: relative;
+  z-index: 1;                       /* 文字压在滑块之上 */
+  background: none !important;      /* 底块归滑块所有 */
+  border: 0;
+  border-radius: calc(var(--th-r-sm) - 1px);
+}
+.seg-slide.is-js a.on { background: none !important; }
+.seg-slide.is-js a:not(.on):hover { color: var(--th-ink) !important; }
+/* 槽本身是 overflow-x: auto（窄屏要横滚），向外扩的焦点环会被槽边裁掉，
+   所以这里把环收到内圈——键盘用户仍然一眼看得见焦点在哪一项。 */
+.seg-slide.is-js a:focus-visible { outline-offset: -2px; }
+
+/* 滑块默认不存在：模板里那个 <span class="seg-glider"> 在没有脚本时
+   不能留下痕迹（它是个 0 宽空元素，一旦绝对定位就会在最近的定位祖先里
+   画出一条竖线）。.is-js 是脚本给的许可。 */
+.seg-glider { display: none; }
+
+.seg-slide.is-js .seg-glider {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 3px;                          /* 与 .seg-slide 的内边距一致 */
+  height: calc(100% - 6px);
+  width: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--th-surface-2);
+  border: 1px solid var(--th-line-2);
+  border-radius: calc(var(--th-r-sm) - 1px);
+  box-shadow: 0 1px 3px rgba(60, 70, 150, .08);
+}
+/* 深色下选中项原本就带一条暖色发丝线，滑块沿用，选中感才和其余控件一致 */
+[data-theme="dark"] .seg-slide.is-js .seg-glider {
+  border-color: rgba(255, 245, 0, .45);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+/* 过渡只在 .is-ready 之后打开：首屏定位不该看到滑块从左边滑过来 */
+.seg-slide.is-ready .seg-glider {
+  transition: transform .2s cubic-bezier(.22, .61, .36, 1),
+              width .2s cubic-bezier(.22, .61, .36, 1);}
+@media (prefers-reduced-motion: reduce) {
+  .seg-slide.is-ready .seg-glider { transition: none; }
+}
+
 /* ---------------- 搭配卡片 ---------------- */
 .outfit {
   position: relative;
@@ -2271,6 +2343,60 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   @view-transition { navigation: none; }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
+}
+
+/* ---------------- 活动状态切换：内容区横向滑走 / 滑入 ----------------
+   随 activity 变化的内容都打上 .ak-swap（由 js/ak-layout.js 标记）：
+   副栏整列 + 主栏「今日搭配」及其后所有节点。
+   滑出发生在旧页——点完等 200ms（滑块滑到位）再跳转；
+   滑入发生在新页——base.html 的 <head> 从 sessionStorage 取方向，
+   在首次绘制前写到 <html data-navdir>，这一步不能晚，晚了会先看到
+   内容停在终点、再跳回起点滑一次。
+   天气与分段控件不在动画里：它们随 activity 不变，留着不动，
+   切换才读得出来「是内容在换」，而不是整页在晃。 */
+.ak-swap { --ak-swap-x: 44px; }
+
+html[data-navdir="fwd"] .ak-swap {
+  animation: ak-swap-in-fwd .2s cubic-bezier(.22, .61, .36, 1) both;
+}
+html[data-navdir="back"] .ak-swap {
+  animation: ak-swap-in-back .2s cubic-bezier(.22, .61, .36, 1) both;
+}
+.ak-swap.is-out-fwd {
+  animation: ak-swap-out-fwd .2s cubic-bezier(.22, .61, .36, 1) both;
+}
+.ak-swap.is-out-back {
+  animation: ak-swap-out-back .2s cubic-bezier(.22, .61, .36, 1) both;
+}
+
+/* 往右点（fwd）：旧内容往左走，新内容从右边进来；往左点则相反 */
+@keyframes ak-swap-in-fwd {
+  from { opacity: 0; transform: translateX(var(--ak-swap-x)); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ak-swap-in-back {
+  from { opacity: 0; transform: translateX(calc(-1 * var(--ak-swap-x))); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ak-swap-out-fwd {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateX(calc(-1 * var(--ak-swap-x))); }
+}
+@keyframes ak-swap-out-back {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateX(var(--ak-swap-x)); }
+}
+
+/* 活动切换不做整页交叉淡入：这一下的过渡由内容区的横向滑动承担。
+   整页淡入会把「新页内容还在画面外」的那一帧当成目标画出来，
+   滑入就只剩最后几帧露一下——等于没有。 */
+html[data-navdir]::view-transition-old(root),
+html[data-navdir]::view-transition-new(root) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-navdir] .ak-swap,
+  .ak-swap.is-out-fwd,
+  .ak-swap.is-out-back { animation: none; }
 }
 
 /* 点击瞬间就给反馈：整页跳转要等网络，但按下这一下不该没动静 */

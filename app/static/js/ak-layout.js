@@ -169,6 +169,22 @@
     var mainRaw = main.querySelector('details.raw');
     if (mainRaw) aside.appendChild(mainRaw);
 
+    // ⑦ 标出「随活动强度变化的内容区」，供 js/ak-activity.js 切换时做横向滑动。
+    //    范围 = 副栏整列 + 主栏里「今日搭配」分节及其后所有节点。
+    //    为什么从分节标题往后整段取：这一段的每一项都随 activity 变
+    //    （搭配候选、热阻链路、配件、反馈区），而天气与活动状态本身不变，
+    //    留在动画外——控件不动，才看得出是内容在换。
+    //    只打类、不搬节点：主栏这些节点是 form 的子节点，包一层反而会
+    //    影响 .ak-main 下的分节边距与 form 的提交结构。
+    aside.classList.add('ak-swap');
+    var swapFrom = null;
+    Array.prototype.slice.call(main.querySelectorAll('.sect')).forEach(function (s) {
+      if (!swapFrom && (s.textContent || '').indexOf('搭配') >= 0) swapFrom = s;
+    });
+    for (var n = swapFrom; n; n = n.nextElementSibling) {
+      n.classList.add('ak-swap');
+    }
+
     form.classList.add('ak-2col');
     shell.setAttribute('data-layout', 'ok');
   });
