@@ -23,6 +23,10 @@ AUDIT = r"""
   document.querySelectorAll('details:not([open])').forEach(function (d) {
     d.open = true; opened.push('details');
   });
+  /* 确认弹窗里的「拖到最右确认」也是默认不出现的（表单提交后才换上来），
+     不主动开一次就永远查不到它的对比度——这正是本脚本开头说的盲区。 */
+  var slideForm = document.querySelector('form[data-confirm-slide]');
+  if (slideForm) { slideForm.requestSubmit(); opened.push('confirm-slide'); }
 
   function parse(c) {
     var m = c && c.match(/rgba?\(([^)]+)\)/);

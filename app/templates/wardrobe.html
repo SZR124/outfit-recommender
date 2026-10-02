@@ -129,6 +129,9 @@
       <form method="post" action="{{ url_for('wardrobe.reset') }}"
             data-confirm-title="重置衣柜"
             data-confirm-danger
+            {# 整柜清空不可撤销，弹窗里的「确定」换成拖到最右的滑块（见 js/ak-confirm-drag.js）；
+               单件「移除」仍是一次点击确认——那件事小得多，不该加摩擦。 #}
+            data-confirm-slide
             data-confirm="将移除全部 {{ total }} 件衣物，回到未录入的状态，此操作不可撤销。
 
 · 已积累的冷暖偏好参数会保留

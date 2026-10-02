@@ -2137,6 +2137,106 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
     0 14px 16px rgba(192, 87, 110, .3);
 }
 
+/* ---------------- 危险操作：拖到最右确认 ----------------
+   只有 js/ak-confirm-drag.js 判定这次要滑动时才给弹窗加 .is-slide，
+   于是「确定」让位给滑块。脚本没跑起来页面就是原来的确定按钮——
+   不会出现一个拖不动的槽。
+   图形语言仍是方角 + 发丝线：槽是朱红极淡的一层底 + 发丝描边，
+   会动的只有滑块本身，拖动过程用一层同色渐深表示进度。 */
+.slide-ok { display: none; }
+.modal-box.is-slide .modal-ok { display: none; }
+.modal-box.is-slide .slide-ok {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  height: 34px;                       /* 与 .btn-sm 等高，整行才对得齐 */
+  padding: 3px;                       /* 滑块内缩，槽的四条边才都看得见 */
+  overflow: hidden;                   /* 滑块滑到右端时不出圆角 */
+  background: rgba(192, 87, 110, .07);
+  border: 1px solid rgba(192, 87, 110, .32);
+  border-radius: var(--th-r-sm);
+}
+[data-theme="dark"] .modal-box.is-slide .slide-ok {
+  background: rgba(192, 87, 110, .13);
+}
+
+/* 进度：跟着滑块一起长，指到哪儿填到哪儿 */
+.slide-ok-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: rgba(192, 87, 110, .2);
+  pointer-events: none;
+}
+
+.slide-ok-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-sm);
+  letter-spacing: var(--ls-3);
+  color: var(--th-ink-3);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity var(--th-t);
+}
+/* 拖动中把提示压暗，视线跟着滑块走 */
+.modal-box.is-dragging .slide-ok-label { opacity: .35; }
+
+.slide-ok-handle {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 100%;
+  padding: 0 14px;
+  font-family: var(--th-sans);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(150deg, #c4596e, #a8455c);
+  border: 0;
+  border-radius: calc(var(--th-r-sm) - 1px);
+  cursor: grab;
+  /* 手指拖动时别被页面滚动/回退手势抢走 */
+  touch-action: none;
+  will-change: transform;
+}
+.slide-ok-handle:active { cursor: grabbing; }
+/* 只点一下（没拖）时的反馈：往右顶一下再弹回来，告诉用户这东西要拖 */
+.slide-ok.is-nudge .slide-ok-handle {
+  animation: slide-ok-nudge .26s cubic-bezier(.34, 1.4, .64, 1);
+}
+@keyframes slide-ok-nudge {
+  0%   { transform: translateX(0); }
+  45%  { transform: translateX(9px); }
+  100% { transform: translateX(0); }
+}
+/* 槽是 overflow: hidden，向外扩的焦点环会被裁掉，环收到内圈 */
+.modal-box.is-slide .slide-ok-handle:focus-visible {
+  outline: 2px solid var(--th-violet);
+  outline-offset: -2px;
+}
+
+/* 回弹/归位才走过渡；拖动过程由脚本控制（is-animating 不在时是瞬时跟手） */
+.slide-ok.is-animating .slide-ok-handle {
+  transition: transform .18s cubic-bezier(.22, .61, .36, 1);
+}
+.slide-ok.is-animating .slide-ok-fill {
+  transition: width .18s cubic-bezier(.22, .61, .36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-ok.is-animating .slide-ok-handle,
+  .slide-ok.is-animating .slide-ok-fill { transition: none; }
+  .slide-ok.is-nudge .slide-ok-handle { animation: none; }
+}
+
 @keyframes th-fade {
   from { opacity: 0; }
   to   { opacity: 1; }

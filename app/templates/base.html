@@ -152,7 +152,8 @@
    transform / filter / backdrop-filter 形成的层叠上下文困住。
 
    由 JS 复用同一个实例：表单只需写 data-confirm="多行文案"，
-   需要危险样式时再加 data-confirm-danger。
+   需要危险样式时再加 data-confirm-danger；加 data-confirm-slide 则把「确定」
+   换成拖到最右的滑块（用于不可撤销的操作）。
    ============================================================ #}
 <div class="modal" id="confirmModal" hidden>
   <div class="modal-backdrop" data-modal-cancel></div>
@@ -163,6 +164,17 @@
     <div class="modal-actions">
       <button type="button" class="btn btn-quiet btn-sm" data-modal-cancel>取消</button>
       <button type="button" class="btn btn-primary btn-sm modal-ok">确定</button>
+      {# 危险操作（data-confirm-slide）把「确定」换成拖到最右的滑块：误点一下不会
+         造成不可撤销的后果。默认 display:none，只有 js/ak-confirm-drag.js 判定
+         这次要滑动时才会被换上——脚本没加载就还是原来的确定按钮，
+         不会出现一个拖不动的槽。
+         滑块上写的是拖动的标记而不是「确定」：一个写着「确定」的红块看着就能点，
+         而它必须被拖到底，写「确定」等于在骗人；动作名由脚本放进 aria-label。 #}
+      <div class="slide-ok">
+        <span class="slide-ok-fill" aria-hidden="true"></span>
+        <span class="slide-ok-label">拖到最右确认</span>
+        <button type="button" class="slide-ok-handle" aria-label="拖到最右确认">&raquo;</button>
+      </div>
     </div>
   </div>
 </div>
@@ -308,6 +320,7 @@ document.addEventListener('click', function (e) {
 <script src="{{ url_for('static', filename='js/pending.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-layout.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-activity.js', v=config.ASSET_V) }}"></script>
+<script src="{{ url_for('static', filename='js/ak-confirm-drag.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/ak-wardrobe.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>

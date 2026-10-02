@@ -40,6 +40,15 @@
     if (!form || form.nodeName !== 'FORM') return;
     if (form.hasAttribute('data-no-pending')) return;
 
+    /* 带确认弹窗的表单要分两次看：
+         第一次 submit 是被弹窗拦下的（base.html 的模态逻辑 preventDefault，
+         等用户选），并不是真的在提交——这里若照旧进入「处理中…」，
+         按钮会被 disable 整整 12 秒：用户一按「取消」就看见按钮卡在
+         「处理中…」且点不动（本地核对滑动确认时就这么撞上的）。
+         只有用户确认过（base.html 会把表单标成 dataset.confirmed=1）
+         的那一次才是真提交，那时候才该给提交态。 */
+    if (form.hasAttribute('data-confirm') && form.dataset.confirmed !== '1') return;
+
     var btn = submitButton(form);
     if (!btn || btn.disabled || btn.classList.contains('is-pending')) return;
 
