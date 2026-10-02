@@ -459,7 +459,8 @@
   border-color: rgba(255, 245, 0, .55);
   box-shadow: inset 3px 0 0 var(--th-violet);
 }
-[data-theme="dark"] .raw-body { background: var(--th-veil-1); }
+/* .raw-body 的底色在 app.css 里就是 --th-solid（不透明板材），
+   深色下不再另给一层 4% 的白纱——那会让背景等高线透进框里。 */
 /* 位置面板：app.css 里这些面是**写死的浅色**（白底、淡紫洗色），深色下
    整块面板还是白的，而里面的字用的是深色主题的浅墨 → 好几处几乎看不见。
    这里把「白玻璃」和「主色洗色」统一换成深色的玻璃令牌。

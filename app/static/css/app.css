@@ -1195,7 +1195,11 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
 .raw-body {
   margin-top: 12px;
   padding: 18px 20px;
-  background: rgba(255, 255, 255, .58);
+  /* 不透明板材，两个主题都一样：用 --th-solid 而不是半透明白。
+     原来是 rgba(255,255,255,.58)（深色下更是只剩 4% 的一层薄纱），
+     于是背景那层等高线会从框里透出来，看着像蒙了一层毛玻璃——
+     用户直接指出来了。氛围交给背景，框里只管承载内容。 */
+  background: var(--th-solid);
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-md);
   font-size: var(--fs-md);
