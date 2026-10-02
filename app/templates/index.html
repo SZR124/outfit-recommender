@@ -401,11 +401,18 @@
 
     <div class="field">
       <label class="label" id="tsvLabel">整体感觉</label>
-      <div class="seg seg-grid seg-grid-3" role="radiogroup" aria-labelledby="tsvLabel">
+      {# 五档做成一条轴上的五个点：默认落在中间（刚好），只有当前这一点显示程度名称。
+         底下仍是 5 个 radio——表单字段、键盘方向键、无障碍都靠它们；
+         圆点就是它们各自的 label，所以点、拖、键盘三种操作都落在同一套状态上。
+         轴不需要横滚，所以按住拖动交给 js/ak-seg-drag.js（与分段控件同一套手感）。 #}
+      <div class="tsv-slider" role="radiogroup" aria-labelledby="tsvLabel">
+        <span class="tsv-axis" aria-hidden="true"></span>
         {% for key, ch in FEEDBACK_CHOICES.items() %}
           <input type="radio" name="tsv" id="tsv_{{ key }}" value="{{ key }}"
                  {{ 'checked' if key == 'ok' }}>
-          <label for="tsv_{{ key }}">{{ ch.label }}</label>
+          <label for="tsv_{{ key }}" class="tsv-dot" title="{{ ch.label }}">
+            <span class="tsv-name">{{ ch.label }}</span>
+          </label>
         {% endfor %}
       </div>
     </div>

@@ -1017,6 +1017,85 @@ select {
   font-weight: 600;
 }
 
+/* ---------------- 反馈的五档滑轴 ----------------
+   五个点排成一条轴，默认落在中间（刚好）。只有当前这一档显示程度名称：
+   五档名字同时铺开（原来是 5 个格子）在 300px 的副栏里又挤又吵，
+   而这一栏问的是「你此刻什么感觉」，一次只需要一个答案。
+   底下仍是 5 个 radio：点、拖、键盘方向键都改同一套状态，表单字段不变。 */
+.tsv-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;                 /* 圆点所在的那一行 */
+  margin: 6px 0 28px;           /* 下方给程度名称留位 */
+  padding: 0 10px;
+}
+.tsv-slider input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;         /* 点击交给 label；键盘仍能 Tab 进来 */
+}
+.tsv-axis {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--th-line-2);
+}
+.tsv-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--th-line-2);
+  background: var(--th-surface);
+  cursor: pointer;
+  transition: background var(--th-t), border-color var(--th-t);
+}
+.tsv-dot .tsv-name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--th-ink-3);
+  opacity: 0;
+  transition: opacity var(--th-t);
+  pointer-events: none;
+}
+/* 只显示当前这一档：选中、悬停、拖动经过、键盘聚焦 */
+.tsv-slider input:checked + .tsv-dot .tsv-name,
+.tsv-dot:hover .tsv-name,
+.tsv-dot.is-over .tsv-name,
+.tsv-slider input:focus-visible + .tsv-dot .tsv-name { opacity: 1; }
+.tsv-slider input:checked + .tsv-dot .tsv-name { color: var(--th-ink); }
+/* 选中的点看起来是实心的，但**背景色**仍是板材底色：
+   程度名称挂在点下方（绝对定位），它真正的底是这一栏的板材，不是这个 14px 的圆。
+   若把 background-color 直接刷成主题色，对比度审计会把它算成「浅字压主题色」而误报
+   （实测深色下 1.05），所以实心的效果用 background-image 画一层纯色，
+   背景色保持底板色——视觉一样，审计看到的那一层也就与实际相符。 */
+.tsv-slider input:checked + .tsv-dot {
+  background-color: var(--th-surface);
+  background-image: linear-gradient(var(--th-violet), var(--th-violet));
+  border-color: var(--th-violet);
+}
+.tsv-dot.is-over { border-color: var(--th-violet); }
+.tsv-slider input:focus-visible + .tsv-dot {
+  outline: 2px solid var(--th-violet);
+  outline-offset: 3px;
+}
+/* 两端那两个字不要溢出控件 */
+.tsv-dot:first-of-type .tsv-name { left: 0; transform: none; }
+.tsv-dot:last-of-type .tsv-name { left: auto; right: 0; transform: none; }
+
 /* ---------------- 搭配卡片 ---------------- */
 .outfit {
   position: relative;

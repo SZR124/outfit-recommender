@@ -130,8 +130,75 @@
     window.addEventListener('pointercancel', function () { finish(false); });
   }
 
+  /** 反馈的五档滑轴：按住拖到哪个点就选哪个（松手才提交）。
+   *  与分段控件同一套手感：没过阈值不动、拖动时高亮经过的点、松手落到最近的点。 */
+  function bindGauge(root) {
+    if (root.getAttribute('data-ak-gauge') === 'ok') return;
+    var dots = Array.prototype.slice.call(root.querySelectorAll('.tsv-dot'));
+    if (dots.length < 3) return;
+    root.setAttribute('data-ak-gauge', 'ok');
+    root.style.touchAction = 'none';        // 这条轴不需要横滚，交给拖动
+
+    var armed = false, dragging = false, startX = 0, over = null;
+
+    function nearest(x) {
+      var best = null, bd = Infinity;
+      dots.forEach(function (d) {
+        var r = d.getBoundingClientRect();
+        var dist = Math.abs(x - (r.left + r.width / 2));
+        if (dist < bd) { bd = dist; best = d; }
+      });
+      return best;
+    }
+
+    function mark(dot) {
+      if (dot === over) return;
+      if (over) over.classList.remove('is-over');
+      over = dot;
+      if (dot) dot.classList.add('is-over');
+    }
+
+    function clear() {
+      mark(null);
+      dragging = false;
+      root.classList.remove('is-dragging');
+    }
+
+    root.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      armed = true;
+      startX = e.clientX;
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!armed) return;
+      if (!dragging) {
+        if (Math.abs(e.clientX - startX) < THRESHOLD) return;   // 没过阈值：不插手点击
+        dragging = true;
+        root.classList.add('is-dragging');
+      }
+      mark(nearest(e.clientX));
+    });
+
+    function finish(commit) {
+      if (!armed) return;
+      armed = false;
+      if (!dragging) return;                  // 没进入拖动：让 label 的原生点击去选
+      var dot = over;
+      clear();
+      if (!commit || !dot) return;
+      var input = dot.htmlFor ? document.getElementById(dot.htmlFor) : null;
+      if (input && !input.checked) input.click();   // 交给 radio 自己设值并派发事件
+    }
+
+    window.addEventListener('pointerup', function () { finish(true); });
+    window.addEventListener('pointercancel', function () { finish(false); });
+  }
+
   ready(function () {
     Array.prototype.slice.call(document.querySelectorAll('.seg-slide.is-js'))
       .forEach(bind);
+    Array.prototype.slice.call(document.querySelectorAll('.tsv-slider'))
+      .forEach(bindGauge);
   });
 })();
