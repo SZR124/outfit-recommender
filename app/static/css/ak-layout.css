@@ -234,17 +234,30 @@ form.ak-2col {
 .ak-hover .strip-note { display: block; }
 .ak-hover .strip { padding: 10px 12px; }
 
-/* ASIDE-RHYTHM：副栏的节奏 —— 三块等宽、等间距，别再挤成一坨。
-   之前 01 的说明框和 02 的标题贴在一起、02 的内容盒又比标题窄，
-   看起来像三个凑在一起的不同控件。 */
+
+/* ASIDE-RHYTHM（收窄版）：只统一块间距，不再给每个块加边框与内距。
+   上一轮把每个子块都套上框 + padding，结果求解详情那种一行小注被撑成一个
+   大盒子，整列反而更丑。现在只保留：标题行与折叠行有框，其余按原样。 */
 .ak-aside > * {
-  width: 100%;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
   margin-top: 0 !important;
-  margin-bottom: 14px !important;     /* 统一的块间距 */
+  margin-bottom: 14px !important;
 }
 .ak-aside > *:last-child { margin-bottom: 0 !important; }
+.ak-aside > .ak-hover > .sect { margin-bottom: 8px !important; }
+
+/* 刻度尺回到 hover 里显示（用户觉得之前折叠起来的样子更自然）：
+   DOM 上它仍在弹窗容器之外（上一轮为了常显搬出来的），
+   这里用相邻兄弟选择器在 hover / 聚焦时把它带出来——不用再改结构。 */
+.ak-aside > .ruler { display: none; }
+.ak-aside > .ak-hover:hover ~ .ruler,
+.ak-aside > .ak-hover:focus-within ~ .ruler { display: block; }
+@media (hover: none) {
+  .ak-aside > .ruler { display: block; }        /* 触屏没有 hover，常显 */
+}
+
+/* 求解详情那一行保持一行小注的体量：不加 padding、不铺满、不加框 */
+.ak-aside details.raw { border: 0; background: none; padding: 0; }
+.ak-aside details.raw > summary { padding: 0; }
 
 /* 标题与自己的内容是一个整体：内容紧贴标题，块之间才有 14px 的呼吸 */
 .ak-aside > .ak-hover { margin-bottom: 14px !important; }
