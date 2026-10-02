@@ -887,6 +887,37 @@ select {
 .seg-scroll { overflow-x: auto; padding-bottom: 4px; }
 .seg-scroll::-webkit-scrollbar { height: 0; }
 
+/* ---------------- 反馈里的选项组：等宽网格 ----------------
+   穿着反馈在副栏里（300px 宽），而这组问题有 2 / 5 / 3 个选项。
+   按内容宽排的盒子会一行一个宽度、长短参差，五行变六行，整块看着又密又乱；
+   改成等宽网格后每一格一样宽、上下对齐，行数也少。
+   同时**去掉未选中项的描边**：十个小方框是这块最吵的东西。极淡的底保留
+   （它表示「这里能点」），边框只留给选中项——视线自然落到当前选择上。
+   列数按每组选项的长短定：长句 2 列，2~3 字的档位 3 列。 */
+.seg-grid { display: grid; gap: 6px; }
+.seg-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.seg-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg-grid > label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+  border-color: transparent;
+  /* 去掉描边后，浅色下原来那层 rgba(255,255,255,.6) 压在近白的页面上等于没有，
+     选项会变成一串浮着的字（深色下反而看得见）。这里给未选中项一层
+     看得出的次级底（浅色用 --th-bg-2，深色用 veil），
+     交互感的表述从「描边」改成「底」，边框留给选中项。 */
+  background: var(--th-bg-2);
+}
+[data-theme="dark"] .seg-grid > label { background: var(--th-veil-1); }
+.seg-grid > input:checked + label { border-color: var(--th-line-2); }
+/* 深色下选中项那条暖色发丝线沿用（与活动状态、其余选中项同一套语言） */
+[data-theme="dark"] .seg-grid > input:checked + label {
+  border-color: rgba(255, 245, 0, .45);
+}
+
 /* ---------------- 分段控件：会滑动的选中块 ----------------
    只在 .is-js 存在时接管（js/ak-activity.js 加的那个类）：
    没有脚本时这一整段不生效，选项回到上面「各自成块、选中项自己变色」的样子，

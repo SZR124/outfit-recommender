@@ -384,7 +384,10 @@
 
     <div class="field">
       <label class="label" id="woreLabel">今天穿的是上面推荐的搭配吗</label>
-      <div class="seg" role="radiogroup" aria-labelledby="woreLabel">
+      {# 副栏只有 300px，而这组问题有 2/5/3 个选项。按内容宽排会一行一个宽度、
+         行数还多；seg-grid 把它们排成等宽网格（列数按每组选项的长短定），
+         见 app.css 的「反馈里的选项组」。 #}
+      <div class="seg seg-grid seg-grid-2" role="radiogroup" aria-labelledby="woreLabel">
         <input type="radio" name="wore_recommended" id="wy" value="yes" checked>
         <label for="wy">是，按推荐穿的</label>
         <input type="radio" name="wore_recommended" id="wn" value="no">
@@ -398,7 +401,7 @@
 
     <div class="field">
       <label class="label" id="tsvLabel">整体感觉</label>
-      <div class="seg" role="radiogroup" aria-labelledby="tsvLabel">
+      <div class="seg seg-grid seg-grid-3" role="radiogroup" aria-labelledby="tsvLabel">
         {% for key, ch in FEEDBACK_CHOICES.items() %}
           <input type="radio" name="tsv" id="tsv_{{ key }}" value="{{ key }}"
                  {{ 'checked' if key == 'ok' }}>
@@ -409,7 +412,7 @@
 
     <div class="field">
       <label class="label" id="partsLabel">局部觉得冷（可多选）</label>
-      <div class="seg" role="group" aria-labelledby="partsLabel">
+      <div class="seg seg-grid seg-grid-3" role="group" aria-labelledby="partsLabel">
         {% for part, label in LOCAL_PART_LABELS.items() %}
           <input type="checkbox" name="local_parts" id="lp_{{ part }}" value="{{ part }}">
           <label for="lp_{{ part }}">{{ label }}</label>
