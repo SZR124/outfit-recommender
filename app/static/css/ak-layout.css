@@ -1,51 +1,44 @@
 /* ============================================================
-   布局：宽主栏（主角） + 窄副栏（解释）
+   布局：主栏（搭配为主角） + 副栏（热阻解释 + 穿着反馈）
    ------------------------------------------------------------
-   设计判断（这次先把"为什么"定下来再动手）：
-     · 天气是「横长的数据」→ 必须留在宽栏里，塞进窄栏会被压成一根长条
-       （上一版就是这么变丑的）
-     · 搭配是主角 → 给它最宽的面与最大的视觉重量
-     · 热阻链条是「对搭配的解释」→ 移到副栏，主栏因此不必上下堆很长
-     · 主副宽度比约 3 : 1，重量不对等，眼睛因此有明确的第一落点
+   与上一版的关键区别：两栏**放在 <form> 内部**。
+   原因：穿着反馈里有输入框，一旦移出 <form>，那些字段就不属于该表单，
+   提交会丢数据。放在 form 内部则始终是它的后代，提交完全不受影响。
 
-   配色只用项目令牌（--th-violet 即信号色：浅色紫 / 深色谷地黄），
-   所以和既有体系天然一体。
+   · 天气仍是通栏长条（横长的数据必须给宽度，塞窄栏会被压成一根长条）
+   · 主栏 = 搭配（主角，信号色块头）+ 配件提示
+   · 副栏 = 热阻链条 + 刻度尺 + 求解详情 + 穿着反馈
+   · 主副宽比约 3:1，重量不对等，眼睛因此有第一落点
+   · 只在「今日推荐」页生效（脚本准入条件：本页有 .hero；衣柜页没有）
 
-   回退：删掉 base.html 里引用的 ak-layout.css 与 ak-layout.js 两行即可。
+   回退：删掉 base.html 里 ak-layout.css / ak-layout.js 两行即可。
    ============================================================ */
 
-.ak-shell {
+/* ---------------- 字号：默认 100% 缩放下偏小 ----------------
+   逐个调字号令牌容易漏；这里用 zoom 整体放大 7%，一次到位，
+   改数值即可微调（4% 用 1.04，10% 用 1.10）。
+   只作用于主内容区，顶栏与底部导航不放大，避免撑破。 */
+.th-in { zoom: 1.07; }
+
+/* ---------------- 两栏容器（form 内部） ---------------- */
+form.ak-2col {
   display: flex;
   align-items: flex-start;
   column-gap: 26px;
+  border: 0;
+  margin: 0;
+  padding: 0;
 }
 .ak-main { flex: 1 1 auto; min-width: 0; }
 .ak-aside { flex: 0 0 300px; min-width: 0; }
 
-/* 窄屏不带这套布局：退回单列堆叠，移动端观感不变 */
+/* 窄屏退回单列（移动端布局不变） */
 @media (max-width: 1079px) {
-  .ak-shell { display: block; }
+  form.ak-2col { display: block; }
   .ak-aside { margin-top: 6px; }
 }
 
-/* ---------------- 主栏 ---------------- */
-/* 天气：保持横向长条，指标之间用竖线分栏（数据应该横着读） */
-.ak-main .hero { margin-bottom: 16px; }
-.ak-main .hero-metrics { display: flex; flex-wrap: wrap; }
-
-/* ★ 主角：搭配块。块头放大，左缘一道信号色粗线，内容面板比别处更宽更松 */
-.ak-main .blk-hero .sect {
-  margin: 20px 0 12px;
-  padding: 10px 14px;
-  border-radius: 2px;
-  border: 1px solid var(--th-line-2);
-  border-left: 3px solid var(--th-violet);
-  background: var(--th-surface-2);
-}
-.ak-main .blk-hero .sect-label { font-size: var(--fs-xl); letter-spacing: var(--ls-3); }
-.ak-main .blk-hero .panel { padding: 18px 20px; }
-
-/* 其余分节：中性块头，明显比主角轻 */
+/* ---------------- 分节块头（主栏副栏共用） ---------------- */
 .ak-main .sect {
   margin: 18px 0 10px;
   padding: 8px 12px;
@@ -56,17 +49,33 @@
 }
 .ak-main .sect::before { display: none; }
 .ak-main .sect::after { background: var(--th-line-2); }
-.ak-main .hud-no {
+
+/* ★ 主角：搭配那一节的块头（由 JS 加上 .blk-hero），放大并给信号色 */
+.ak-main .blk-hero .sect,
+.ak-main .blk-hero > .sect {
+  margin: 20px 0 12px;
+  padding: 11px 15px;
+  border-left-color: var(--th-violet);
+  background: var(--th-surface-2);
+}
+.ak-main .blk-hero .sect-label {
+  font-size: var(--fs-xl);
+  letter-spacing: var(--ls-3);
+}
+
+.ak-main .hud-no,
+.ak-aside .hud-no {
   font-family: var(--th-mono);
   font-size: var(--fs-sm);
   letter-spacing: var(--ls-7);
   padding-right: 9px;
   border-right: 1px solid var(--th-line-3);
 }
-.ak-main .hud-no::before { content: ""; }
+.ak-main .hud-no::before,
+.ak-aside .hud-no::before { content: ""; }
 
-/* ---------------- 副栏：解释区 ---------------- */
-.ak-aside .sect {
+/* ---------------- 副栏 ---------------- */
+.ak-aside > .sect {
   margin: 0 0 10px;
   padding: 8px 12px;
   border-radius: 2px;
@@ -76,16 +85,8 @@
 }
 .ak-aside .sect::before { display: none; }
 .ak-aside .sect::after { background: var(--th-line-2); }
-.ak-aside .hud-no {
-  font-family: var(--th-mono);
-  font-size: var(--fs-sm);
-  letter-spacing: var(--ls-7);
-  padding-right: 9px;
-  border-right: 1px solid var(--th-line-3);
-}
-.ak-aside .hud-no::before { content: ""; }
 
-/* 链条在窄栏里竖排：一环一行，读数右对齐 —— 比横排更好读 */
+/* 热阻链条竖排：一环一行、读数右对齐——比横排好读 */
 .ak-aside .strip {
   display: block;
   border-radius: 2px;
@@ -104,10 +105,13 @@
 }
 .ak-aside .strip-item:first-child { border-top: 0; }
 .ak-aside .strip-item .strip-v { margin-left: auto; }
-.ak-aside .strip-arrow { display: none; }     /* 竖排后箭头无意义 */
+.ak-aside .strip-arrow { display: none; }
 .ak-aside .strip-note { margin: 8px 0 0; padding: 0; width: 100%; white-space: normal; }
-.ak-aside .ruler { border-radius: 2px; }
+.ak-aside .ruler,
 .ak-aside details.raw { border-radius: 2px; }
+
+/* 副栏各节之间留间距，别贴在一起 */
+.ak-aside > * + * { margin-top: 12px; }
 
 /* ---------------- 全局：方角、去装饰阴影 ---------------- */
 .ak-main .btn, .ak-aside .btn,
@@ -121,9 +125,3 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-
-/* 天气指标在宽栏里排成一行：主栏变窄后第 6 项会掉到第二行，
-   这里把内距收一点，让 6 项保持同一行（数据横着读才成立）。 */
-.ak-main .hero-metrics > * { padding-left: 14px; }
-.ak-main .hero-metrics > *:first-child { padding-left: 0; }
-.ak-main .hero-metrics .readout-xl { font-size: 30px; }

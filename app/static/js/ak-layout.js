@@ -1,17 +1,22 @@
 /*
- * 布局重排：宽主栏（主角＝搭配） + 窄副栏（解释＝热阻链条）
+ * 布局重排（仅「今日推荐」页）：主栏（搭配） + 副栏（热阻解释 + 穿着反馈）
  * ------------------------------------------------------------------
- * 为什么用 JS 而不是改模板：页面现有 DOM 不是"区块"结构，而是
- * 「标题行 + 内容块」混杂、且大段内容都塞在同一个 <form> 里——
- * 这是之前几次纯 CSS 改布局全部错位的根因（已实测确认）。
+ * 三个硬约束，都是踩过或差点踩的：
  *
- * 本脚本按已知结构分组，并且**只移动不含表单控件的展示节点**：
- *   · .strip / .ruler / details.raw / "01 热阻求解"标题行 —— 都是纯展示，
- *     移出 <form> 不影响任何提交（一旦把带 input 的块移出 form，
- *     那些字段就不再属于该表单，提交会丢数据——这是必须避开的雷）。
- *   · 其余（含搭配、配件、反馈）留在主栏，表单结构完全不动。
+ * 1) **只在本页生效**。脚本挂在共用模板 base.html 上，衣柜页也有 .th-in，
+ *    上一版没做判断，把衣柜页也重排了——本页有 .hero，衣柜页没有，
+ *    以此为准入条件。
  *
- * 删掉本文件即完全还原。
+ * 2) **不破坏表单**。带 input 的块一旦被移出 <form>，那些字段就不再属于
+ *    该表单，提交会丢数据。所以这里不把内容搬到 form 外面，而是**在 form
+ *    内部建两栏**——反馈栏里的输入框依然是 form 的后代，提交完全不受影响。
+ *
+ * 3) **按出现顺序归属**，不靠猜选择器。form 的子节点顺序是：
+ *      搭配卡 … → .sect(01 热阻) → .strip → .ruler → 求解详情
+ *      → .sect(02 配件) … → .sect(03 反馈) …
+ *    于是规则很简单：遇到「01 热阻」与「03 反馈」两个分节标题就切到副栏，
+ *    其余（含 02 配件）留在主栏。上一版用 heads[1] 取标题取错了（off-by-one），
+ *    这次改成顺序扫描。
  */
 (function () {
   'use strict';
@@ -21,46 +26,39 @@
     else document.addEventListener('DOMContentLoaded', fn);
   }
 
+  // 副栏承载的分节序号（.sect 在 form 内的出现次序）
+  var ASIDE_SECTIONS = { 1: true, 3: true };
+
   ready(function () {
     var shell = document.querySelector('.th-in');
-    if (!shell || shell.querySelector('.ak-shell')) return;      // 幂等
+    if (!shell) return;
+    if (!shell.querySelector('.hero')) return;               // ★ 只作用于今日推荐页
+    if (shell.getAttribute('data-layout') === 'ok') return;   // 幂等
 
-    var wrap = document.createElement('div');
-    wrap.className = 'ak-shell';
+    var form = shell.querySelector('form');
+    if (!form) return;
+
     var main = document.createElement('div');
     main.className = 'ak-main';
     var aside = document.createElement('aside');
     aside.className = 'ak-aside';
-    wrap.appendChild(main);
-    wrap.appendChild(aside);
 
-    var nodes = Array.prototype.slice.call(shell.children);
-    shell.appendChild(wrap);
+    var nodes = Array.prototype.slice.call(form.children);
+    form.appendChild(main);
+    form.appendChild(aside);
 
-    var form = null;
+    var target = main;
+    var sectNo = 0;
     nodes.forEach(function (el) {
-      if (el.tagName === 'H1') return;                            // 无障碍标题留在原处
-      if (el.tagName === 'FORM') { form = el; main.appendChild(el); return; }
-      main.appendChild(el);
+      var isHead = el.classList && el.classList.contains('sect');
+      if (isHead) {
+        sectNo += 1;
+        target = ASIDE_SECTIONS[sectNo] ? aside : main;
+      }
+      target.appendChild(el);
     });
 
-    // 主角块：把"今天搭配"那一节标出来，CSS 给它最大的视觉重量
-    var firstHead = main.querySelector('.sect');
-    if (firstHead && firstHead.parentElement) {
-      firstHead.parentElement.classList.add('blk-hero');
-    }
-
-    // 副栏：从 form 内搬出纯展示节点（链条 / 刻度尺 / 求解详情）与其标题行
-    if (form) {
-      var heads = form.querySelectorAll('.sect');
-      var head01 = heads.length ? heads[0] : null;               // "01 热阻求解"（form 里第一个）
-      if (head01) aside.appendChild(head01);
-      ['.strip', '.ruler', 'details.raw'].forEach(function (sel) {
-        var el = form.querySelector(sel);
-        if (el) aside.appendChild(el);
-      });
-    }
-
-    shell.setAttribute('data-layout', 'ak-main-aside');
+    form.classList.add('ak-2col');
+    shell.setAttribute('data-layout', 'ok');
   });
 })();
