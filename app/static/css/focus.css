@@ -120,105 +120,78 @@ html:not([data-theme="dark"]) .outfit:hover {
    ============================================================ */
 
 /* ============================================================
-   4. 活动状态：从「轨道 + 滑块」改成一排按钮
+   4. 活动状态：无框标签式分段控件（用户选定的 C 版）
    ============================================================ */
-/* 原来这条是「一整条槽 + 一个会滑动的选中块」，槽里四项是裸文字。
-   用户反馈：滑块不够好看 → 改成按钮组。
-   做法是**照着站内已有的按钮写**，不是另发明一套：
-     · 未选中项 = .btn-sm 的尺寸与描边（padding 8/16、1px --th-line-2、
-       border-radius --th-r-sm、底用 --th-surface）
-     · 选中项   = .btn-primary 的语言（主色实底 + 反色字 = --th-solid）
-   对比度（实测口径）：浅色 #fff 压 --th-violet(#6a5ae0) = 5.08:1；
-   深色 --th-solid(#23262a) 压 --th-violet(#fff500) = 12.6:1，都过 AA。
+/* 这条控件走过了三版，按用户反馈定在 C：
+     A 四颗各自带底带描边的按钮 —— 「有点丑」，四个方块互不相干；
+     B 一个外框框住整组 + 组内分隔线 + 选中实底 —— 干净，但仍是一块"控件盒子"；
+     C 现在的这版：**没有框、没有底**，四项就是四个标签，
+       选中项用「主色文字 + 主色下划线 + 字重 600」三重区分。
+   为什么不只用颜色：设计规范要求状态不能只靠颜色传达 ——
+   下划线是形状差异、600 是字重差异，三者在灰度下也分得开。
    范围仍然只打活动状态这条；衣柜页的「分层切换」(#layerSeg) 共用
    .seg-slide / .seg-glider，不碰。 */
 
-/* 4a. 轨道 = 分段控件的**外框**。
-   用户反馈「按键有点丑」→ 原因是上一版让四颗按钮**各自**带底与描边，看上去像
-   四个互不相干的方块。成熟的分段控件是**一个框把整组框住、组内用 1px 分隔线**，
-   选中态用实底 —— 既是一个整体，也能一眼看出选的是哪一格。
-   （app.css 的 .seg-slide.is-js 原本是 padding:3px + 槽底 + 发丝外框，这里全部接管。） */
+/* 4a. 轨道退成纯布局容器：去掉槽底、外框、内边距，标签之间留 20px。
+   （app.css 的 .seg-slide.is-js 原本是 padding:3px + 槽底 + 发丝外框） */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg),
 [data-theme="dark"] .seg-slide:not(#layerSeg) {
   background: none;
-  border: 1px solid var(--th-line-2);
-  border-radius: var(--th-r-sm);
+  border: 0;
+  border-radius: 0;
   padding: 0;
-  gap: 0;
+  gap: 20px;
 }
 
-/* 4b. 滑块撤掉：按钮自己就是选中态，留着它会变成选中按钮后面的一块多余矩形。
-   （ak-activity.js 仍会往它写 width/transform——元素隐藏后是无害的空动作。）
-   拖动时的落点预览改由 .is-drag-over 自己给底与主色描边（见 4e）。 */
+/* 4b. 滑块撤掉：选中态由下划线承担，留着它会变成选中项背后一块多余矩形。
+   （ak-activity.js 仍会往它写 width/transform——元素隐藏后是无害的空动作。） */
 .seg-slide:not(#layerSeg) .seg-glider {
   display: none !important;
 }
 
-/* 4c. 每一格：自己没有底、没有描边，只用**左侧 1px 分隔线**与前一格区隔。
+/* 4c. 每一格 = 一个标签：没有底、没有左右描边，只有一条**常驻的透明下边框**。
+   那条透明边框（而不是只给选中项加边框）是必须的：不占位的话，选中项会比
+   其余三项高出 2px，文字基线跟着抖一下。宽度也一致 —— 选中前后不变宽。
    必须 !important：app.css 对 .seg-slide.is-js a 写了
-   `background: none !important; border: 0`。
-   .seg-glider 是轨道里的第一个子元素，所以 `.seg-glider + a` 正好是第一格。 */
+   `background: none !important; border: 0`。 */
 .seg-slide:not(#layerSeg) a {
-  padding: 8px 16px !important;
+  padding: 8px 0 !important;
   font-size: var(--fs-md);
   font-weight: 500;
   letter-spacing: var(--ls-3);
   color: var(--th-ink-2);
   background: transparent !important;
   border: 0 !important;
-  border-left: 1px solid var(--th-line) !important;
+  border-bottom: 2px solid transparent !important;
   border-radius: 0 !important;
-  transition: background-color .18s ease, color .18s ease;
-}
-.seg-slide:not(#layerSeg) .seg-glider + a { border-left: 0 !important; }
-
-/* 4c-2. 首尾两格各自带外圆角：选中时的实底才不会从外框的圆角里探出直角
-   （深色 --th-r-sm 是 0，所以只有浅色主题看得出这一步）。 */
-.seg-slide:not(#layerSeg) .seg-glider + a {
-  border-top-left-radius: var(--th-r-sm) !important;
-  border-bottom-left-radius: var(--th-r-sm) !important;
-}
-.seg-slide:not(#layerSeg) a:last-child {
-  border-top-right-radius: var(--th-r-sm) !important;
-  border-bottom-right-radius: var(--th-r-sm) !important;
+  transition: color .18s ease, border-bottom-color .18s ease;
 }
 
-/* 4d. 悬停 / 键盘聚焦：与 .btn 的 hover 同一套（底 + 描边各进一档）
-   浅色用 --th-bg-2、深色用 --th-veil-2（--th-veil-* 在浅色下没定义）。 */
+/* 4d. 悬停 / 键盘聚焦：只提字色 + 给一条发丝下划线当预告，不加底。
+   带主题前缀是为了压过 app.css 里同选择器的 !important（见 4h 的说明）。 */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):hover,
-html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):focus-visible {
-  background: var(--th-bg-2) !important;
-  border-color: var(--th-line-3) !important;
-  color: var(--th-ink) !important;
-}
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):focus-visible,
 [data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):hover,
 [data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):focus-visible {
-  background: var(--th-veil-2) !important;
-  border-color: var(--th-line-3) !important;
   color: var(--th-ink) !important;
+  border-bottom-color: var(--th-line-3) !important;
 }
 
-/* 4e. 拖动经过的那一项：给底 + 主色描边（滑块撤掉后，落点预览得由它自己给）。
+/* 4e. 拖动经过的那一项：主色下划线（滑块撤掉后，落点预览得由它自己给）。
    字色与字重 app.css 已经用 !important 定成主色 + 600，这里不重复。 */
-html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
-  background: var(--th-bg-2) !important;
-  border-color: var(--th-violet) !important;
-}
-[data-theme="dark"] .seg-slide:not(#layerSeg) a.is-drag-over {
-  background: var(--th-veil-1) !important;
-  border-color: var(--th-violet) !important;
+.seg-slide:not(#layerSeg) a.is-drag-over {
+  border-bottom-color: var(--th-violet) !important;
 }
 
-/* 4f. 选中项 = .btn-primary 的语言：主色实底 + 反色字 + 字重 600。
-   --th-solid 在浅色是 #ffffff（就是 .btn-primary 用的那个 #fff）、
-   深色是 #23262a（黄底配近黑字）——一个令牌覆盖两套主题，不必分写。
-   底必须落在**选中项自己**身上，不能只给兄弟滑块：对比度探针顺着祖先找背景，
-   只给滑块会被判成「白字压浅底」而报低对比。 */
+/* 4f. 选中项：主色文字 + 主色下划线 + 字重 600（颜色 / 形状 / 字重三重区分）。
+   对比度实测：浅色 #6a5ae0 压纸白 = 5.1:1，深色 #fff500 压 #17181b ≈ 15:1，都过 AA
+   （16px 正文需 4.5:1）。
+   注意这里**没有背景** —— 所以不需要像 B 版那样担心"对比度探针顺着祖先找背景"，
+   文字就是直接压页面底。 */
 .seg-slide:not(#layerSeg) a.on {
-  background: var(--th-violet) !important;
-  /* 分隔线用与实底**同色**：既盖掉那条浅色分隔线，又不影响相邻格的分隔 */
-  border-color: var(--th-violet) !important;
-  color: var(--th-solid) !important;
+  background: transparent !important;
+  color: var(--th-violet) !important;
+  border-bottom-color: var(--th-violet) !important;
   font-weight: 600;
 }
 
@@ -232,18 +205,15 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
   }
 }
 
-/* 4h. 按下：底再深一档，并且**把过渡时长关掉** ——
-   按下必须即时给回执，松开才走 .18s 回到悬停态。
-   用 --th-line-2：浅色 rgba(90,100,190,.28) 压在纸白上明显比 hover 的 --th-bg-2 深，
-   深色是实色 #33363b、也比 hover 的 --th-veil-2(.07) 实。
-   ⚠ 别用 --th-line：深色主题里它**恰好也是 rgba(255,255,255,.07)**，与 --th-veil-2 同值，
-   按下会和 hover 一模一样（实测踩过：浅色生效、深色毫无变化）。
-   ⚠ 也要带主题前缀：不带的话权重 (1,3,1) 低于 hover 的 (1,4,1)，而按住时元素
-   同时处于 hover，hover 会继续赢。 */
+/* 4h. 按下：下划线直接变成主色、字色提到正文级，并且**把过渡时长关掉** ——
+   按下必须即时给回执，松开才走 .18s 回到悬停/选中态。
+   比 hover 更进一档（hover 是 --th-line-3 发丝线，按下是主色线），所以按住看得出"按下去了"。
+   ⚠ 必须带主题前缀：不带的话权重 (1,3,1) 低于 hover 的 (1,4,1)，
+   而按住时元素**同时**处于 hover，hover 会继续赢，按下就完全没有回执（实测踩过）。 */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
 [data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):active {
-  background: var(--th-line-2) !important;
-  color: var(--th-ink) !important;
+  color: var(--th-violet) !important;
+  border-bottom-color: var(--th-violet) !important;
   transition-duration: 0s;
 }
 
