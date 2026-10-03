@@ -605,8 +605,12 @@
   /* 底图换成 hypsa-isopleth v0.6 分层方案生成的 terrain-atlas.svg
      （其余一切都已回到 07a27bd 的状态，只有这张底图保持新版）。
      新版线色自带透明度（主线 #9A9690@.26 / 辅线 #5A5752@.22），
-     所以不再压 .08 —— 原 contour.svg 是不带 alpha 的实色线，靠 opacity 压暗。 */
-  background-image: url("../img/terrain-atlas.svg");
+     所以不再压 .08 —— 原 contour.svg 是不带 alpha 的实色线，靠 opacity 压暗。
+     2026-10-03 又按生成器的量化表重算过一次：`--measure` 逐档量线距
+     （14 层 59.9px / 17 层 47.0px / 20 层 35.1px / 25 层 32.7px，要求 40~90px），
+     取 14 层（seed 不变，山形不动，只是把线条密度放到量化表中段）。
+     ⚠️ 图片的 ?v= 必须单独改 —— CSS 自己的版本号管不到图片（交接文档也写了这条）。 */
+  background-image: url("../img/terrain-atlas.svg?v=2026-10-03ZE");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 50%;
