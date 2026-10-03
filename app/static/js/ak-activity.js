@@ -58,8 +58,11 @@
   if (links.length < 2) return;
 
   var DIR_KEY = 'ak-navdir';
-  /* 滑块滑动 200ms；滑完再换内容，切换才读得出「选中的是这一项」 */
-  var DUR = 200;
+  /* 点击后等多久再发请求。原来是 200ms——那是留给「选中块滑过去」的滑块动画的
+     （注释原文：滑块滑完再跳转，否则动画被砍一半）。**滑块已经撤掉改成按钮了**，
+     这 200ms 就只剩「点下去亮一下、然后干等」的死时间，所以归零：
+     按钮的选中态是瞬时的，内容该多快就多快（实测换内容本身 ~100–200ms）。 */
+  var DUR = 0;
 
   var reduce = !!(window.matchMedia &&
                   window.matchMedia('(prefers-reduced-motion: reduce)').matches);

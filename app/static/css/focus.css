@@ -133,14 +133,18 @@ html:not([data-theme="dark"]) .outfit:hover {
    范围仍然只打活动状态这条；衣柜页的「分层切换」(#layerSeg) 共用
    .seg-slide / .seg-glider，不碰。 */
 
-/* 4a. 轨道退成纯布局容器：去掉槽底、外框、内边距，项与项之间留 8px。
-   （app.css 的 .seg-slide.is-js 是 padding:3px + 槽底 + 发丝外框） */
+/* 4a. 轨道 = 分段控件的**外框**。
+   用户反馈「按键有点丑」→ 原因是上一版让四颗按钮**各自**带底与描边，看上去像
+   四个互不相干的方块。成熟的分段控件是**一个框把整组框住、组内用 1px 分隔线**，
+   选中态用实底 —— 既是一个整体，也能一眼看出选的是哪一格。
+   （app.css 的 .seg-slide.is-js 原本是 padding:3px + 槽底 + 发丝外框，这里全部接管。） */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg),
 [data-theme="dark"] .seg-slide:not(#layerSeg) {
   background: none;
-  border-color: transparent;
+  border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-sm);
   padding: 0;
-  gap: 8px;
+  gap: 0;
 }
 
 /* 4b. 滑块撤掉：按钮自己就是选中态，留着它会变成选中按钮后面的一块多余矩形。
@@ -150,21 +154,33 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg),
   display: none !important;
 }
 
-/* 4c. 每一项 = 一颗按钮（对齐 .btn-sm）。
+/* 4c. 每一格：自己没有底、没有描边，只用**左侧 1px 分隔线**与前一格区隔。
    必须 !important：app.css 对 .seg-slide.is-js a 写了
-   `background: none !important; border: 0`。 */
+   `background: none !important; border: 0`。
+   .seg-glider 是轨道里的第一个子元素，所以 `.seg-glider + a` 正好是第一格。 */
 .seg-slide:not(#layerSeg) a {
   padding: 8px 16px !important;
   font-size: var(--fs-md);
   font-weight: 500;
   letter-spacing: var(--ls-3);
   color: var(--th-ink-2);
-  background: var(--th-surface) !important;
-  border: 1px solid var(--th-line-2) !important;
-  border-radius: var(--th-r-sm) !important;
-  transition: background-color .18s ease,
-              border-color .18s ease,
-              color .18s ease;
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid var(--th-line) !important;
+  border-radius: 0 !important;
+  transition: background-color .18s ease, color .18s ease;
+}
+.seg-slide:not(#layerSeg) .seg-glider + a { border-left: 0 !important; }
+
+/* 4c-2. 首尾两格各自带外圆角：选中时的实底才不会从外框的圆角里探出直角
+   （深色 --th-r-sm 是 0，所以只有浅色主题看得出这一步）。 */
+.seg-slide:not(#layerSeg) .seg-glider + a {
+  border-top-left-radius: var(--th-r-sm) !important;
+  border-bottom-left-radius: var(--th-r-sm) !important;
+}
+.seg-slide:not(#layerSeg) a:last-child {
+  border-top-right-radius: var(--th-r-sm) !important;
+  border-bottom-right-radius: var(--th-r-sm) !important;
 }
 
 /* 4d. 悬停 / 键盘聚焦：与 .btn 的 hover 同一套（底 + 描边各进一档）
@@ -200,9 +216,20 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
    只给滑块会被判成「白字压浅底」而报低对比。 */
 .seg-slide:not(#layerSeg) a.on {
   background: var(--th-violet) !important;
-  border-color: transparent !important;
+  /* 分隔线用与实底**同色**：既盖掉那条浅色分隔线，又不影响相邻格的分隔 */
+  border-color: var(--th-violet) !important;
   color: var(--th-solid) !important;
   font-weight: 600;
+}
+
+/* 4g. 触控目标：这一条在窄屏上是主要操作，按 44px 最小触控高度给
+   （设计规范：触控目标 ≥44px）。只作用在 ≤620px，不与 mobile.css 的宽度布局冲突。 */
+@media (max-width: 620px) {
+  .seg-slide:not(#layerSeg) a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 /* ============================================================
@@ -223,7 +250,8 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
 }
 
 .ak-fade-in {
-  animation: ak-fade-in .18s cubic-bezier(.22, .61, .36, 1) both;
+  /* .22s：与标尺指针的 .28s 大体同一窗口，两个动作读起来是「一次切换」而不是两件事 */
+  animation: ak-fade-in .22s cubic-bezier(.22, .61, .36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -241,7 +269,7 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
    首帧就在旧位置，所以不会出现"先闪到新位置再滑回来"。
    减动效偏好由 app.css 的全局 `* { transition-duration: .01ms !important }` 兜住。 */
 .ruler .ruler-mark {
-  transition: left .32s cubic-bezier(.22, .61, .36, 1);
+  transition: left .28s cubic-bezier(.22, .61, .36, 1);
 }
 
 /* ============================================================
