@@ -1,9 +1,11 @@
 /* ============================================================
-   搭配卡：视觉聚焦 + 交互反馈 + 文本可读性
+   今日推荐页两处微调：搭配卡（.outfit）+ 活动状态分段控件（.seg-slide）
    ============================================================
-   作用范围严格限定在 .outfit（今日推荐搭配卡）内部：
-   每个选择器都带 .outfit / .outfit-* 前缀，不碰
-   .layer-panel .list、.nick-panel、:has(details[open])、
+   作用范围：
+     第 1、2 节 —— 严格限定在 .outfit（搭配卡）内部，每个选择器都带 .outfit 前缀；
+     第 3 节   —— 只打活动状态那一条槽，用 .seg-slide:not(#layerSeg) 与衣柜页的
+                 「分层切换」(#layerSeg) 隔开；活动状态的项是 <a>，衣柜是 <button>。
+   一律不碰 .layer-panel .list、.nick-panel、:has(details[open])、
    .is-sel / .is-covered / .is-stuck、深色地形底纹（body::after 的 terrain-*.svg）
    —— 那些是另一个窗口的区块。
 
@@ -103,3 +105,142 @@ html:not([data-theme="dark"]) .outfit:hover {
    颜色与形状一律不动 —— 深色下刚按要求从黄改成中性灰，不在这里染回强调色。
    prefers-reduced-motion 已由 app.css 的全局
    * { transition-duration: .01ms !important } 兜住，本文件不重复实现。 */
+
+/* ============================================================
+   3. （已被第 4 节取代，只留结论）活动状态原来那条「轨道 + 滑块」
+   ============================================================
+   当时量到的两处硬伤，是后来决定改成按钮组的依据：
+     a) 未选中项 hover 只改字色：color → --th-ink，但 bg 仍 transparent、
+        border 仍 0px —— 没有任何「这里能点」的外壳反馈。
+     b) 浅色下槽底 rgb(251,251,254) 与滑块 rgb(255,255,255) 只差 [4,3,1]，
+        几乎同色；两者描边又都是 --th-line-2 → 选中块读起来就是一个
+        「画了边框的空格子」。
+   本节原有的三条规则（逐属性 transition、hover 底、滑块描边层级）都已并入
+   第 4 节的 4c/4d，故此处不再保留，避免留死规则。
+   ============================================================ */
+
+/* ============================================================
+   4. 活动状态：从「轨道 + 滑块」改成一排按钮
+   ============================================================ */
+/* 原来这条是「一整条槽 + 一个会滑动的选中块」，槽里四项是裸文字。
+   用户反馈：滑块不够好看 → 改成按钮组。
+   做法是**照着站内已有的按钮写**，不是另发明一套：
+     · 未选中项 = .btn-sm 的尺寸与描边（padding 8/16、1px --th-line-2、
+       border-radius --th-r-sm、底用 --th-surface）
+     · 选中项   = .btn-primary 的语言（主色实底 + 反色字 = --th-solid）
+   对比度（实测口径）：浅色 #fff 压 --th-violet(#6a5ae0) = 5.08:1；
+   深色 --th-solid(#23262a) 压 --th-violet(#fff500) = 12.6:1，都过 AA。
+   范围仍然只打活动状态这条；衣柜页的「分层切换」(#layerSeg) 共用
+   .seg-slide / .seg-glider，不碰。 */
+
+/* 4a. 轨道退成纯布局容器：去掉槽底、外框、内边距，项与项之间留 8px。
+   （app.css 的 .seg-slide.is-js 是 padding:3px + 槽底 + 发丝外框） */
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg),
+[data-theme="dark"] .seg-slide:not(#layerSeg) {
+  background: none;
+  border-color: transparent;
+  padding: 0;
+  gap: 8px;
+}
+
+/* 4b. 滑块撤掉：按钮自己就是选中态，留着它会变成选中按钮后面的一块多余矩形。
+   （ak-activity.js 仍会往它写 width/transform——元素隐藏后是无害的空动作。）
+   拖动时的落点预览改由 .is-drag-over 自己给底与主色描边（见 4e）。 */
+.seg-slide:not(#layerSeg) .seg-glider {
+  display: none !important;
+}
+
+/* 4c. 每一项 = 一颗按钮（对齐 .btn-sm）。
+   必须 !important：app.css 对 .seg-slide.is-js a 写了
+   `background: none !important; border: 0`。 */
+.seg-slide:not(#layerSeg) a {
+  padding: 8px 16px !important;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  letter-spacing: var(--ls-3);
+  color: var(--th-ink-2);
+  background: var(--th-surface) !important;
+  border: 1px solid var(--th-line-2) !important;
+  border-radius: var(--th-r-sm) !important;
+  transition: background-color .18s ease,
+              border-color .18s ease,
+              color .18s ease;
+}
+
+/* 4d. 悬停 / 键盘聚焦：与 .btn 的 hover 同一套（底 + 描边各进一档）
+   浅色用 --th-bg-2、深色用 --th-veil-2（--th-veil-* 在浅色下没定义）。 */
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):hover,
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):focus-visible {
+  background: var(--th-bg-2) !important;
+  border-color: var(--th-line-3) !important;
+  color: var(--th-ink) !important;
+}
+[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):hover,
+[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):focus-visible {
+  background: var(--th-veil-2) !important;
+  border-color: var(--th-line-3) !important;
+  color: var(--th-ink) !important;
+}
+
+/* 4e. 拖动经过的那一项：给底 + 主色描边（滑块撤掉后，落点预览得由它自己给）。
+   字色与字重 app.css 已经用 !important 定成主色 + 600，这里不重复。 */
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
+  background: var(--th-bg-2) !important;
+  border-color: var(--th-violet) !important;
+}
+[data-theme="dark"] .seg-slide:not(#layerSeg) a.is-drag-over {
+  background: var(--th-veil-1) !important;
+  border-color: var(--th-violet) !important;
+}
+
+/* 4f. 选中项 = .btn-primary 的语言：主色实底 + 反色字 + 字重 600。
+   --th-solid 在浅色是 #ffffff（就是 .btn-primary 用的那个 #fff）、
+   深色是 #23262a（黄底配近黑字）——一个令牌覆盖两套主题，不必分写。
+   底必须落在**选中项自己**身上，不能只给兄弟滑块：对比度探针顺着祖先找背景，
+   只给滑块会被判成「白字压浅底」而报低对比。 */
+.seg-slide:not(#layerSeg) a.on {
+  background: var(--th-violet) !important;
+  border-color: transparent !important;
+  color: var(--th-solid) !important;
+  font-weight: 600;
+}
+
+/* ============================================================
+   5. 活动切换：变化的那部分淡入
+   ============================================================
+   换内容是一次整块 DOM 重建（主栏与副栏都换）。重建跨帧时会被眼睛抓到，
+   而图标大多是 ::before / ::after 画的细线形状（品牌环、◦、破折号、定位点、
+   details 小三角…），重绘时最显眼——用户原话：「切换的时候所有图标都会闪一下」。
+   修法：ak-activity.js 在**内容插入之前**就给会变的那几个顶层节点打上
+   .ak-fade-in，于是新内容的首帧就是 opacity:0，重建过程被这 0.18s 盖住。
+   ⚠ 关键是「插入之前」：上一次是等 ak-layout.js 异步重跑完才补 .ak-swap，
+   那时内容已经以不透明画出去一帧、再被拉回 opacity:0 滑回来 —— 那才是闪。
+   天气与活动状态不打这个标记：它们随 activity 不变，留着不动才读得出
+   「是内容在换」，而不是整页在晃（沿用 app.css:3046 的既定取向）。 */
+@keyframes ak-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.ak-fade-in {
+  animation: ak-fade-in .18s cubic-bezier(.22, .61, .36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-fade-in { animation: none; }
+}
+
+/* 5b. 热阻标尺的指针：换活动档位时"自己滑到新坐标"
+   ============================================================
+   标尺的两枚标记（基线 / 当前目标）是 `left: var(--p)` 的百分比定位，
+   换内容时它们随新内容一起被替换，新元素的 left 直接就是新值 ——
+   CSS 过渡没法从旧位置动画到新位置（没有"旧位置"这个起点）。
+   所以由 ak-activity.js 走一遍 FLIP：
+     换之前量旧 px → 插入的同一帧把新指针摁回旧位置（transition 关掉）→
+     等脚本重跑完放开（style.left 清空 = 交回 var(--p)）→ 这里这条过渡把它滑过去。
+   首帧就在旧位置，所以不会出现"先闪到新位置再滑回来"。
+   减动效偏好由 app.css 的全局 `* { transition-duration: .01ms !important }` 兜住。 */
+.ruler .ruler-mark {
+  transition: left .32s cubic-bezier(.22, .61, .36, 1);
+}
+

@@ -1,18 +1,46 @@
 /*
- * 活动状态：分段控件的滑块 + 内容区横向切换（仅「今日推荐」页有用）
+ * 活动状态：分段控件的滑块 + 内容区切换（仅「今日推荐」页有用）
  * ------------------------------------------------------------------
  * 交互：
- *   点某个活动档位 → 选中块**滑**到那一项（不是跳过去），同时内容区
- *   横向滑走 → 跳转到新的 activity → 下一页内容区从另一侧滑入。
+ *   点某个活动档位 → 选中块**滑**到那一项（不是跳过去），同时把新内容换进来。
  *
- * 为什么滑块要 JS 而不是纯 CSS：
- *   滑块的位置取决于标签文字的实际宽度（每个档位字数不同），CSS 里没有
- *   「按下一个兄弟元素的盒子定位」这回事。所以这里量一次 → 写成 transform。
+ * 换内容的三次尝试（2026-10-03，前两版都已撤回，别走回头路）
+ * ------------------------------------------------------------------
+ *   ① 原地 `window.location.href = 新地址`：整页重载。实测点击→新文档 complete
+ *      要 0.75–0.80s，而且**代码在跳转前先把内容区滑走**（`.ak-swap` 加
+ *      `is-out-*`，`animation … both` 停在 opacity:0），那 ~0.6s 里页面是**空的**。
+ *   ② `fetch` + `document.open()/write()/close()`：确实不再导航（没有新历史条目、
+ *      滚动保住、没有闪帧），但它会触发**浏览器级的文档加载**——
+ *      CDP 实测 Page.frameStartedLoading → domContentEventFired → loadEventFired
+ *      → frameStoppedLoading，标签页会转圈、地址栏变停止按钮；
+ *      而且整份文档重建会把页面状态清掉（展开的折叠块全部收起）。
+ *      用户看到的仍然是「强制刷新」。
+ *   ③ 现在这版：**只把 `.th-in` 里的内容换掉**（DOMParser 解析服务端 HTML →
+ *      替换 shell 的 innerHTML），再把绑定在被换节点上的脚本重跑一遍。
+ *      文档、`<head>`、主题、滚动、`data-theme` 全都不动，浏览器不认为发生过加载。
+ *      服务端返回的是**未经 ak-layout.js 变换**的原始结构，所以重跑前要清掉
+ *      shell 上的 `data-layout="ok"`，让两栏变换对新区块重做一次
+ *      （对已变换的 DOM 重跑会把它自己 append 到自己里报错，所以必须换掉内容再跑）。
  *
- * 为什么跳转要等 200ms：
- *   滑块滑到位是 200ms 的过渡，立刻跳转会把动画砍掉一半。这里在动画走完后
- *   再 location.href。方向写进 sessionStorage，由 base.html 的 <head> 脚本
- *   在下一页首次绘制前读出来打到 <html data-navdir>，内容区才知道从哪侧进场。
+ * 几个必须知道的点（都是实测踩出来的）
+ * ------------------------------------
+ *   ① `window` 与 `document` 都是同一个：监听器不会随换内容消失，所以
+ *      window 级钩子只能装一次、且不能闭包旧节点（见 __akActivityHooks /
+ *      __akActivityLive）。
+ *   ② 需要重跑的脚本是「监听绑在节点上」的那几个（见 RERUN）；document 级
+ *      委托的脚本（pending / ak-collapse / ak-confirm-drag）不能重跑，
+ *      否则提交确认这类流程会执行两次；theme.js 也不能重跑——主题按钮在
+ *      `.th-in` 之外没被换掉，重跑会把同一个按钮绑两次。
+ *   ③ 拿不到 HTML（离线 / 5xx）、或页面结构对不上（找不到 .th-in）时，
+ *      退回 `location.href` 整页跳转，功能不丢。
+ *
+ * 为什么地址用 replaceState 而不是 pushState
+ * ----------------------------------------
+ *   换内容不是一次导航，本页始终只有一条历史条目：地址跟着内容走，
+ *   后退就是离开这一页。用 pushState 会多出同文档条目，而一旦后退到
+ *   「另一档」的历史条目，内容并不会跟着回去（没有 popstate 参与），
+ *   地址与内容就会不一致——那比刷新更难解释。
+ *   代价：不能用「后退」逐档回退活动状态，分段控件本身才是那个控件。
  *
  * 回退：删掉 base.html 里 ak-activity.js 一行 + index.html 里的 .seg-glider
  *      一行即可——分段控件退回「各选项自成一个块」的旧样式，链接照旧可用。
@@ -30,7 +58,7 @@
   if (links.length < 2) return;
 
   var DIR_KEY = 'ak-navdir';
-  /* 与 app.css 里 .seg-glider / .ak-swap 的时长保持一致：滑块滑完再跳转 */
+  /* 滑块滑动 200ms；滑完再换内容，切换才读得出「选中的是这一项」 */
   var DUR = 200;
 
   var reduce = !!(window.matchMedia &&
@@ -80,11 +108,6 @@
   }
   reveal(false);
 
-  window.addEventListener('resize', function () {
-    place(currentIndex(), false);
-    reveal(false);
-  }, { passive: true });
-
   // 字体加载完成前后标签宽度会变，滑块会偏一点，再量一次
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () {
@@ -92,6 +115,230 @@
       reveal(false);
     }).catch(function () {});
   }
+
+  /* ---------------- 换内容，但不换文档 ----------------
+     为什么不用 document.open()/write()（上一版用过，已撤回）：
+     它会触发**浏览器级的文档加载**——CDP 实测 Page.frameStartedLoading →
+     domContentEventFired → loadEventFired → frameStoppedLoading，
+     标签页会转圈、地址栏变停止按钮，用户看到的就是「强制刷新」。
+     现在只把 .th-in 里的内容换掉，再把需要重绑的脚本跑一遍：
+     文档、<head>、主题、滚动都不动，浏览器不认为发生过加载。 */
+
+  /** 折叠块的稳定标识：**只用标题文字**（去掉数字）。
+      不能用类名——类名在变换前后会变（服务端的 more/raw 会变成脚本建的 ak-fold），
+      收集时在变换后的 DOM 上、恢复时在里原始 DOM 上，对不上就一条也恢复不回来。 */
+  function foldKey(d) {
+    var s = d.querySelector('summary');
+    return s ? s.textContent.replace(/[0-9]+/g, '').trim().slice(0, 12) : '';
+  }
+
+  /* 换内容是「没有导航的加载」，但用户的操作状态不该跟着丢：
+     展开的折叠块、填到一半的表单、打开的位置面板都要留在原样。
+     （ak-collapse.js 的注释里也写着同一个取向：收回只是 open=false，
+       DOM 不动、填到一半的内容不会丢——「真正会丢的是刷新页面」。） */
+  function collectState() {
+    var st = { folds: [], fields: [], locOpen: false };
+    Array.prototype.forEach.call(document.querySelectorAll('details'), function (d) {
+      if (d.open) st.folds.push(foldKey(d));
+    });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.th-in input, .th-in select, .th-in textarea'),
+      function (el) {
+        var t = (el.type || '').toLowerCase();
+        if (t === 'checkbox' || t === 'radio') {
+          if (el.checked) st.fields.push([el.name, el.value]);
+        } else if (!el.disabled && el.value) {
+          st.fields.push([el.name, el.value]);
+        }
+      });
+    var p = document.getElementById('locPanel');
+    st.locOpen = !!(p && !p.hidden);
+    return st;
+  }
+
+  function applyState(st) {
+    if (!st) return;
+    Array.prototype.forEach.call(document.querySelectorAll('details'), function (d) {
+      if (st.folds.indexOf(foldKey(d)) >= 0) d.open = true;
+    });
+    st.fields.forEach(function (pair) {
+      Array.prototype.forEach.call(
+        document.querySelectorAll('.th-in [name="' + pair[0] + '"]'),
+        function (el) {
+          if (el.value !== pair[1]) return;
+          if (el.type === 'checkbox' || el.type === 'radio') el.checked = true;
+          else el.value = pair[1];
+        });
+    });
+    if (st.locOpen) {
+      var t = document.getElementById('locToggle');
+      if (t && t.getAttribute('aria-expanded') !== 'true') t.click();
+    }
+  }
+
+  /* 换完内容必须重跑的脚本——它们的监听绑在**被换掉的节点**上：
+       location.js  位置面板的开关绑在 #locToggle 上
+       outfit.js    候选卡的选中绑在卡片/radio 上
+       ak-layout.js 两栏变换：.ak-main/.ak-aside 是它建的，必须对新区块重建
+       ak-activity.js 就是本文件（分段控件换了新的）
+       ak-seg-drag.js 反馈滑轴的拖动绑在 .tsv-slider 上
+       ak-flash.js  闪一下提示绑在具体节点上
+     不重跑的那几个（pending.js / ak-collapse.js / ak-confirm-drag.js）都是
+     document 级委托、事件里现查 DOM，对换过的节点照旧有效；
+     重跑它们反而会让「提交确认」这类流程执行两次。
+     theme.js 也不重跑：主题按钮在 .th-in 之外，没被换掉，
+     重跑会把同一个按钮绑两次，一次点击切两下 = 看着没反应。 */
+  var RERUN = ['location.js', 'outfit.js', 'ak-layout.js', 'ak-activity.js',
+               'ak-seg-drag.js', 'ak-flash.js'];
+
+  function rerunScripts(done) {
+    var refs = {};
+    Array.prototype.forEach.call(document.querySelectorAll('script[src]'), function (s) {
+      var name = (s.getAttribute('src') || '').split('/').pop().split('?')[0];
+      if (!refs[name]) refs[name] = s;
+    });
+    var names = RERUN.filter(function (n) { return refs[n]; });
+    if (!names.length) { done(); return; }
+    var left = names.length;
+    names.forEach(function (name) {
+      var ref = refs[name];
+      var n = document.createElement('script');
+      n.src = ref.getAttribute('src');
+      /* async=false：动态插入的脚本默认是异步的、执行顺序不保证。
+         这里必须按顺序——ak-activity.js 要先给槽加上 .is-js，
+         ak-seg-drag.js 才找得到它去绑拖动。 */
+      n.async = false;
+      n.onload = n.onerror = function () { if (--left === 0) done(); };
+      ref.parentNode.insertBefore(n, ref);   // 插在各自原位之前 → 保持原有先后
+    });
+  }
+
+  /** 热阻标尺的指针位置（相对轨道左端的 px）。
+      换内容前记下来，换完做 FLIP 让它"自己滑到新坐标"——用户要的那个效果。 */
+  function pinRulers(prev) {
+    var pinned = [];
+    if (!prev) return pinned;
+    Array.prototype.forEach.call(document.querySelectorAll('.ruler'), function (r) {
+      var track = r.querySelector('.ruler-track');
+      if (!track) return;
+      Array.prototype.forEach.call(track.querySelectorAll('.ruler-mark'), function (m) {
+        var key = m.classList.contains('is-base') ? 'base' : 'user';
+        if (prev[key] === undefined) return;
+        /* 与 innerHTML 同一次任务里设好：这一帧指针就在**旧**位置，
+           不会先闪到新位置再滑回来。 */
+        m.style.transition = 'none';
+        m.style.left = prev[key] + 'px';
+        pinned.push(m);
+      });
+    });
+    return pinned;
+  }
+
+  /** 放开：交回 CSS 的 left: var(--p)， 由过渡滑到新坐标 */
+  function releaseRulers(pinned) {
+    pinned.forEach(function (m) {
+      void m.offsetWidth;          // 起点已经在上面提交过，这里再稳一次
+      m.style.transition = '';
+      m.style.left = '';
+    });
+  }
+
+  function rulerPositions() {
+    var out = {};
+    Array.prototype.forEach.call(document.querySelectorAll('.ruler'), function (r) {
+      var track = r.querySelector('.ruler-track');
+      if (!track) return;
+      var x0 = track.getBoundingClientRect().left;
+      Array.prototype.forEach.call(track.querySelectorAll('.ruler-mark'), function (m) {
+        var key = m.classList.contains('is-base') ? 'base' : 'user';
+        out[key] = Math.round((m.getBoundingClientRect().left - x0) * 100) / 100;
+      });
+    });
+    return out;
+  }
+
+  /** 把新页的内容搬进当前文档。失败（结构对不上）就退回整页跳转。 */
+  function applyContent(html, y) {
+    var shell = document.querySelector('.th-in');
+    var fresh = new DOMParser().parseFromString(html, 'text/html');
+    var freshShell = fresh.querySelector('.th-in');
+    if (!shell || !freshShell) {           // 页面结构变了：不猜，直接整页加载
+      window.location.href = window.location.href;
+      return;
+    }
+    /* 给「随活动变的那部分」打上淡入标记——**必须在插入之前**。
+       上一次是等 ak-layout.js 异步重跑完才补 .ak-swap，那时新内容早已以
+       不透明状态画出去一帧，随后被拉回 opacity:0 再滑回来，就是用户说的
+       「文字卡片闪一下」。标记与插入同帧，首帧就是透明的，重建 DOM 的过程
+       被这 0.18s 的淡入盖住。
+       天气与活动状态**不参与**：它们随 activity 不变，留着不动才读得出
+       「是内容在换」，而不是整页在晃（沿用 app.css 里那条既定取向）。 */
+    Array.prototype.forEach.call(freshShell.children, function (el) {
+      if (el.classList && (el.classList.contains('hero') ||
+                           el.querySelector('.seg-slide'))) return;
+      el.classList.add('ak-fade-in');
+    });
+    var st = collectState();
+    var rulerPrev = rulerPositions();      // 换之前的指针位置（FLIP 用）
+    shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
+    shell.innerHTML = freshShell.innerHTML;
+    var pinned = pinRulers(rulerPrev);     // 与上一行同一帧：指针先落在旧位置
+    /* 不要设 data-navdir：见上面 applyContent 的说明，那条动画会在内容画出去
+       之后才被 .ak-swap 触发，反而制造一次闪。顺带清掉上一页的残留。 */
+    document.documentElement.removeAttribute('data-navdir');
+    /* 恢复状态必须等脚本重跑完（ak-layout.js 会重建折叠块，
+       早恢复会被它接着覆盖掉），所以放在回调里。 */
+    rerunScripts(function () {
+      applyState(st);
+      releaseRulers(pinned);               // 指针滑到新坐标
+      window.scrollTo(0, y);
+    });
+  }
+
+  /** 取新页 → 换内容。失败退回整页跳转。 */
+  var seq = 0;                     // 每次请求一个序号：后到的意图作废先到的
+  function swapTo(url, dir) {
+    var my = ++seq;
+    /* 方向只对「下一次真正的页面加载」有用（比如用户随后按 F5）：
+       那时 base.html 的 <head> 脚本会读到它、在首次绘制前打到 html[data-navdir]，
+       内容区的横滑入场才会从头播；换内容这条路径不播（见 applyContent 里的说明）。 */
+    try { sessionStorage.setItem(DIR_KEY, dir); } catch (err) { /* 隐私模式 */ }
+
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (html) {
+        if (my !== seq) return;    // 期间又点了别的档位：这次作废，别把旧内容写回去
+        /* 位置在写入前一刻取，才是用户真正看到的滚动位置。 */
+        setTimeout(function () {
+          if (my !== seq) return;
+          applyContent(html, window.scrollY);
+        }, 0);
+      })
+      .catch(function () {
+        if (my !== seq) return;
+        window.location.href = url;      // 约束③：拿不到就整页跳转，功能不丢
+      });
+  }
+
+  /* 约束②：window 跨文档重建保留，这里的钩子只能装一次，
+     而且必须通过 __akActivityLive 取**当前**这一轮的节点，
+     不能闭包住旧文档里的滑块。
+     （不装 popstate：见文件头部——document.open 之后后退不会触发它，
+       而 replaceState 让本页只有一条历史条目，也无需它。） */
+  if (!window.__akActivityHooks) {
+    window.__akActivityHooks = true;
+
+    window.addEventListener('resize', function () {
+      var live = window.__akActivityLive;
+      if (!live) return;
+      live.place(live.currentIndex(), false);
+      live.reveal(false);
+    }, { passive: true });
+  }
+  window.__akActivityLive = { place: place, reveal: reveal, currentIndex: currentIndex };
 
   /* ---------------- 点选 ---------------- */
   document.addEventListener('click', function (e) {
@@ -114,23 +361,28 @@
     place(idx, true);
     reveal(true);                              // 选中的滚进视野，否则滑块滑到看不见处
 
-    // 内容区滑走（.ak-swap 由 ak-layout.js 标记）
-    var regions = document.querySelectorAll('.ak-swap');
-    Array.prototype.forEach.call(regions, function (el) {
-      el.classList.add('is-out-' + dir);
-    });
-
+    /* 不再把内容区滑走（`.ak-swap.is-out-*`）：那一步会在等服务端的那段时间里
+       把页面抹成空白，正是「像强制刷新」的来源。旧内容留在屏幕上，
+       直到新内容就绪；新内容的入场动画也不播（理由见 applyContent 里那段）——
+       只保留「选中块滑过去」这 200ms 作为切换反馈。 */
     var url = new URL(window.location.href);
     url.searchParams.set('activity', a.getAttribute('data-value'));
     var href = url.toString();
 
-    function go() { window.location.href = href; }
+    /* 地址在**点击这一刻**就改（不是等内容换完）：
+       history.replaceState 会让浏览器记一次「同文档导航」（CDP 实测
+       Page.navigatedWithinDocument + frameStartedLoading/StoppedLoading），
+       若与「整块内容重建 + 重绘」撞在同一瞬间，重绘期间那一帧最容易被看成
+       「所有图标闪一下」。挪到点击这一刻，此时画面还没动，导航事件不表现。
+       顺带：万一 fetch 失败退回整页跳转，地址也已经是目标地址，一致。 */
+    try { history.replaceState(null, '', href); } catch (err) { /* 忽略 */ }
 
-    if (reduce || !regions.length) {
-      go();                                     // 不做动画就别白等这 200ms
+    /* 连点不拦。200ms 内再点别的档位照样生效：swapTo 里用序号作废先前那次，
+       滑块与高亮也立刻跟着走——拦下来会让用户以为控件卡住了。 */
+    if (reduce) {
+      swapTo(href, dir);            // 减弱动效：不等滑块动画，立刻换
       return;
     }
-    try { sessionStorage.setItem(DIR_KEY, dir); } catch (err) { /* 隐私模式 */ }
-    setTimeout(go, DUR);
+    setTimeout(function () { swapTo(href, dir); }, DUR);
   });
 })();
