@@ -453,6 +453,50 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
 }
 
 /* ============================================================
+   15. 把搭配卡的质感推广到其余「面」（同一套语言，两条规则）
+   ============================================================
+   先量清楚推荐页里到底有哪些"面"（有底 + 有边框的才算）：
+     · 主栏 .hero（天气卡，884×423，本期最大的一块面）
+     · 副栏 details.ak-fold（展开填写反馈，321×61）
+     · 副栏 01/02/03 的标题盒（.ak-aside > .sect / > .ak-hover > .sect）
+     · 条件出现的 .note（预警条）
+     · 两个折叠块 details.raw 的标题行（求解详情 / 算法运行信息）
+   推广的就是第 14 节那两件，不新增语言：
+     ① 顶边光：上面这些面统一 border-top-color: --th-line-3
+        （深 #33363b→#4a4d53、浅 rgba(90,100,190,.28→.44)），给整页一个统一的
+        "光从上面来"的边缘暗示 —— 一条线，不含渐变与阴影。
+     ② 折叠块的标题行分隔线：details 展开后，summary 下缘一条 1px --th-line。
+        用 ::after 绝对定位于 summary 底边，**完全不占布局**（不像 border 会加 1px），
+        并且**只在 [open] 时出现** —— 收起时 summary 就是卡片的底边，
+        再画一条线会和卡片自身边框叠成双线。
+   没有动的：主栏 .sect（用户已定成"标题 + 全宽分隔线"，不是面）、芯片 .chip /
+   .acc（本来就是发丝框 + 透明底，再加顶边光就过密）、.ruler（透明，不是面）。 */
+.hero,
+.ak-aside > details.ak-fold,
+.ak-main .note,
+.ak-aside .note,
+.ak-aside > .sect,
+.ak-aside > .ak-hover > .sect {
+  border-top-color: var(--th-line-3);
+}
+
+details.raw > summary,
+details.ak-fold > summary {
+  position: relative;
+}
+
+details[open].raw > summary::after,
+details[open].ak-fold > summary::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--th-line);
+}
+
+/* ============================================================
    14. 搭配卡的质感：结构线 + 顶边光
    ============================================================
    文档对" Card 视觉"的边界写得很清楚：禁止大圆角 / 大阴影 / 毛玻璃 / 强烈 Glow
