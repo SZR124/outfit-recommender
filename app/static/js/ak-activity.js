@@ -191,26 +191,64 @@
   var RERUN = ['location.js', 'outfit.js', 'ak-layout.js', 'ak-activity.js',
                'ak-seg-drag.js', 'ak-flash.js'];
 
+  /* 这些脚本的源码在页面加载后先取进内存，换内容时用**内联脚本同步执行**。
+     为什么要同步：整块 DOM 重建与两栏变换必须落在同一帧里。
+     如果走 <script src>（异步），浏览器会先把「还没变换过」的内容画出去一帧
+     —— 主栏/副栏还没分家、`.ruler` 还在原位 —— 20~60ms 后才跳到变换后的样子，
+     看起来就是「一闪一闪」。同步执行完再让浏览器绘制，中间那一帧根本不存在。
+     ⚠ 缓存必须挂在 window 上：本文件每次换内容都会重跑一遍，用函数内部的变量
+     会在重跑后清空 —— 于是只有第一次切换走同步路径，第二次就退回异步（踩过）。 */
+  var SRC = window.__akScriptSrc || (window.__akScriptSrc = {});
+
+  function scriptElement(name) {
+    var found = null;
+    Array.prototype.forEach.call(document.querySelectorAll('script[src]'), function (s) {
+      var n = (s.getAttribute('src') || '').split('/').pop().split('?')[0];
+      if (!found && n === name) found = s;
+    });
+    return found;
+  }
+
+  function prefetch() {
+    RERUN.forEach(function (name) {
+      var el = scriptElement(name);
+      if (!el || SRC[name]) return;
+      fetch(el.getAttribute('src'), { credentials: 'same-origin' })
+        .then(function (r) { return r.text(); })
+        .then(function (t) { SRC[name] = t; })
+        .catch(function () { /* 取不到就退回异步注入 */ });
+    });
+  }
+
   function rerunScripts(done) {
-    var refs = {};
+    var refs = {}, names = [];
     Array.prototype.forEach.call(document.querySelectorAll('script[src]'), function (s) {
       var name = (s.getAttribute('src') || '').split('/').pop().split('?')[0];
       if (!refs[name]) refs[name] = s;
     });
-    var names = RERUN.filter(function (n) { return refs[n]; });
-    if (!names.length) { done(); return; }
-    var left = names.length;
+    RERUN.forEach(function (n) { if (refs[n]) names.push(n); });
+
+    var pending = 0;
     names.forEach(function (name) {
       var ref = refs[name];
-      var n = document.createElement('script');
-      n.src = ref.getAttribute('src');
-      /* async=false：动态插入的脚本默认是异步的、执行顺序不保证。
-         这里必须按顺序——ak-activity.js 要先给槽加上 .is-js，
-         ak-seg-drag.js 才找得到它去绑拖动。 */
-      n.async = false;
-      n.onload = n.onerror = function () { if (--left === 0) done(); };
-      ref.parentNode.insertBefore(n, ref);   // 插在各自原位之前 → 保持原有先后
+      if (SRC[name] !== undefined) {
+        /* 已缓存：内联脚本在 append 的瞬间**同步**执行（不产生未变换的帧） */
+        var s = document.createElement('script');
+        s.textContent = SRC[name];
+        ref.parentNode.insertBefore(s, ref);
+        return;
+      }
+      /* 缓存还没就绪（页面刚打开就点）：退回异步注入，行为同以前 */
+      pending += 1;
+      var n2 = document.createElement('script');
+      n2.src = ref.getAttribute('src');
+      /* async=false：动态插入的脚本默认异步、执行顺序不保证。这里必须按顺序 ——
+         ak-activity.js 要先给槽加上 .is-js，ak-seg-drag.js 才找得到它去绑拖动。 */
+      n2.async = false;
+      n2.onload = n2.onerror = function () { if (--pending === 0) done(); };
+      ref.parentNode.insertBefore(n2, ref);
     });
+    if (pending === 0) done();     // 全是同步执行：变换在本任务内就完成了
   }
 
   /** 热阻标尺的指针位置（相对轨道左端的 px）。
@@ -339,6 +377,23 @@
     }, { passive: true });
   }
   window.__akActivityLive = { place: place, reveal: reveal, currentIndex: currentIndex };
+
+  /* 预热：把这 6 个脚本的源码取进内存，换内容时才能同步执行。
+     必须等 DOMContentLoaded 之后再取：本文件执行时，排在它**后面**的
+     ak-seg-drag.js / ak-flash.js 两个 <script> 标签还没被解析进 DOM，
+     这时按名字去找会返回 null，那两个就永远预热不到（实测缓存里只有 4 个）。
+     取的是**命中 HTTP 缓存**的读（这些脚本页面本来就已加载），几个毫秒、不占带宽；
+     取不到就自动退回异步注入（功能不受影响）。只预热一次（本文件会被重跑）。 */
+  function prefetchOnce() {
+    if (window.__akPrefetched) return;
+    window.__akPrefetched = true;
+    prefetch();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', prefetchOnce, { once: true });
+  } else {
+    prefetchOnce();
+  }
 
   /* ---------------- 点选 ---------------- */
   document.addEventListener('click', function (e) {
