@@ -359,3 +359,29 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
   background: var(--th-violet);
 }
 
+/* ============================================================
+   11. 字阶收尾：最后两个不在标尺上的字号
+   ============================================================
+   实测还有两处非标尺值：
+     ① 副栏结论句「你比理论模型怕冷」 .strip-note  22px
+        来源 ak-layout.css:354-364「NOTE-BIGGER：结论文字再放大一档，但不动上下间距」——
+        它是**故意**放大一档的，靠把行高收到 1.2（22×1.2 = 26.4px）保住行盒高度。
+        这里把它收回标尺的 --fs-xl(20)，并同步把行高放到 1.32：
+        20×1.32 = 26.4px —— **行盒高度与原来一模一样**，所以块间 14px 间距不变，
+        只是字号回到了 9 档标尺上。
+     ② 顶栏「退出」按钮 .topbar .btn 14.5px
+        来源 ak-layout.css:410 写死的 `font-size: 14.5px !important`。
+        而项目自己的 .btn-xs 定的是 --fs-md(16)，这里等于把那条意图接回来。
+        那边带 !important，所以这边也带，靠「同权重 + 本文件后加载」胜出。
+   另：顶栏本体 .topbar 还有一条 16.5px（ak-layout.css:376），也是非标尺值，
+   但它会被顶栏里所有未显式设字号的文本继承，改动面比上面两条大，先没动。 */
+.ak-aside .strip-note,
+.ak-hover > .strip-note {
+  font-size: var(--fs-xl) !important;
+  line-height: 1.32 !important;
+}
+
+.topbar .btn {
+  font-size: var(--fs-md) !important;
+}
+
