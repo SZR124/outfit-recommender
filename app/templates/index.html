@@ -11,10 +11,10 @@
     <span class="outfit-idx">{{ '%02d'|format(idx + 1) }}</span>
     <span class="outfit-name">{{ c.describe }}</span>
     <span class="outfit-stat">
-      <span class="readout readout-md">{{ c.total_clo }}</span><span class="unit">clo</span>
+      <span class="readout readout-md" data-count-key="clo-{{ idx }}" data-count="{{ c.total_clo }}" data-dec="2">{{ c.total_clo }}</span><span class="unit">clo</span>
       {% set match_pct = (100 - c.clo_dev * 100) | round(0) | int %}
       <div class="hud-progress" style="width:74px; margin:6px 0 0 auto">
-        <i style="width: {{ [match_pct, 4] | max }}%"></i>
+        <i style="--w: {{ [match_pct, 4] | max }}%"></i>
       </div>
     </span>
   </div>
@@ -66,7 +66,7 @@
 {# ==================== 气象 HERO（通透玻璃浮于几何之上） ==================== #}
 <div class="hero pad gilt" style="margin-bottom:22px">
   <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
-    <div class="tech">{{ day_label }} · {{ day_data.date_label }}</div>
+    <div class="tech hero-date">{{ day_label }} · {{ day_data.date_label }}</div>
 
     {# ---- 位置：可点击切换 ---- #}
     <div class="loc-wrap">
@@ -137,6 +137,7 @@
     {% for item in days %}
       <a href="?day={{ item.key }}"
          data-param="day" data-value="{{ item.key }}"
+         data-akswap
          class="daynav-item{{ ' on' if item.key == day }}">
         <span class="daynav-label">{{ item.label }}</span>
         <span class="daynav-date">{{ item.date }}</span>
@@ -149,11 +150,11 @@
   <div class="hero-metrics">
     <div class="metric">
       <div class="cell-label">日均气温</div>
-      <div class="readout readout-xl">{{ '%.1f'|format(day_data.ta_mean) }}<span class="unit">℃</span></div>
+      <div class="readout readout-xl"><span data-count-key="ta" data-count="{{ '%.1f'|format(day_data.ta_mean) }}" data-dec="1">{{ '%.1f'|format(day_data.ta_mean) }}</span><span class="unit">℃</span></div>
     </div>
     <div class="metric">
       <div class="cell-label">日均体感</div>
-      <div class="readout readout-lg">{{ '%.1f'|format(day_data.apparent) }}<span class="unit">℃</span></div>
+      <div class="readout readout-lg"><span data-count-key="fe" data-count="{{ '%.1f'|format(day_data.apparent) }}" data-dec="1">{{ '%.1f'|format(day_data.apparent) }}</span><span class="unit">℃</span></div>
     </div>
     <div class="metric">
       <div class="cell-label">天气</div>
@@ -187,6 +188,16 @@
     <span class="hero-cmp-badge">{{ cmp.label }}</span>
     <span class="hero-cmp-text">{{ cmp.advice }}</span>
     <span class="hero-cmp-delta">{{ '%+.1f'|format(cmp.d_apparent) }}<span class="unit">℃</span></span>
+  </div>
+  {% else %}
+  {# 首日（昨天）没有前一日可比，cmp 为空。整块不渲染的话这天的 hero
+     会比别的日期矮一截，下方内容跟着上跳——用户：「少一块，不舒服」。
+     渲染同结构的中性占位行：它是版式占位、不是数据结论，全部走弱墨色
+     （样式见 app.css 的 .cmp-none）。 #}
+  <div class="hero-cmp cmp-none">
+    <span class="hero-cmp-badge">对比基准</span>
+    <span class="hero-cmp-text">首日暂无前一日数据，从今天起可逐日对比</span>
+    <span class="hero-cmp-delta">—</span>
   </div>
   {% endif %}
 </div>
@@ -277,26 +288,26 @@
   <div class="strip">
     <div class="strip-item">
       <span class="strip-k">PMV 理论基线</span>
-      <span class="strip-v">{{ '%.2f'|format(r.target_raw) }}</span><span class="strip-u">clo</span>
+      <span class="strip-v" data-count-key="strip-raw" data-count="{{ '%.2f'|format(r.target_raw) }}" data-dec="2">{{ '%.2f'|format(r.target_raw) }}</span><span class="strip-u">clo</span>
     </div>
     <span class="strip-arrow">→</span>
     <div class="strip-item">
       <span class="strip-k">机器学习修正</span>
       <span class="strip-v {{ 'is-cold' if r.ml_delta < 0 else ('is-warm' if r.ml_delta > 0 else '') }}">
-        {% if r.ml_applied %}{{ '%+.2f'|format(r.ml_delta) }}{% else %}未启用{% endif %}
+        {% if r.ml_applied %}<span data-count-key="strip-ml" data-count="{{ '%+.2f'|format(r.ml_delta) }}" data-dec="2">{{ '%+.2f'|format(r.ml_delta) }}</span>{% else %}未启用{% endif %}
       </span>
     </div>
     <span class="strip-arrow">→</span>
     <div class="strip-item">
       <span class="strip-k">个性化修正</span>
       <span class="strip-v {{ 'is-cold' if r.delta > 0 else ('is-warm' if r.delta < 0 else '') }}">
-        {% if r.is_guest %}不启用{% else %}{{ '%+.2f'|format(r.delta) }}{% endif %}
+        {% if r.is_guest %}不启用{% else %}<span data-count-key="strip-personal" data-count="{{ '%+.2f'|format(r.delta) }}" data-dec="2">{{ '%+.2f'|format(r.delta) }}</span>{% endif %}
       </span>
     </div>
     <span class="strip-arrow">→</span>
     <div class="strip-item is-key">
       <span class="strip-k">目标热阻</span>
-      <span class="strip-v">{{ '%.2f'|format(r.target_user) }}</span><span class="strip-u">clo</span>
+      <span class="strip-v" data-count-key="strip-target" data-count="{{ '%.2f'|format(r.target_user) }}" data-dec="2">{{ '%.2f'|format(r.target_user) }}</span><span class="strip-u">clo</span>
     </div>
     <div class="strip-note">
       {% if r.is_guest %}访客模式不启用个性化

@@ -490,6 +490,13 @@ a:hover { color: var(--th-violet); }
 .cmp-warm .hero-cmp-badge { color: var(--th-warm-ink); border-color: rgba(184, 148, 46, .38); background: var(--th-gold-soft);}
 .cmp-warm .hero-cmp-delta { color: var(--th-warm-ink); }
 
+/* cmp-none：首日占位行（无前一日可比）。结构与 cmp-cold/cmp-warm 相同，
+   保证 hero 面板各日期等高；徽标/文字/delta 全走弱墨色——它是版式占位，
+   不是数据结论，不该和真实对比结论抢注意力。 */
+.cmp-none .hero-cmp-badge { color: var(--th-ink-3); border-color: var(--th-line-2); background: none; }
+.cmp-none .hero-cmp-text { color: var(--th-ink-3); }
+.cmp-none .hero-cmp-delta { color: var(--th-ink-4); }
+
 @media (max-width: 720px) {
   /* 窄屏下页签收紧内边距，三项仍可一行排开 */
   .daynav-item { padding: 10px 14px 10px; }
@@ -1372,6 +1379,9 @@ select {
   height: 100%;
   border-radius: 2px;
   background: var(--th-violet);
+  /* 宽度来自模板写的 --w（不再写死 width）：首屏直接呈现；
+     换内容时 focus.css 的 ak-bar-fill 让它从 0 画上来。 */
+  width: var(--w, 0);
   transition: width var(--th-t-slow);
 }
 
@@ -3126,6 +3136,44 @@ html[data-navdir]::view-transition-new(root) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .btn.is-pending::after { animation: none; }
 }
+
+/* ============================================================
+   背景鼠标视差（2026-10-03，js/ak-parallax.js 的配套样式）
+   ------------------------------------------------------------
+   脚本把 ±3px 写进 <html> 的 --ak-par-x / --ak-par-y，这里施加到
+   body::before（浅色几何底图 / 深色渐变+点阵）与 body::after
+   （深色等高线地形）两层背景上。内容层不引用这两个变量，纹丝不动。
+   0.6s 过渡把离散的 mousemove 抹成平滑跟手。
+   与 th-drift 不冲突：那条关键帧只动 opacity，不碰 transform。
+   降级：变量不存在时 translate3d 取 0px，等于没有这条规则；
+   触屏/减弱动效下脚本根本不装（见 ak-parallax.js 头注）。 */
+body::before, body::after {
+  transform: translate3d(var(--ak-par-x, 0px), var(--ak-par-y, 0px), 0);
+  transition: transform .6s ease-out;
+}
+
+/* ============================================================
+   MOTION-POLISH：交互态过渡补齐（2026-10-03）
+   ------------------------------------------------------------
+   「死板」感有一部分来自这些状态是硬切的：搭配卡选中/悬停、日期选中、
+   衣物标签、分段选项、折叠行标题、位置按钮。统一交给 --th-t 做
+   color / background-color / border-color / box-shadow 的过渡。
+   只补过渡、不改任何视觉值；已有单独 transition 的规则不受影响。 */
+.outfit, .daynav-item, .chip, .seg a, .seg label,
+.more > summary, .loc-toggle {
+  transition: color var(--th-t), background-color var(--th-t),
+              border-color var(--th-t), box-shadow var(--th-t),
+              transform var(--th-t);
+}
+
+/* 卡片按压：悬浮时已抬升 2px，按下去回贴到原位——「按住」的物理回应。
+   MOTION-POLISH 已给 .outfit 配了 transform 过渡，这里只补状态。 */
+.outfit:active { transform: translateY(0); }
+
+/* 衣物标签（数据格）hover：极淡的主色洗色，比卡片底亮半档，
+   让「格子也是可读的个体」；深色下 veil 与站内其余 hover 一致。 */
+.chip:hover { background: rgba(106, 90, 224, .07); }
+[data-theme="dark"] .chip:hover { background: var(--th-veil-2); }
 
 /* 输入光标用主色。极小的细节，但输入时能感到界面是"有主色"的。 */
 .input,

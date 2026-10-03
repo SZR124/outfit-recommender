@@ -22,6 +22,21 @@
  *      shell 上的 `data-layout="ok"`，让两栏变换对新区块重做一次
  *      （对已变换的 DOM 重跑会把它自己 append 到自己里报错，所以必须换掉内容再跑）。
  *
+ * 泛化与读数滚动（2026-10-03）
+ * ------------------------------------------------------------------
+ *   本脚本不再只管「活动状态」：凡 .th-in 里带 data-akswap 的链接
+ *   （现在是 daynav 日期行）都走同一套换内容机制。方向按链接在**自己
+ *   容器内**的序号算，URL 参数从 data-param 现取。
+ *   换内容**不打任何容器入场动画**（用户两次反馈定下的分寸）：
+ *   内容直接就位，动的只有数字滚动、chip 错峰、进度条填充、标尺 FLIP。
+ *
+ *   读数滚动（count-up）与标尺 FLIP 同一套三段式：换之前 countSnapshot()
+ *   采旧值 → 插入同一帧 pinCounts() 把新读数摁在旧值上 → rerun 回调里
+ *   releaseCounts() 起 ~420ms easeOutCubic 滚到终值，终值落回服务端原文
+ *   （含正负号与小数位格式）。模板给参与滚动的读数包了
+ *   [data-count-key][data-count][data-dec]；折叠区/明细表里的数字一律没有。
+ *   首屏没有 snapshot（不滚），prefers-reduced-motion 下直接落终值。
+ *
  * 几个必须知道的点（都是实测踩出来的）
  * ------------------------------------
  *   ① `window` 与 `document` 都是同一个：监听器不会随换内容消失，所以
@@ -52,10 +67,21 @@
   'use strict';
 
   var seg = document.querySelector('.seg-slide');
-  if (!seg) return;
 
-  var links = Array.prototype.slice.call(seg.querySelectorAll('a'));
-  if (links.length < 2) return;
+  /* 认领两类链接：分段控件（活动状态）+ daynav（a[data-akswap]，模板里打的标记）。
+     2026-10-03 泛化：原来只认 .seg-slide，日期切换走 base.html 的整页跳转；
+     现在两者共用下面的换内容机制（URL 参数、方向、变化块按各自 data-param 区分）。
+     没有 .seg-slide 的页面（衣柜）若也没有 data-akswap，整体不接管。 */
+  var links = [];
+  if (seg) links = links.concat(Array.prototype.slice.call(seg.querySelectorAll('a')));
+  links = links.concat(Array.prototype.slice.call(
+    document.querySelectorAll('.th-in a[data-param][data-akswap]')));
+  if (!links.length) return;
+
+  /* base.html 的 data-param 跳转处理器比本脚本先注册、点击时先执行，
+     必须靠这个属性让它给换内容让路；脚本没加载成功时属性不存在，
+     链接退回参数保全的整页跳转（渐进增强，功能不丢）。 */
+  document.documentElement.setAttribute('data-akswap-js', '');
 
   var DIR_KEY = 'ak-navdir';
   /* 点击后等多久再发请求。原来是 200ms——那是留给「选中块滑过去」的滑块动画的
@@ -68,24 +94,41 @@
                   window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ---------------- 滑块 ---------------- */
-  var glider = seg.querySelector('.seg-glider');
-  if (!glider) {
+  var glider = seg && seg.querySelector('.seg-glider');
+  if (seg && !glider) {
     glider = document.createElement('span');
     glider.className = 'seg-glider';
     glider.setAttribute('aria-hidden', 'true');
     seg.insertBefore(glider, seg.firstChild);
   }
 
+  /** 分段控件里当前选中项的序号——滑块专用，与 daynav 无关（所以查 seg 自己） */
   function currentIndex() {
-    for (var i = 0; i < links.length; i++) {
-      if (links[i].classList.contains('on')) return i;
+    if (!seg) return 0;
+    var arr = seg.querySelectorAll('a');
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].classList.contains('on')) return i;
+    }
+    return 0;
+  }
+
+  /** 点击链接所在容器（.seg-slide / daynav）里的那组认领链接 */
+  function groupLinks(container) {
+    return links.filter(function (l) { return l.parentNode === container; });
+  }
+
+  /** 该容器里当前选中（.on）的序号；没有就 0 */
+  function groupCurrent(arr) {
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].classList.contains('on')) return i;
     }
     return 0;
   }
 
   /** 把滑块贴到第 i 项上。animate=false 用于首屏定位、改窗口尺寸与字体加载完 */
   function place(i, animate) {
-    var a = links[i];
+    if (!seg) return;                      // 滑块只属于分段控件，daynav 没有
+    var a = seg.querySelectorAll('a')[i];
     if (!a) return;
     if (!animate) seg.classList.remove('is-ready');
     glider.style.width = a.offsetWidth + 'px';
@@ -98,12 +141,13 @@
     }
   }
 
-  seg.classList.add('is-js');
+  if (seg) seg.classList.add('is-js');
   place(currentIndex(), false);
 
   /** 窄屏这一排会横向滚动：把选中项滚进视野。首屏要立刻（不能动），点选时平滑 */
   function reveal(animate) {
-    var a = links[currentIndex()];
+    if (!seg) return;
+    var a = seg.querySelectorAll('a')[currentIndex()];
     if (!a || seg.scrollWidth <= seg.clientWidth + 1) return;
     var left = a.offsetLeft - (seg.clientWidth - a.offsetWidth) / 2;
     seg.scrollTo({ left: Math.max(0, left),
@@ -298,9 +342,78 @@
     return out;
   }
 
+  /* ---------------- 读数滚动（count-up）----------------
+     与标尺 FLIP 同一套三段式：snapshot 旧值 → 插入同帧摁在旧值上 →
+     rerun 回调里起滚动。值从模板的 data-count / data-dec 上取
+     （data-count 就是服务端终值，含正负号与小数位，动画结束落回原文）。 */
+  function countSnapshot() {
+    var out = {};
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-count-key]'),
+      function (el) {
+        var v = parseFloat(el.getAttribute('data-count'));
+        if (!isNaN(v)) out[el.getAttribute('data-count-key')] = v;
+      });
+    return out;
+  }
+
+  /** 中间值的显示：与终值同小数位；终值带正号且当前值为正时补上 '+' */
+  function fmtCount(v, dec, target) {
+    var s = v.toFixed(dec);
+    if (target && target.charAt(0) === '+' && v > 0) s = '+' + s;
+    return s;
+  }
+
+  /** 与 innerHTML 同一帧：新读数先显示旧值（reduce 直接落终值，不参与） */
+  function pinCounts(prev) {
+    var pinned = [];
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-count-key]'),
+      function (el) {
+        var key = el.getAttribute('data-count-key');
+        if (prev[key] === undefined) return;
+        var dec = parseInt(el.getAttribute('data-dec') || '2', 10);
+        var target = el.getAttribute('data-count');
+        if (reduce) { el.textContent = target; return; }
+        el.textContent = fmtCount(prev[key], dec, target);
+        pinned.push({ el: el, from: prev[key],
+                      to: parseFloat(target), dec: dec, target: target });
+      });
+    return pinned;
+  }
+
+  /** 放开：~420ms easeOutCubic 滚到终值，最后落回服务端原文。
+      落定时给一记 .is-landed（focus.css 5f）：数字闪一下主色再回到墨色，
+      是「值已更新」的确认感——动效只加在数字上，容器仍然不动。 */
+  function land(el) {
+    el.classList.add('is-landed');
+    setTimeout(function () { el.classList.remove('is-landed'); }, 480);
+  }
+
+  function releaseCounts(pinned, dur) {
+    if (!pinned.length) return;
+    var t0 = performance.now();
+    dur = dur || 420;
+    function step(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      var k = 1 - Math.pow(1 - p, 3);
+      pinned.forEach(function (it) {
+        if (p < 1) {
+          it.el.textContent = fmtCount(it.from + (it.to - it.from) * k, it.dec, it.target);
+        } else {
+          it.el.textContent = it.target;   // 终值用服务端原文，格式不走样
+          land(it.el);
+        }
+      });
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
   /** 把新页的内容搬进当前文档。失败（结构对不上）就退回整页跳转。
-      dir：'fwd'（往右点）/ 'back'（往左点），只用来决定入场从哪一侧进来。 */
-  function applyContent(html, y, dir) {
+      dir：'fwd'（往右点）/ 'back'（往左点），只用来决定入场从哪一侧进来。
+      param：这次切换动的是哪个查询参数（activity / day），决定变化块集合。 */
+  function applyContent(html, y, dir, param) {
     var shell = document.querySelector('.th-in');
     var fresh = new DOMParser().parseFromString(html, 'text/html');
     var freshShell = fresh.querySelector('.th-in');
@@ -308,32 +421,20 @@
       window.location.href = window.location.href;
       return;
     }
-    /* 只给**真正会变的那几块**打入场标记——必须在插入之前。
-       实测（对比两份服务端 HTML）：切换活动档位时变动的只有
-         · 搭配卡列表（主卡 + 「其他方案」）
-         · 热阻链路 .strip 与结论句 .strip-note
-         · 标尺的两枚 --p 与右端量程标签
-         · 隐藏的算法明细表 details.raw
-       天气、活动状态、分节标题、配件提示/穿着反馈等**完全相同**。
-       上一版给除 hero 与分段控件之外的每一个顶层块都打了标记，于是"没变的地方"
-       也跟着淡入/滑入，看起来像整页在动 —— 用户的原话是「理论上只有搭配那一张卡片
-       和热阻求解的坐标需要动，其他地方完全可以不动」。
-       标尺不在这里标记：它要的是指针"滑"到新坐标，淡入会把这个滑动盖住，
-       所以交给下面的 FLIP（pinRulers/releaseRulers）。
-       标记打在容器上（不是卡片本身），所以主卡与「其他方案」整块一起入场。 */
-    var changed = [];
-    /* #outfitArea 装的是「主卡 + 其他方案折叠区」，两者都要入场；
-       兜底再退到主卡的父节点（只覆盖主卡，聊胜于无）。 */
+    /* 换内容不打任何「容器入场」动画（2026-10-03 用户两次反馈后的最终分寸）：
+         · 带滚动数字的区域（天气读数、搭配卡、热阻链路）：容器不动，数字自己滚；
+         · chip 逐条浮现、进度条填充：挂在 #outfitArea 的 .ak-swapin 钩子上（focus.css 5d/5e）；
+         · 纯文字块（日期行、温区、对比结论、结论句）也不淡入滑出——
+           第一版给它们打了 .ak-fade-in，用户的原话「你这里不需要淡入滑出动画」。
+       全页唯一保留的动效语言：数字滚动 / chip 错峰 / 细条填充 / 标尺 FLIP。 */
+    /* #outfitArea 装的是「主卡 + 其他方案折叠区」：容器不动，
+       只带钩子类让里面的 chip/进度条做入场（没有就退到主卡父节点）。 */
     var holder = freshShell.querySelector('#outfitArea') ||
                  (freshShell.querySelector('.outfit') || {}).parentElement;
-    if (holder) changed.push(holder);
-    ['.strip', '.strip-note'].forEach(function (sel) {
-      var el = freshShell.querySelector(sel);
-      if (el) changed.push(el);
-    });
-    changed.forEach(function (el) { el.classList.add('ak-fade-in'); });
+    if (holder) holder.classList.add('ak-swapin');
     var st = collectState();
     var rulerPrev = rulerPositions();      // 换之前的指针位置（FLIP 用）
+    var countPrev = countSnapshot();       // 换之前的读数值（滚动用）
     shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
     shell.innerHTML = freshShell.innerHTML;
     /* 入场方向交给 focus.css：fwd 从右边进来、back 从左边（与 app.css 里
@@ -341,6 +442,7 @@
        否则先看到内容停在终点、再跳回起点滑一次（app.css 的注释里踩过这个坑）。 */
     shell.setAttribute('data-akdir', dir === 'back' ? 'back' : 'fwd');
     var pinned = pinRulers(rulerPrev);     // 与上一行同一帧：指针先落在旧位置
+    var countPinned = pinCounts(countPrev); // 同帧：读数先显示旧值
     /* 不要设 data-navdir：见上面 applyContent 的说明，那条动画会在内容画出去
        之后才被 .ak-swap 触发，反而制造一次闪。顺带清掉上一页的残留。 */
     document.documentElement.removeAttribute('data-navdir');
@@ -349,13 +451,14 @@
     rerunScripts(function () {
       applyState(st);
       releaseRulers(pinned);               // 指针滑到新坐标
+      releaseCounts(countPinned);          // 读数滚动到新值
       window.scrollTo(0, y);
     });
   }
 
   /** 取新页 → 换内容。失败退回整页跳转。 */
   var seq = 0;                     // 每次请求一个序号：后到的意图作废先到的
-  function swapTo(url, dir) {
+  function swapTo(url, dir, param) {
     var my = ++seq;
     /* 方向只对「下一次真正的页面加载」有用（比如用户随后按 F5）：
        那时 base.html 的 <head> 脚本会读到它、在首次绘制前打到 html[data-navdir]，
@@ -372,7 +475,7 @@
         /* 位置在写入前一刻取，才是用户真正看到的滚动位置。 */
         setTimeout(function () {
           if (my !== seq) return;
-          applyContent(html, window.scrollY, dir);
+          applyContent(html, window.scrollY, dir, param);
         }, 0);
       })
       .catch(function () {
@@ -418,30 +521,36 @@
   /* ---------------- 点选 ---------------- */
   document.addEventListener('click', function (e) {
     var a = e.target.closest ? e.target.closest('a') : null;
-    if (!a || !seg.contains(a)) return;
+    if (!a || links.indexOf(a) < 0) return;
     // 中键 / Ctrl+点击等「新标签页打开」的意图交给浏览器自己处理
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
 
-    var idx = links.indexOf(a);
-    var cur = currentIndex();
+    /* 方向与「是否当前项」都按链接**自己容器**算：分段控件与 daynav
+       是两组互不相干的链接，全局序号比大小没有意义。 */
+    var group = a.parentNode;
+    var arr = groupLinks(group);
+    var idx = arr.indexOf(a);
+    var cur = groupCurrent(arr);
     if (idx < 0) return;
     e.preventDefault();
-    if (idx === cur) return;                    // 点的就是当前档位：不折腾
+    if (idx === cur) return;                    // 点的就是当前那项：不折腾
 
     var dir = idx > cur ? 'fwd' : 'back';
 
-    // 高亮跟着走：文字色立即变，底块由滑块滑过去（背景块已经在滑块上）
-    links[cur].classList.remove('on');
+    // 高亮跟着走：文字色立即变，底块由滑块滑过去（滑块只属于分段控件）
+    arr[cur].classList.remove('on');
     a.classList.add('on');
-    place(idx, true);
-    reveal(true);                              // 选中的滚进视野，否则滑块滑到看不见处
+    if (seg && seg.contains(a)) {
+      place(idx, true);
+      reveal(true);                             // 选中的滚进视野，否则滑块滑到看不见处
+    }
 
     /* 不再把内容区滑走（`.ak-swap.is-out-*`）：那一步会在等服务端的那段时间里
        把页面抹成空白，正是「像强制刷新」的来源。旧内容留在屏幕上，
        直到新内容就绪；新内容的入场动画也不播（理由见 applyContent 里那段）——
        只保留「选中块滑过去」这 200ms 作为切换反馈。 */
     var url = new URL(window.location.href);
-    url.searchParams.set('activity', a.getAttribute('data-value'));
+    url.searchParams.set(a.getAttribute('data-param'), a.getAttribute('data-value'));
     var href = url.toString();
 
     /* 地址在**点击这一刻**就改（不是等内容换完）：
@@ -455,9 +564,9 @@
     /* 连点不拦。200ms 内再点别的档位照样生效：swapTo 里用序号作废先前那次，
        滑块与高亮也立刻跟着走——拦下来会让用户以为控件卡住了。 */
     if (reduce) {
-      swapTo(href, dir);            // 减弱动效：不等滑块动画，立刻换
+      swapTo(href, dir, a.getAttribute('data-param'));  // 减弱动效：立刻换
       return;
     }
-    setTimeout(function () { swapTo(href, dir); }, DUR);
+    setTimeout(function () { swapTo(href, dir, a.getAttribute('data-param')); }, DUR);
   });
 })();

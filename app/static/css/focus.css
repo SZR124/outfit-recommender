@@ -239,6 +239,55 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
   animation: ak-fade-in .22s cubic-bezier(.22, .61, .36, 1) both;
 }
 
+/* 5d. 搭配卡的衣物标签：换入时**逐条**浮现（2026-10-03）
+   ============================================================
+   钩子是 .ak-swapin（只打在 #outfitArea 上、容器自身**没有**入场动画）：
+   用户反馈「动数字的话，卡片就不要和数字一起动」——数字在滚动时，
+   容器再淡入滑入会两层动作打架。所以入场全部下沉到内容颗粒：
+   chip 逐条浮、细条填充、clo 滚动，卡片本体纹丝不动。
+   每片 chip 35ms 阶梯延迟（起步 60ms），读起来是「数据在逐条报出来」。
+   只在换内容时播：.ak-swapin 只由 ak-activity.js 在换入前打上，
+   首屏与 outfit.js 的卡片搬运都不会带它。
+   nth-child 写到 10：单卡衣物最多 4~6 片，10 档留了余量；超出的
+   落在第 10 档的延迟上，不会再拉开。 */
+.ak-swapin .chip {
+  animation: ak-fade-in .26s cubic-bezier(.22, .61, .36, 1) both;
+}
+.ak-swapin .chip:nth-child(1)  { animation-delay: .06s; }
+.ak-swapin .chip:nth-child(2)  { animation-delay: .095s; }
+.ak-swapin .chip:nth-child(3)  { animation-delay: .13s; }
+.ak-swapin .chip:nth-child(4)  { animation-delay: .165s; }
+.ak-swapin .chip:nth-child(5)  { animation-delay: .2s; }
+.ak-swapin .chip:nth-child(6)  { animation-delay: .235s; }
+.ak-swapin .chip:nth-child(7)  { animation-delay: .27s; }
+.ak-swapin .chip:nth-child(8)  { animation-delay: .305s; }
+.ak-swapin .chip:nth-child(9)  { animation-delay: .34s; }
+.ak-swapin .chip:nth-child(10) { animation-delay: .375s; }
+
+/* 5e. 匹配度细条：换入时从 0 画到目标宽度（2026-10-03）
+   ============================================================
+   宽度值在模板写的 --w 上（app.css 的 .hud-progress > i 读它做常态宽度）；
+   这里只在带 .ak-swapin 钩子的换入容器里把它改成「从 0 起画」的 keyframe。
+   延迟 .12s：与 chip 的起步同窗。
+   fill both 的落点就是 var(--w)，与常态宽度一致，动画结束无跳变。 */
+.ak-swapin .hud-progress > i {
+  animation: ak-bar-fill .45s cubic-bezier(.22, .61, .36, 1) .12s both;
+}
+@keyframes ak-bar-fill {
+  from { width: 0; }
+  to   { width: var(--w, 0%); }
+}
+
+/* 5f. 读数落定（2026-10-03）：数字滚完的一瞬染上主色，0.48s 后
+   交还给 0.6s 的颜色过渡退回墨色。「值已更新」的确认感，只作用于数字。
+   html 前缀只为压过深色主题里更高特异度的白色读数规则（focus.css
+   最后加载，同特异度下胜出）。 */
+html [data-count-key] { transition: color .6s ease; }
+html [data-count-key].is-landed {
+  color: var(--th-violet);
+  transition: color .18s ease;
+}
+
 /* 5c. 方向感：往右点（fwd）新内容从**右**边进来，往左点则相反 ——
    与 app.css 的 ak-swap-in-fwd/back 同一套语义，但位移只有 12px：
    它是「落定」，不是「飞入」（app.css 那条是 44px，用在整页跳转上）。
@@ -263,6 +312,9 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
 
 @media (prefers-reduced-motion: reduce) {
   .ak-fade-in { animation: none; }
+  /* 5d/5e 的阶梯浮现与进度条填充同样关闭：细条直接呈现 --w 常态宽度 */
+  .ak-swapin .chip,
+  .ak-swapin .hud-progress > i { animation: none; }
 }
 
 /* 5b. 热阻标尺的指针：换活动档位时"自己滑到新坐标"

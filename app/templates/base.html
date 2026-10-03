@@ -198,10 +198,13 @@
 document.addEventListener('click', function (e) {
   var a = e.target.closest('[data-param]');
   if (!a) return;
-  /* 「活动状态」分段控件交给 js/ak-activity.js：它要先让滑块滑到位、
-     内容区滑走，再推迟这一下跳转（方向记在 sessionStorage 里给下一页）。
-     这里直接放行——脚本没加载成功时，链接本身照样能用。 */
+  /* 「活动状态」分段控件与日期行（data-akswap）交给 js/ak-activity.js 做
+     无刷新换内容；它在初始化成功后会在 <html> 上打 data-akswap-js，
+     这里看到就让路。脚本没加载成功时属性不存在，照旧走下面的整页跳转
+     （会用 searchParams 保住其它参数，链接不会失灵）。 */
   if (a.closest('.seg-slide')) return;
+  if (a.hasAttribute('data-akswap') &&
+      document.documentElement.hasAttribute('data-akswap-js')) return;
   /* 带修饰键的点击（Ctrl/Cmd/中键/Shift）是「新标签页打开」的意思，
      不能抢过来原地跳转——ak-activity.js 早就这么做了，这里补齐。 */
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
@@ -384,5 +387,8 @@ document.addEventListener('click', function (e) {
 <script src="{{ url_for('static', filename='js/ak-seg-drag.js', v=config.ASSET_V) }}"></script>
 {# 提示条自动收起（服务端 flash 没有计时器，见 js/ak-flash.js） #}
 <script src="{{ url_for('static', filename='js/ak-flash.js', v=config.ASSET_V) }}"></script>
+{# 背景鼠标视差：一次性安装、不进 ak-activity.js 的 RERUN 列表——
+   它把 ±3px 写到 <html> 的 CSS 变量上，换内容不影响；触屏/减弱动效下不装。 #}
+<script src="{{ url_for('static', filename='js/ak-parallax.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>
