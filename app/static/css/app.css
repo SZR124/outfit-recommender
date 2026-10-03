@@ -413,16 +413,36 @@ a:hover { color: var(--th-violet); }
   padding: 10px 22px 10px;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
+  position: relative;
   color: var(--th-ink-3);
   text-decoration: none;
   transition: color var(--th-t), border-color var(--th-t);
 }
 .daynav-item:first-child { padding-left: 0; }
 .daynav-item:hover { color: var(--th-ink); }
+.daynav-item:hover .daynav-date { color: var(--th-ink-2); }
 
-.daynav-item.on {
-  color: var(--th-violet);
-  border-bottom-color: var(--th-violet);
+.daynav-item.on { color: var(--th-violet); }
+
+/* 选中下划线自己「画出来」（2026-10-03 打磨批次）：
+   不再用 border-bottom 上色，改成 ::after 的 2px 色条 scaleX 0→1（左起）——
+   与分段控件滑块同一种「选中的签名」语言。换日期时新节点会重画一遍，
+   正好就是切换反馈；border 保持 2px transparent 占位，行高不随选中变化。 */
+.daynav-item.on::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--th-violet);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: daynav-draw .22s cubic-bezier(.22, .61, .36, 1) forwards;
+}
+@keyframes daynav-draw { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .daynav-item.on::after { animation: none; transform: scaleX(1); }
 }
 
 .daynav-label { font-size: var(--fs-base); font-weight: 500; }
@@ -495,7 +515,7 @@ a:hover { color: var(--th-violet); }
    不是数据结论，不该和真实对比结论抢注意力。 */
 .cmp-none .hero-cmp-badge { color: var(--th-ink-3); border-color: var(--th-line-2); background: none; }
 .cmp-none .hero-cmp-text { color: var(--th-ink-3); }
-.cmp-none .hero-cmp-delta { color: var(--th-ink-4); }
+.cmp-none .hero-cmp-delta { color: var(--th-ink-3); }
 
 @media (max-width: 720px) {
   /* 窄屏下页签收紧内边距，三项仍可一行排开 */
@@ -3169,6 +3189,36 @@ body::before, body::after {
 /* 卡片按压：悬浮时已抬升 2px，按下去回贴到原位——「按住」的物理回应。
    MOTION-POLISH 已给 .outfit 配了 transform 过渡，这里只补状态。 */
 .outfit:active { transform: translateY(0); }
+
+/* ============================================================
+   SURFACE-DETAILS：浏览器表面收编（2026-10-04 审计批次）
+   ------------------------------------------------------------
+   craft-floor 的提醒：选区/滚动条/焦点环之外，还有几处浏览器默认
+   不属于任何设计系统，一并收编：
+     · caret-color：输入光标走主色（深色主题下即信号黄）
+     · touch-action: manipulation：去掉移动端 300ms 点击延迟与
+       双击缩放误触（链接与按钮统一生效；自定义拖拽滑轴不在此列）
+     · skip-link：键盘用户 Tab 第一站跳过顶栏直达内容，
+       平时移出视口、聚焦时显形（base.html 里有对应锚点 #main）
+   触控目标 ≥44px 的规则 app.css 早已有（.btn/.check/.seg/.input 等，
+   mobile.css 实测过 320/390 两档），此处不重复。 */
+input, textarea, select, [contenteditable] { caret-color: var(--th-violet); }
+a, .btn, summary, .outfit, .seg label { touch-action: manipulation; }
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -56px;
+  z-index: 100;
+  padding: 8px 14px;
+  background: var(--th-solid);
+  border: 1px solid var(--th-line-3);
+  border-radius: var(--th-r-sm);
+  color: var(--th-ink);
+  font-size: var(--fs-md);
+  text-decoration: none;
+}
+.skip-link:focus { top: 8px; }
 
 /* 衣物标签（数据格）hover：极淡的主色洗色，比卡片底亮半档，
    让「格子也是可读的个体」；深色下 veil 与站内其余 hover 一致。 */

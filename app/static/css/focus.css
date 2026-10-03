@@ -743,3 +743,23 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
   border-right: 1px solid var(--th-violet);
 }
 
+/* ============================================================
+   20. 角标「重锁」：换主卡时右上取景角标淡入重画一次（2026-10-03 设计批次）
+   ============================================================
+   outfit.js 用 appendChild 搬运节点——CSS 动画不会因节点移动重播，
+   所以由它在搬运后手动打 .is-relock（220ms 后自删）。
+   缩放原点在右上角标自己的位置：读起来是取景框「锁定目标」的那一瞬，
+   而不是整块东西在动——动效仍然只落在标记上，卡片本体不动。
+   reduce-motion 下直接出现。 */
+@keyframes first-lock {
+  from { opacity: 0; transform: scale(.6); }
+  to   { opacity: 1; transform: none; }
+}
+.outfit-first.is-relock::after {
+  transform-origin: top right;
+  animation: first-lock .22s cubic-bezier(.22, .61, .36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .outfit-first.is-relock::after { animation: none; }
+}
+

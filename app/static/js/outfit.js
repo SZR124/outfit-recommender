@@ -47,6 +47,13 @@
     picked.classList.add('outfit-first');
     primary.appendChild(picked);
 
+    /* 角标「重锁」：节点是搬过来的，CSS 动画不因 appendChild 重播，
+       这里手动给一次 .is-relock 让右上取景角标淡入重画（focus.css 第 20 节）。
+       两次 offsetWidth 之间强制一次重算，保证移除后再加类动画会重新播。 */
+    picked.classList.remove('is-relock');
+    void picked.offsetWidth;
+    picked.classList.add('is-relock');
+
     // 自动折叠：选完之后视线应回到首位那张
     more.open = false;
     syncCount();

@@ -300,12 +300,16 @@
 }
 
 [data-theme="dark"] .panel {
-  /* 叠在实色板材之上：卡片是「板」，不是玻璃——地形线不该透进卡片内部 */
+  /* 叠在实色板材之上：卡片是「板」，不是玻璃——地形线不该透进卡片内部。
+     box-shadow 末尾多一条 inset 0 -1px 0：底缘内阴影与顶边高光（--th-inset）
+     上下夹出 1px「板材厚度」——延续 focus.css 第 17 节短投影+内斜面的方向，
+     立体感从结构来，不从光效来。 */
   background: linear-gradient(180deg, rgba(255, 255, 255, .045),
                                       rgba(255, 255, 255, .015)),
               var(--th-solid);
   box-shadow: var(--th-inset), 0 1px 2px var(--th-shadow-c),
-              0 12px 16px rgba(0, 0, 0, .28);
+              0 12px 16px rgba(0, 0, 0, .28),
+              inset 0 -1px 0 rgba(0, 0, 0, .35);
 }
 [data-theme="dark"] .cell {
   box-shadow: var(--th-inset);
@@ -314,10 +318,24 @@
   box-shadow: var(--th-inset-soft), 0 6px 22px var(--th-shadow-c);
 }
 [data-theme="dark"] .hero {
-  background: linear-gradient(142deg, rgba(43, 48, 60, .95) 0%,
-                                      rgba(27, 30, 37, .92) 62%,
-                                      rgba(24, 27, 33, .95) 100%);
-  box-shadow: var(--th-inset), 0 18px 16px rgba(0, 0, 0, .35);
+  /* background 第一层起的 8 条 1px 线段 = 四角 HUD 刻度（各 12px，内缩 10px）：
+     纯结构线、--th-line-3 灰、不用黄色——黄色只留给状态与重点。
+     终末地是直角语言（--th-r-lg: 0），角标与面板直角相配；
+     浅色主题（圆角 + 美术馆几何语言）不加。 */
+  background:
+    linear-gradient(var(--th-line-3), var(--th-line-3)) 10px 10px / 12px 1px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) 10px 10px / 1px 12px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) calc(100% - 10px) 10px / 12px 1px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) calc(100% - 10px) 10px / 1px 12px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) 10px calc(100% - 10px) / 12px 1px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) 10px calc(100% - 10px) / 1px 12px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) calc(100% - 10px) calc(100% - 10px) / 12px 1px no-repeat,
+    linear-gradient(var(--th-line-3), var(--th-line-3)) calc(100% - 10px) calc(100% - 10px) / 1px 12px no-repeat,
+    linear-gradient(142deg, rgba(43, 48, 60, .95) 0%,
+                                     rgba(27, 30, 37, .92) 62%,
+                                     rgba(24, 27, 33, .95) 100%);
+  box-shadow: var(--th-inset), inset 0 -1px 0 rgba(0, 0, 0, .35),
+              0 18px 16px rgba(0, 0, 0, .35);
 }
 
 [data-theme="dark"] .btn { background: var(--th-veil-1); }
@@ -439,6 +457,22 @@
 /* 深色下配件原因也不再用亮黄：与标签同一个中性灰（原来这里把它单独染成 rgba(255,183,0,.9)） */
 [data-theme="dark"] .daynav-item.on .daynav-date { color: #fff500; }
 
+/* 选中文本的底色：信号黄淡纱（浅色主题是紫纱，app.css:50）。
+   放在这里而不是 app.css：[data-theme] 属性选择器特异度更高，
+   不受 ak-theme 先于 app.css 加载的影响。 */
+[data-theme="dark"] ::selection { background: rgba(255, 245, 0, .22); color: var(--th-ink); }
+
+/* 滚动条：浅色那套紫色纱在近黑底上发闷，深色换中性灰、直角——
+   工业编辑风的滚动条。thumb 的 border-color 沿用基础规则里的
+   var(--th-bg)，深色下自动变成近黑，无需另写。 */
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #3a3d42;
+  border-radius: 0;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4a4d53; }
+/* Firefox 只认 scrollbar-color/width（全局挂到 html 上） */
+html[data-theme="dark"] { scrollbar-color: #4a4d53 transparent; }
+
 
 
 /* ---------------- 浅色面：通知条、分段控件、弹窗 ---------------- */
@@ -474,6 +508,11 @@
   background: var(--th-surface-2);
   border-color: rgba(255, 245, 0, .55);
   box-shadow: inset 3px 0 0 var(--th-violet);
+}
+/* 未选中卡的「厚度」：顶边高光（--th-inset）+ 底缘内阴影上下夹 1px，
+   与 .panel / .hero 同一套板材语言（选中卡的阴影由上面那条管，不叠加）。 */
+[data-theme="dark"] .outfit:not(:has(input:checked)) {
+  box-shadow: var(--th-inset), inset 0 -1px 0 rgba(0, 0, 0, .35);
 }
 /* .raw-body 的底色在 app.css 里就是 --th-solid（不透明板材），
    深色下不再另给一层 4% 的白纱——那会让背景等高线透进框里。 */

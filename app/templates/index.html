@@ -13,7 +13,7 @@
     <span class="outfit-stat">
       <span class="readout readout-md" data-count-key="clo-{{ idx }}" data-count="{{ c.total_clo }}" data-dec="2">{{ c.total_clo }}</span><span class="unit">clo</span>
       {% set match_pct = (100 - c.clo_dev * 100) | round(0) | int %}
-      <div class="hud-progress" style="width:74px; margin:6px 0 0 auto">
+      <div class="hud-progress" role="img" aria-label="匹配度 {{ match_pct }}%" style="width:74px; margin:6px 0 0 auto">
         <i style="--w: {{ [match_pct, 4] | max }}%"></i>
       </div>
     </span>
