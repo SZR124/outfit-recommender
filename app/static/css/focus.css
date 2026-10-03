@@ -315,8 +315,47 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
    每列内容区约 117px，34px 的读数会把它顶到临界），桌面才是本次设计基准。
    字号是"读数"的语义尺寸，不是给正文缩字号——文档禁的是后者。 */
 @media (min-width: 621px) {
-  .ak-main .hero-metrics .readout-xl { font-size: 34px; }
-  .ak-main .hero-metrics .readout-lg { font-size: 22px; }
-  .ak-main .hero-metrics .readout-md { font-size: 20px; }
+  .ak-main .hero-metrics .readout-xl { font-size: var(--fs-3xl); }   /* 主：32px */
+  .ak-main .hero-metrics .readout-lg { font-size: var(--fs-2xl); }   /* 次：24px */
+  .ak-main .hero-metrics .readout-md { font-size: var(--fs-xl); }    /* 其余：20px */
+}
+
+/* ============================================================
+   9. 字阶统一：把不在标尺上的字号收掉（文档第 3 / 5 条）
+   ============================================================
+   实测推荐页实际用到的字号（按出现次数）：
+       24 / 20 / 18 / 16 ×66 / 14.5 / 14 ×43 / 13.6 / 12 / 8.8 / 8 / 7.2 / 6.4
+   其中 13.6 / 8.8 / 8 / 7.2 / 6.4 全是**同一个元素** .unit —— ℃ / % / m·s / clo
+   这些单位后缀。它按 em 跟着父级算，于是同一个语义元素在 6.4～13.6px 之间乱跳；
+   最小的 6.4px 已经谈不上可读（文档：「不要过小」「提升可读性」）。
+   修法：单位固定到最小一档 --fs-xs(12px)，全页一致。
+   上一轮为拉层级临时用的 34 / 22px 也一并收回标尺（32 / 24 / 20）——
+   层级仍是三层，但每一层都落在 9 档标尺上（见第 8 节）。
+   作用范围限在推荐页的主栏与副栏，不动衣柜页。 */
+.ak-main .unit,
+.ak-aside .unit {
+  font-size: var(--fs-xs);
+}
+
+/* ============================================================
+   10. 「今日搭配」主卡的待遇（文档第 4 条：强化它的核心地位）
+   ============================================================
+   项目本来就有「左侧 3px 主色条 = 选中的那一张」这个语言
+   （ak-theme.css:476 [data-theme="dark"] .outfit:has(input:checked) 的 inset 3px 0 0
+   --th-violet），但**只在深色主题生效**；浅色下选中的卡只有一圈描边。
+   这里把它补成两套主题都有，并且只给**主卡**（模板给首张卡的 .outfit-first；
+   outfit.js 会把选中的那张搬到首位，所以主卡与"当前选中"结构上就是同一张，
+   不引入新语义）。
+   用 ::before 而不是 box-shadow：浅色下选中的卡本来就带一条紫光圈 + 阴影
+   （app.css 的 .outfit:has(input:checked)），改成 box-shadow 会把那条盖掉；
+   伪元素与它互不干扰。.outfit 已是 position: relative。 */
+.outfit-first::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--th-violet);
 }
 
