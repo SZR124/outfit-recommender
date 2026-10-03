@@ -244,3 +244,56 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
   transition: left .32s cubic-bezier(.22, .61, .36, 1);
 }
 
+/* ============================================================
+   6. 矮桌面视口收口：让「今日搭配」整卡进首屏
+   ============================================================
+   需求文档要求「默认桌面视口能看到主要核心内容」。实测 1280×720：
+   搭配卡底 819，超出视口 99px —— 首屏看不到主卡（这是文档点名的视口之一）。
+   文档只允许「收间距 / 折叠次要信息」，禁止「缩字号」，所以这里一个字都不改字号、
+   也不隐藏任何信息，全部走间距：
+     hero 内距 20→10、下距 22→12；日期条上距 20→8、项内距 10→6；
+     指标块上距 18→8、上内距 16→2；温区行上距 14→6；对比条上距 18→8、上内距 16→4；
+     分节头内距 8→2、上距 18→8、下距 10→4；活动状态那一行下距 22→12。
+   实测：hero 418 → 341，卡片底 819 → 708（视口 720），首屏放得下整卡。
+   触发条件是「视口高度装不下主卡」（≤818px）且宽度 ≥621px：
+     · ≥621 避开 mobile.css 那套手机版（它的断点是宽度 620）；
+     · ≥819 高度的 1440×900 / 1920×1080 那几档已验证过卡片本来就在首屏内，
+       因此一个字节都不动 —— 那些布局是按实测值调过的。
+   活动状态那一行的 margin 写在模板的行内样式里，所以那一条要 !important。 */
+@media (min-width: 621px) and (max-height: 818px) {
+  .hero {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .daynav { margin-top: 8px; }
+  .daynav-item { padding-top: 6px; padding-bottom: 6px; }
+  .hero-metrics { margin-top: 8px; padding-top: 2px; }
+  .hero-span { margin-top: 6px; }
+  .hero-cmp { margin-top: 8px; padding-top: 4px; }
+  .sect {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+  }
+  /* 活动状态那一行（模板里 style="…margin-bottom:22px…"） */
+  div:has(> .seg-slide) { margin-bottom: 12px !important; }
+}
+
+/* ============================================================
+   7. 搭配卡 hover 的「accent 轻微出现」
+   ============================================================
+   需求文档的微交互条目要求 Card Hover 三件事：边框亮度轻微变化（app.css 已有）、
+   Accent 轻微出现（缺）、Card 产生轻微层级变化（已有）。这里补中间那件：
+   鼠标停在**未选中**的卡上时，序号徽标（.outfit-idx）的字色与描边转为主色——
+   面积只有那一个小徽标，是「轻微出现」，不是整卡上色。
+   选中卡的徽标本来就是主色（app.css 的 .outfit:has(input:checked) .outfit-idx），
+   所以用 :not(:has(input:checked)) 排除，避免重复。
+   主色令牌 --th-violet 在浅色是 #6a5ae0、深色是 #fff500：两套主题各自成立，
+   不需要写死颜色。对比度：徽标 14px，浅色 5.08:1 / 深色 13:1，都过 AA。 */
+.outfit:not(:has(input:checked)):hover .outfit-idx {
+  color: var(--th-violet);
+  border-color: var(--th-line-3);
+}
+
