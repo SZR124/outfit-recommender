@@ -232,6 +232,21 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
   }
 }
 
+/* 4h. 按下：底再深一档，并且**把过渡时长关掉** ——
+   按下必须即时给回执，松开才走 .18s 回到悬停态。
+   用 --th-line-2：浅色 rgba(90,100,190,.28) 压在纸白上明显比 hover 的 --th-bg-2 深，
+   深色是实色 #33363b、也比 hover 的 --th-veil-2(.07) 实。
+   ⚠ 别用 --th-line：深色主题里它**恰好也是 rgba(255,255,255,.07)**，与 --th-veil-2 同值，
+   按下会和 hover 一模一样（实测踩过：浅色生效、深色毫无变化）。
+   ⚠ 也要带主题前缀：不带的话权重 (1,3,1) 低于 hover 的 (1,4,1)，而按住时元素
+   同时处于 hover，hover 会继续赢。 */
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
+[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):active {
+  background: var(--th-line-2) !important;
+  color: var(--th-ink) !important;
+  transition-duration: 0s;
+}
+
 /* ============================================================
    5. 活动切换：变化的那部分淡入
    ============================================================
@@ -252,6 +267,28 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
 .ak-fade-in {
   /* .22s：与标尺指针的 .28s 大体同一窗口，两个动作读起来是「一次切换」而不是两件事 */
   animation: ak-fade-in .22s cubic-bezier(.22, .61, .36, 1) both;
+}
+
+/* 5c. 方向感：往右点（fwd）新内容从**右**边进来，往左点则相反 ——
+   与 app.css 的 ak-swap-in-fwd/back 同一套语义，但位移只有 12px：
+   它是「落定」，不是「飞入」（app.css 那条是 44px，用在整页跳转上）。
+   方向由 ak-activity.js 在**与插入同一帧**写到 .th-in 的 data-akdir 上，
+   所以首帧就是「位移 + 透明」，不会出现先到终点再跳回起点。
+   只在 ≥621px 生效：实测 390px 下 12px 位移会顶出 6px 横向溢出
+   （页宽只剩十几像素余量），窄屏只留淡入 —— 项目自己的做法也是在窄屏关掉滑入
+   （app.css 的 .ak-swap.is-out-* 在 max-width:620 里 animation:none）。 */
+@media (min-width: 621px) {
+  [data-akdir="fwd"] .ak-fade-in { animation-name: ak-in-fwd; }
+  [data-akdir="back"] .ak-fade-in { animation-name: ak-in-back; }
+
+  @keyframes ak-in-fwd {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes ak-in-back {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: none; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

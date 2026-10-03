@@ -298,8 +298,9 @@
     return out;
   }
 
-  /** 把新页的内容搬进当前文档。失败（结构对不上）就退回整页跳转。 */
-  function applyContent(html, y) {
+  /** 把新页的内容搬进当前文档。失败（结构对不上）就退回整页跳转。
+      dir：'fwd'（往右点）/ 'back'（往左点），只用来决定入场从哪一侧进来。 */
+  function applyContent(html, y, dir) {
     var shell = document.querySelector('.th-in');
     var fresh = new DOMParser().parseFromString(html, 'text/html');
     var freshShell = fresh.querySelector('.th-in');
@@ -323,6 +324,10 @@
     var rulerPrev = rulerPositions();      // 换之前的指针位置（FLIP 用）
     shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
     shell.innerHTML = freshShell.innerHTML;
+    /* 入场方向交给 focus.css：fwd 从右边进来、back 从左边（与 app.css 里
+       ak-swap-in-fwd/back 同一套语义），位移只有 12px。必须与插入同一帧，
+       否则先看到内容停在终点、再跳回起点滑一次（app.css 的注释里踩过这个坑）。 */
+    shell.setAttribute('data-akdir', dir === 'back' ? 'back' : 'fwd');
     var pinned = pinRulers(rulerPrev);     // 与上一行同一帧：指针先落在旧位置
     /* 不要设 data-navdir：见上面 applyContent 的说明，那条动画会在内容画出去
        之后才被 .ak-swap 触发，反而制造一次闪。顺带清掉上一页的残留。 */
@@ -355,7 +360,7 @@
         /* 位置在写入前一刻取，才是用户真正看到的滚动位置。 */
         setTimeout(function () {
           if (my !== seq) return;
-          applyContent(html, window.scrollY);
+          applyContent(html, window.scrollY, dir);
         }, 0);
       })
       .catch(function () {
