@@ -420,3 +420,27 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
   font-size: var(--fs-md) !important;
 }
 
+/* ============================================================
+   12. 主栏分节标题：从「一块面板」退回「一个标题」
+   ============================================================
+   用户：「我觉得他并不配这样整一块」（指「00 今天搭配 基于你的衣柜 · 27 件」）。
+   实测现状：ak-layout.css 的 .ak-main .sect 给了它
+     background: var(--th-surface)(深 #23262a / 浅 94% 白)
+     + border: 1px solid var(--th-line-2) + padding: 8px 12px + border-radius: 2px
+   于是**标题自己变成了一张卡**，和紧跟其下的搭配卡上下紧贴，两块卡片抢分量 ——
+   标题本该是最轻的一层，却拿到了和内容一样的"面"。
+   改法：去掉底、边框、圆角与内距，只留标题本身（品牌圈 + 编号 + 标题 + 右侧发丝线）。
+   右侧那条发丝线是 ak-layout 给 .sect::after 的 --th-line-2，属"分节"该有的结构，保留。
+   上下 margin 沿用 ak-layout 的 18px/10px，标题仍然与上一块、下一块拉开。
+   不动副栏的 01/02/03：那几块是 ak-layout 的**悬停触发区**
+   （.ak-hover > .sect，cursor: help，悬停弹出说明），它的"盒"就是命中面积，
+   去掉会伤功能；它们与主栏标题本来也处在不同列、不同角色。
+   对比度：文字从"面板块底"移到页面底 —— 深色下 --th-ink 压 #17181b 比压 #23262a
+   更高；浅色下标题用 --th-ink 压在纸白上同样过 AA（audit 已复测）。 */
+.ak-main .sect {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
