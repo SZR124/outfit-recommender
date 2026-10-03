@@ -308,18 +308,30 @@
       window.location.href = window.location.href;
       return;
     }
-    /* 给「随活动变的那部分」打上淡入标记——**必须在插入之前**。
-       上一次是等 ak-layout.js 异步重跑完才补 .ak-swap，那时新内容早已以
-       不透明状态画出去一帧，随后被拉回 opacity:0 再滑回来，就是用户说的
-       「文字卡片闪一下」。标记与插入同帧，首帧就是透明的，重建 DOM 的过程
-       被这 0.18s 的淡入盖住。
-       天气与活动状态**不参与**：它们随 activity 不变，留着不动才读得出
-       「是内容在换」，而不是整页在晃（沿用 app.css 里那条既定取向）。 */
-    Array.prototype.forEach.call(freshShell.children, function (el) {
-      if (el.classList && (el.classList.contains('hero') ||
-                           el.querySelector('.seg-slide'))) return;
-      el.classList.add('ak-fade-in');
+    /* 只给**真正会变的那几块**打入场标记——必须在插入之前。
+       实测（对比两份服务端 HTML）：切换活动档位时变动的只有
+         · 搭配卡列表（主卡 + 「其他方案」）
+         · 热阻链路 .strip 与结论句 .strip-note
+         · 标尺的两枚 --p 与右端量程标签
+         · 隐藏的算法明细表 details.raw
+       天气、活动状态、分节标题、配件提示/穿着反馈等**完全相同**。
+       上一版给除 hero 与分段控件之外的每一个顶层块都打了标记，于是"没变的地方"
+       也跟着淡入/滑入，看起来像整页在动 —— 用户的原话是「理论上只有搭配那一张卡片
+       和热阻求解的坐标需要动，其他地方完全可以不动」。
+       标尺不在这里标记：它要的是指针"滑"到新坐标，淡入会把这个滑动盖住，
+       所以交给下面的 FLIP（pinRulers/releaseRulers）。
+       标记打在容器上（不是卡片本身），所以主卡与「其他方案」整块一起入场。 */
+    var changed = [];
+    /* #outfitArea 装的是「主卡 + 其他方案折叠区」，两者都要入场；
+       兜底再退到主卡的父节点（只覆盖主卡，聊胜于无）。 */
+    var holder = freshShell.querySelector('#outfitArea') ||
+                 (freshShell.querySelector('.outfit') || {}).parentElement;
+    if (holder) changed.push(holder);
+    ['.strip', '.strip-note'].forEach(function (sel) {
+      var el = freshShell.querySelector(sel);
+      if (el) changed.push(el);
     });
+    changed.forEach(function (el) { el.classList.add('ak-fade-in'); });
     var st = collectState();
     var rulerPrev = rulerPositions();      // 换之前的指针位置（FLIP 用）
     shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
