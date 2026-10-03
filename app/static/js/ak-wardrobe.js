@@ -374,6 +374,8 @@
       /** 切到某一层。dir 取 'fwd'（往右点）/ 'back' */
       function show(tab, dir, animate) {
         var layer = tab.getAttribute('data-layer');
+        // 记住选择：刷新/往返后仍停在用户选的层级，不会回到内层
+        try { window.localStorage.setItem('ak-wardrobe-layer', layer); } catch (e) { }
         var next = panelOf(layer);
         if (!next || next === current) return;
 
@@ -381,6 +383,14 @@
         current = next;
         place(tab, animate);
         select(tab);
+        // 2026-10-03：滑块（黄框）被两个脚本同时写 —— 本文件的 place() 和
+        // ak-seg-drag.js 的拖动逻辑（它在 pointerdown/pointerup 时按自己的状态回写
+        // glider.style.transform）。选中后再补两次定位，盖掉对方晚一步的回写：
+        // 现象就是用户看到的"鼠标还在外层、黄框已经跑回内层"。
+        // ⚠️ 不能用"禁掉标签栏拖动"来修 —— 那是用户切换层级的主要操作方式
+        //（上一版这么做，用户反馈"彻底无法滑动了"，已撤回）。
+        window.requestAnimationFrame(function () { place(tab, animate); });
+        window.setTimeout(function () { place(tab, animate); }, 300);
         if (rail.scrollWidth > rail.clientWidth + 1) {
           rail.scrollTo({ left: Math.max(0, tab.offsetLeft -
                           (rail.clientWidth - tab.offsetWidth) / 2),
@@ -411,11 +421,21 @@
         }, DUR);
       }
 
-      // 首屏：只留下第一层（也就是带 .on 的那一项），其余先藏起来
+      // 首屏：优先用**上次选的层级**（localStorage 记忆），其次是模板里带 .on 的那一项，
+      // 再否则第一项。用户报「在别的衣层滚动总是回到内层」——原因就在这里：
+      // 初始化只认模板标记，任何刷新/往返都会回到内层。记住选择后就固定住了。
       var first = tabs[0];
       tabs.forEach(function (t) {
         if (t.classList.contains('on')) first = t;
       });
+      try {
+        var remembered = window.localStorage.getItem('ak-wardrobe-layer');
+        if (remembered) {
+          tabs.forEach(function (t) {
+            if (t.getAttribute('data-layer') === remembered) first = t;
+          });
+        }
+      } catch (e) { /* 隐私模式等：忽略即可 */ }
       current = null;
       show(first, 'fwd', false);
 

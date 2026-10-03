@@ -1520,7 +1520,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   overflow-y: auto;
   /* 滚动吸附（用户要求）：卡片滚到顶部就位。proximity = 靠近才吸，不强制每次都对位，
      手感比 mandatory 松。 */
-  scroll-snap-type: y proximity;
+  /* 2026-10-03 关掉（用户：我开始滑动的时候总是跳到下一个）。实测：清单滚到 97px 后再滚 180px，被吸到 292px（一张卡的边界）而不是 277px，就是滚一下就跳一张。想恢复改成 y proximity。 */
+  scroll-snap-type: none;
   /* 不再用 overscroll-behavior: contain。
      它会让滚轮在清单滚到底时**彻底失效**（页面不接手），手感就是「滚不动、发僵」。
      去掉之后就是浏览器默认的自然接力：清单内先滚，滚到边界整页接手继续滚。

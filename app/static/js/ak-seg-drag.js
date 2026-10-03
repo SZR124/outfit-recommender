@@ -33,6 +33,9 @@
 
   function bind(rail) {
     if (rail.getAttribute('data-ak-drag') === 'ok') return;
+    // 2026-10-03 撤回：这里曾加过 `if (rail.id === 'layerSeg') return;`，
+    // 想避免与 ak-wardrobe.js 抢滑块 —— 结果把**用户用来滑动切换层级的拖动**一起禁掉了
+    // （用户："你怎么改的，我彻底无法滑动了"）。滑块争抢改为在别处解决，这里必须保留拖动。
     var glider = rail.querySelector('.seg-glider');
     var tabs = Array.prototype.slice.call(
       rail.querySelectorAll('[data-layer], a, button')
@@ -96,7 +99,11 @@
       if (e.button !== undefined && e.button !== 0) return;
       armed = true;
       startX = e.clientX;
-      startOffset = glider.offsetLeft;
+      // 2026-10-03：起点必须取**当前选中项的 offsetLeft**，不能用 glider.offsetLeft。
+      // 滑块是用 transform 移动的，而 offsetLeft 只反映布局位置（永远是 0），
+      // 于是从非内层层拖动时起点算错、滑块被拉回内层 —— 用户原话：
+      // "从内层往外拉是跟手的，但是在其他层完全不行"（内层恰好 ≈ 0，所以看着正常）。
+      startOffset = (currentTab() || tabs[0]).offsetLeft;
     });
 
     window.addEventListener('pointermove', function (e) {
