@@ -262,20 +262,20 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
    活动状态那一行的 margin 写在模板的行内样式里，所以那一条要 !important。 */
 @media (min-width: 621px) and (max-height: 818px) {
   .hero {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
     margin-bottom: 12px;
   }
   .daynav { margin-top: 8px; }
-  .daynav-item { padding-top: 6px; padding-bottom: 6px; }
-  .hero-metrics { margin-top: 8px; padding-top: 2px; }
+  .daynav-item { padding-top: 5px; padding-bottom: 5px; }
+  .hero-metrics { margin-top: 8px; padding-top: 0; }
   .hero-span { margin-top: 6px; }
   .hero-cmp { margin-top: 8px; padding-top: 4px; }
   .sect {
-    padding-top: 2px;
-    padding-bottom: 2px;
-    margin-top: 8px;
-    margin-bottom: 4px;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 6px;
+    margin-bottom: 2px;
   }
   /* 活动状态那一行（模板里 style="…margin-bottom:22px…"） */
   div:has(> .seg-slide) { margin-bottom: 12px !important; }
@@ -295,5 +295,28 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a.is-drag-over {
 .outfit:not(:has(input:checked)):hover .outfit-idx {
   color: var(--th-violet);
   border-color: var(--th-line-3);
+}
+
+/* ============================================================
+   8. 主栏 6 项天气读数：把层级扳正（文档第 3 条「强化信息层级」）
+   ============================================================
+   实测现状（1440，两套主题一致）：
+       日均气温（主读数 .readout-xl）  27px
+       日均体感（次读数 .readout-lg）  32px   ← 比主读数还大
+       其余四项（.readout-md）         24px
+   主读数比次读数小，层级是**反的**——这是"一眼看不出重点"的直接原因。
+   成因：ak-layout.js 为"主栏变窄后第 6 项会掉到第二行"，把主读数压到 27px
+   （见该文件 METRIC-TIGHTEN 注释），而 .readout-lg 没跟着调。
+   做法：主读数放大到 34px，次读数收到 22px，其余四项收到 20px —— 三层各自拉开，
+   而且总量变小，反而更容易维持一行。实测（本文件生效后复测）：
+       1920 / 1440 / 1280 / 1024 四档都是 rows=1、无横向溢出；
+       读数行高 93 → 101px，整页高 +9px（首屏本来放得下的那几档仍放得下）。
+   只在宽度 ≥621px 生效：手机版是另一套（mobile.css 把六项排成两列，
+   每列内容区约 117px，34px 的读数会把它顶到临界），桌面才是本次设计基准。
+   字号是"读数"的语义尺寸，不是给正文缩字号——文档禁的是后者。 */
+@media (min-width: 621px) {
+  .ak-main .hero-metrics .readout-xl { font-size: 34px; }
+  .ak-main .hero-metrics .readout-lg { font-size: 22px; }
+  .ak-main .hero-metrics .readout-md { font-size: 20px; }
 }
 
