@@ -637,7 +637,9 @@ html:not([data-theme="dark"]) .outfit:has(input:checked) {
   border: 0 !important;
   border-left: 1px solid var(--th-line) !important;
   border-radius: 0 !important;
-  padding: 0 14px !important;
+  /* 10px 而不是 14px：5 件衣物时数据格才排得下主栏的一行 ——
+     折成两行会让卡变高，实测会把 1280×720 那档的首屏余量吃到只剩 2px。 */
+  padding: 0 10px !important;
 }
 
 .outfit .chip:first-child {
@@ -652,5 +654,40 @@ html:not([data-theme="dark"]) .outfit:has(input:checked) {
   letter-spacing: var(--ls-2);
   color: var(--th-ink-3);
   margin-bottom: 3px;
+}
+
+/* ============================================================
+   19. 主卡的「签名」：主色顶边 + 右上取景角标（用户从四版里选定 C+B）
+   ============================================================
+   用户：「这个是我毕设的主题啊，可以稍微特殊点」——「今日搭配」是这套系统的
+   主角（文档也要求它成为视觉重点，整体气质是"智能终端 / 热舒适实验室"），
+   而第 18 节之后它太"稳"了，缺一个识别符。
+   做法：
+     · 顶边一条主色（1px）：与左侧那条 3px 主色条合起来，让卡的**左上两边**被框住、
+       右下敞开 —— 像仪表盘上被选中的读数区；
+     · 右上角一个 12×12 的 L 形角标（主色 1px 两边）：取景框的角标记。
+   ⚠ 顶边必须带 :has(input:checked) 才够权重：第 18 节那条
+     `[data-theme] .outfit:has(input:checked) { border-color: … }` 是 (0,3,1)，
+     而单写 `.outfit-first` 只有 (0,2,0) —— 会完全没效果（第一版实测差异 0.00%）。
+   ⚠ 角标用 ::after —— ::before 已经被左侧主色条占用（第 10 节）。
+   实测（相对 C2）：顶边改动 1.43% 像素、最大色差 181/255（深）/ 97（浅）；
+   角标只有 0.03% 像素但色差 220 —— 典型的"小面积高对比"标记。
+   只作用于主卡；候选卡一律没有。 */
+html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
+  border-top-color: var(--th-violet) !important;
+}
+[data-theme="dark"] .outfit-first:has(input:checked) {
+  border-top-color: var(--th-violet) !important;
+}
+
+.outfit-first::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--th-violet);
+  border-right: 1px solid var(--th-violet);
 }
 
