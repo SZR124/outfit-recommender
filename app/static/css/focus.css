@@ -1,0 +1,105 @@
+/* ============================================================
+   搭配卡：视觉聚焦 + 交互反馈 + 文本可读性
+   ============================================================
+   作用范围严格限定在 .outfit（今日推荐搭配卡）内部：
+   每个选择器都带 .outfit / .outfit-* 前缀，不碰
+   .layer-panel .list、.nick-panel、:has(details[open])、
+   .is-sel / .is-covered / .is-stuck、深色地形底纹（body::after 的 terrain-*.svg）
+   —— 那些是另一个窗口的区块。
+
+   加载位置：base.html 排在 ak-base → ak-theme → app.css → ak-layout → mobile.css
+   **之后**。同权重靠「后加载者胜出」生效，不要往上挪。
+
+   ---------------- 实测依据（无头 Edge / CDP，2026-10-03） ----------------
+   卡片结构与通用模板完全不同，没有 .outfit-card、没有主图、没有
+   --bg-card / --bg-elevated / --accent-color：
+     <label class="outfit"> → <input type=radio> / .outfit-head / <div>（无类名）
+     .outfit-head 内：.outfit-idx / .outfit-name / .outfit-stat(> .readout.readout-md + .unit + .hud-progress)
+     <div> 内：.chip > .k / .v，以及条件渲染的 .tiny
+   卡片里没有图片，所以「聚焦」只能用层级表达（字号阶梯 / 字重 / 墨色 / 发丝线）。
+
+   字色令牌（浅 → 深）：
+     --th-ink   #191d3a → #f5f5f0
+     --th-ink-2 #565d8e → #b9bdb8
+     --th-ink-3 #656c97 → #92968f
+
+   ⚠ 两个已踩过的坑，改本文件前先读：
+   1) --th-surface-2 在 ak-theme.css 与 ak-layout.css 里各定义一次，
+      ak-layout 那份（#23262a）才是生效值，且与 --th-surface 同值 ——
+      深色下四个「面」令牌被刻意拉平（NO-LAYERING），**不能用它做悬停提亮**。
+      深色悬停的令牌是 --th-veil-1 / --th-veil-2，而这两个在浅色主题下
+      根本没有定义（引用会算出透明），所以下面必须分主题写。
+   2) 深色悬停与选中态在 ak-theme.css:470/471 已有规则，本文件不重复、不覆盖：
+      [data-theme="dark"] .outfit:hover { background: var(--th-veil-1) } 权重更高，自动胜出。
+   ============================================================ */
+
+/* ---------------- 1. 视觉聚焦：只用层级，不加装饰 ----------------
+   目标：一眼先看到「搭配名称」与「主数值 clo」，芯片退为辅助。
+   不新增元素、不改模板结构；不用圆角 / 内发光 / 渐变 / 光斑。 */
+
+/* 搭配名称抬一档：--fs-lg(18px) → --fs-xl(20px)。
+   字重写 600 只是给回退字体（微软雅黑等）留的：狸叶黑体只有 Regular 一个
+   字重，body 关掉了合成加粗，所以真正起作用的是字号这一档。
+   line-height 只加在这个容器上（名字会换行成两行），不动 body / 全局行高。 */
+.outfit .outfit-name {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* 主数值 .outfit-stat .readout 已是本卡最大读数层级（--fs-2xl / 24px + 主色），
+   按要求保持原样，不放大、不改色。 */
+
+/* 芯片退为辅助。改前它是 --th-ink（浅 15.14:1 / 深 13.18:1）——和标题一样响，
+   这正是「芯片没退下去」的量化证据；底色还是写死的紫 rgba(106,90,224,.06)，
+   深色下与信号黄主色打架。
+   改成「最弱一级墨色 + 去底 + 1px 发丝线」：不新造颜色，也不做低饱和灰底灰字。 */
+.outfit .chip {
+  color: var(--th-ink-3);         /* 浅 5.07:1 / 深 5.0:1，仍过 AA */
+  background: none;               /* 去掉写死的紫底 */
+  border-color: var(--th-line);   /* 已是最细一档发丝线，写明以防被后续规则加重 */
+}
+
+/* 芯片里的数值退一档：从主色（浅紫 4.66:1 / 深信号黄 12.57:1）退到 --th-ink-2，
+   不再和右上角那个大读数抢主色；但仍比同排的说明文字 .k 重一级。
+   注：深色下 ak-theme.css 有 [data-theme="dark"] .chip .v { color:#fff500 }，
+   与本条同为 0,3,0 权重 —— 靠本文件后加载胜出，所以 base.html 里的顺序不能变。 */
+.outfit .chip .v {
+  color: var(--th-ink-2);         /* 浅 6.18:1 / 深 7.87:1 */
+}
+
+/* .outfit-idx（序号 01）保持原样：已是 --fs-sm + --th-ink-3 + 发丝线，
+   本身就是辅助层级，不叠改动。 */
+
+/* ---------------- 2. 交互反馈：显式属性 + 无位移 ----------------
+   原来是 transition: all var(--th-t)，会连带动画布局/动画属性。
+   改成逐条列出具体属性（禁止 transition: all）。 */
+.outfit {
+  transition: background-color .18s ease,
+              border-color .18s ease,
+              color .18s ease;
+}
+
+/* 悬停不做位移。
+   app.css 的 .outfit:hover 带 translateY(-2px)；transition 不再包含 transform 后，
+   它会变成「瞬间跳 2px」—— 正是本项目要避免的跳动。项目自己在
+   .more-body .outfit:hover 里已经收掉过同一条（注释：抬升会显得躁动），
+   这里让它对整页搭配卡一致生效。按下态 :active 的 translateY(0) 本就是空动作。 */
+.outfit:hover {
+  transform: none;
+}
+
+/* 悬停提亮复用令牌，不写死颜色：app.css 的浅色悬停是写死的 rgba(255,255,255,.82)。
+   浅色换成 --th-surface-2（rgba(255,255,255,.97)），比基础面 --th-surface(.94) 更实 = 提亮。
+   深色不在这里管：ak-theme.css 已有 [data-theme="dark"] .outfit:hover
+   { background: var(--th-veil-1) }，权重更高，自动胜出。
+   浅色必须写成 html:not([data-theme="dark"])：theme.js 切浅色是 removeAttribute，
+   [data-theme="light"] 永远不会命中。 */
+html:not([data-theme="dark"]) .outfit:hover {
+  background: var(--th-surface-2);
+}
+
+/* 焦点环（.outfit:has(input:focus-visible) 的 outline: 2px solid var(--th-violet)）
+   颜色与形状一律不动 —— 深色下刚按要求从黄改成中性灰，不在这里染回强调色。
+   prefers-reduced-motion 已由 app.css 的全局
+   * { transition-duration: .01ms !important } 兜住，本文件不重复实现。 */

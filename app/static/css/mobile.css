@@ -1,0 +1,152 @@
+/* ============================================================
+   移动端适配（唯一入口）
+   ============================================================
+   本文件只放「窄屏才生效」的规则，整份内容包在 @media (max-width: 620px) 里，
+   桌面（≥621px）一个字节都不受影响。
+
+   为什么单独开一个文件，而不是往 app.css 里补：
+     ak-layout.css 里有几条给桌面写的**高权重**选择器（例如
+     `.ak-main .hero-metrics > .metric { flex: 1 1 0; min-width: 0 }`），
+     它们在窄屏下把 app.css 里那套 `@media (max-width: 620px)` 移动端规则
+     整段压掉了（详情见下面第 1 节）。去改那两个文件风险外溢，
+     而在链条末尾补一层，只要**同权重**就能赢——CSS 的规矩是最后加载的胜出。
+
+   加载位置：base.html 里排在 ak-base → ak-theme → app.css → ak-layout **之后**。
+   改动这个顺序会让本文件失效，别动。
+
+   断点说明：只用项目现有的手机断点 620px，不新增断点。
+   ============================================================ */
+
+@media (max-width: 620px) {
+
+  /* ==========================================================
+     1. 天气六项读数：一行挤六格 → 两列三行
+     ==========================================================
+     实测（无头 Edge，390×844，2026-10-03）：
+       · app.css 里 `@media (max-width: 620px) .metric { flex: 0 0 50% }`
+         权重 0,1,0；而 ak-layout.css 的
+         `.ak-main .hero-metrics > .metric { flex: 1 1 0 }` 权重 0,3,0
+         且加载更晚 —— 那条「两列」规则**一次都没生效过**。
+       · 后果：六格被均分进 307px，每格内容区只剩约 31px。
+         读数自身溢出 41px（"21.4" 后面的 ℃ 掉到下一行、
+         "2.7m/s" 同理），相邻两格读数横向相撞 28px
+         （"20.1℃" 直接压到 "21.4℃" 上）。
+       · 六项排一行需要 ≥852px 的容器，900px 视口起才不压字。
+         各档实测最重压字：320→52px、390→41px、480→27px、620→5px。
+
+     选择器必须带 .ak-main：要压过 ak-layout.css 的同名规则，
+     本文件加载更晚，**同权重**即可胜出。
+     换成 grid 之后那条 `flex: 1 1 0` 自动失效，不必再去覆盖它。
+
+     两列而不是三列：320px 档两列时每列内容区约 117px，
+     "20.1℃"（27px 等宽体，实测 84px）放得下；三列只剩约 74px，会重新压字。 */
+  .ak-main .hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;               /* 行距；列距由下面两列的内距拼出来 */
+  }
+
+  /* 分列方式：左列右内距 12px、右列左内距 12px，中间那道竖线落在正中间；
+     两列的内容各自贴到面板的左右内边，整体对齐关系与桌面一致。 */
+  .ak-main .hero-metrics > .metric {
+    min-width: 0;                /* 不加这条，grid 项的 min-width:auto 会被读数撑破列宽 */
+    padding: 0 12px 0 0;
+    border-left: 0;
+  }
+  .ak-main .hero-metrics > .metric:nth-child(even) {
+    padding: 0 0 0 12px;
+    border-left: 1px solid var(--th-line);
+  }
+  /* 注：app.css 的 `.metric:first-child { padding-left: 0 }`、
+     `.metric:last-child { padding-right: 0 }` 都是 0,2,0，
+     被上面 0,3,0 的两条盖住，不会再把中缝顶歪。 */
+
+
+  /* ==========================================================
+     2. 触控目标补齐到 44px（WCAG 2.5.5 / 苹果 HIG 的建议值）
+     ==========================================================
+     app.css 里那条 44px 规则只列了 .btn / .check / .seg label / .seg a /
+     .input 这类，漏掉了几种同样是「整行可点」的控件，
+     320 / 390 两档实测高度（宽度足够，只是矮）：
+         <details.raw> 的 summary（求解详情、算法运行信息）  29px
+         <details.ak-fold> 的 summary（展开添加衣物、展开填写反馈）38px
+         重置衣柜 .ak-danger-row                              29px
+         分类表里的「+ N 件」.row-add                          33px
+     它们都是整行铺开的，抬到 44px 只是加高，不会挤到旁边的元素。 */
+  details.raw > summary,
+  details.ak-fold > summary,
+  .ak-danger-row,
+  .row-add {
+    min-height: 44px;
+  }
+
+
+  /* ==========================================================
+     3. 副栏三块说明（01 热阻求解 / 02 配件提示 / 03 穿着反馈）：
+        手机上默认收起，点标题才展开
+     ==========================================================
+     桌面靠 hover 展开（ak-layout.css 的 `.ak-hover:hover .ak-hover-pop`）。
+     触屏没有 hover，于是 ak-layout.css 用 `@media (hover: none)` 把浮层改成
+     `position: static; display: block` 常显（那里的注释写着「免得内容永远看不到」）。
+     结果在真机上这三块全摊着，副栏从 548px 撑到 1064px，整页 2491 → 2963px。
+
+     注意：**无头 Edge 默认报 `hover: hover`**，所以这一支在普通截图/审计里
+     从来没生效过 —— 必须 `Emulation.setTouchEmulationEnabled` 才会命中
+     （见 local_only/_mob.py 的说明）。这里量到的数字都是开了 touch 模拟的。
+
+     「点击才展开」不新增脚本：ak-layout.js 早就给这三个标题加了
+     `tabindex="0"`（见那里的 ④/⑤b/⑤.6），点一下标题就获得焦点，
+     而 `:focus-within` 的展开规则本来就在。实测（390×844，真实触摸事件）：
+     点标题后 activeElement = DIV.sect，浮层由 none 变 block。
+     点别处失焦即收起；带鼠标的窄窗口也不受影响，hover 那条规则仍在。
+
+     收起/展开只改 display，键盘 Tab 到标题同样能展开，焦点顺序不变。
+
+     只动 `.ak-hover-pop` 一个选择器就够了：那三块内容（四行读数、02/03 的
+     说明）全都在浮层里，浮层一藏它们跟着没了；`.strip-note`
+     （「你比理论模型怕冷」那张结论条）和配件标签本来就留在浮层外面，照旧常显。
+
+     **刻度尺不在这条规则里，也别往里加**：ak-layout.css 第 384~391 行是
+     RULER-ALWAYS，写了 `.ak-aside > .ruler { display: block !important }`，
+     注释是「刻度尺常显，不进折叠（用户明确要求）」。
+     我第一版把 `.ak-aside > .ruler` 也写进收起组，结果没生效 ——
+     不是权重算错，是人家本来就是 !important 且用户点名要常显，照旧即可。 */
+  .ak-hover-pop {
+    display: none;
+  }
+
+  .ak-hover:focus-within .ak-hover-pop {
+    /* 触屏上浮层保持 static（就是 ak-layout.css 在 hover:none 下的做法）：
+       展开时把下面的内容顶下去，而不是盖住 —— 手机上盖住就看不清了。 */
+    position: static;
+    display: block;
+    margin-top: 8px;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+
+  /* ==========================================================
+     4. 衣柜两个折叠行（展开添加衣物 / 补充模板）：手机上改向下展开
+     ==========================================================
+     ak-layout.css 的 DROP-UP（第 627~647 行）把这两个折叠行的正文做成
+     向上弹的浮层：`position: absolute; bottom: calc(100% + 8px)`。
+     桌面有地方——实测 1440px 下「补充模板」展开后 y 443~710，完整可见。
+
+     但手机上这两个标题在页面很靠上的位置（y≈155 / 217），面板又高：
+       390×844 实测（开了 touch 模拟）
+         「展开添加衣物」面板 y −477 ~ 146 → 跑到视口上方之外 477px，**完全看不见**
+         「补充模板」    面板 y  −78 ~ 209 → 上方外 78px，**顶部被切掉**
+     点一下等于没反应，所以这里在手机上退回普通流：向下展开、把下面顶下去。
+     重置衣柜本来就向下（DROP-UP 用 :not(.ak-fold-danger) 把它排除在外）。
+
+     选择器与 ak-layout.css 那条同权重（0,3,1），本文件加载更晚即胜出；
+     外面的 @media 保证 ≥621px 的桌面行为一个字节都不动。 */
+  .ak-fold-wide[open]:not(.ak-fold-danger) > *:not(summary) {
+    position: static;
+    /* 原规则写了 margin: 0 !important，这里同权重 + 更晚 + !important 压过它，
+       留出与 DROP-UP 一致的 8px 间距；bottom/left/right 在 static 下本就失效。 */
+    margin: 8px 0 0 !important;
+  }
+
+}

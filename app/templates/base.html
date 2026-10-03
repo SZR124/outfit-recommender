@@ -20,6 +20,8 @@
   <link href="{{ url_for('static', filename='css/ak-theme.css', v=config.ASSET_V) }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/app.css', v=config.ASSET_V) }}" rel="stylesheet">
 <link href="{{ url_for('static', filename='css/ak-layout.css', v=config.ASSET_V) }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/mobile.css', v=config.ASSET_V) }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/focus.css', v=config.ASSET_V) }}" rel="stylesheet">
 
   {# 主题：必须在样式表之前、且在首次绘制前同步执行，否则深色用户会先看到一帧白屏。
      只做一件事：把 localStorage 里的选择打到 <html data-theme>。
