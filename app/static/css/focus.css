@@ -796,3 +796,52 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
   .outfit-first.is-relock::after { animation: none; }
 }
 
+/* ============================================================
+   21. 静止时"活着" + 主卡随鼠标微转（2026-10-10）
+   ============================================================
+   用户：「我想让网页在静止的时候也动一下，还有主卡最好可以随着我的鼠标轻微转动」。
+   先量了现状（不动鼠标、隔 4 秒两张整屏做差）：深色只有 0.33% 像素变化、
+   最大色差 26/255，浅色 0.02%、8/255 —— 已有那批环境动效
+   （card-sheen 15s / target-pulse 3.6s / terrain-drift 72s ±1.3%）**基本看不见**，
+   所以这个要求是合理的，不是"再加点动效"，是把已有的调到看得见。
+   三件（都只作用深色：交接文档写着"风格实验只作用于深色，浅色保持原样"）：
+   ① 地形漂移提速加幅 —— 沿用 ak-theme.css 那条**只动 background-position 与
+      opacity** 的做法（绝不动 transform：那是 js/ak-parallax.js 的地盘），
+      72s/±1.3%/opacity 1→.92 改成 38s/±2.6%/opacity 1→.90。
+   ② 主卡右上取景角标加一条呼吸（4.8s，opacity .5↔1）：像仪器上的活动指示灯，
+      是"这张卡是活的"的最小提示；不新增元素、不占布局。
+   ③ 主卡随鼠标微转 ±3°：由 ak-parallax.js 在同一套 rAF 里写
+      --ak-tilt-x / --ak-tilt-y，这里施加到 .outfit.outfit-first。
+      ⚠ 权重必须压过第 2 节的 `.outfit:hover { transform: none }`
+        （那条是为收掉 app.css 的悬停抬升写的），所以用
+        [data-theme="dark"] .outfit.outfit-first（0,3,0）。
+      ⚠ transition 必须逐条重列：第 2 节给 .outfit 写的是三条具体属性，
+        这里只写 transform 会把它们顶掉（悬停变色会变成瞬跳）。
+   减弱动效：脚本本来就不装（ak-parallax.js 的三道守卫），本节动画由 app.css
+   末尾的全局 reduce 块统一停掉。 */
+[data-theme="dark"] body::after {
+  animation: ak-terrain-drift 38s ease-in-out infinite;
+}
+@keyframes ak-terrain-drift {
+  0%, 100% { background-position: 50% 50%; opacity: 1; }
+  50%      { background-position: 52.6% 47.4%; opacity: .90; }
+}
+
+[data-theme="dark"] .outfit-first::after {
+  animation: ak-live-breathe 4.8s ease-in-out infinite;
+}
+@keyframes ak-live-breathe {
+  0%, 100% { opacity: .5; }
+  50%      { opacity: 1; }
+}
+
+[data-theme="dark"] .outfit.outfit-first {
+  transform: perspective(900px)
+             rotateX(var(--ak-tilt-x, 0deg))
+             rotateY(var(--ak-tilt-y, 0deg));
+  transition: transform .3s cubic-bezier(.22, .61, .36, 1),
+              background-color .18s ease,
+              border-color .18s ease,
+              color .18s ease;
+}
+
