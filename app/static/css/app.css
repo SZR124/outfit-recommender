@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    项目层 —— 科技神学风格组件
    ------------------------------------------------------------
    核心手法：
@@ -265,19 +265,20 @@ a:hover { color: var(--th-violet); }
 }
 .hud-no::before { content: "— "; color: var(--th-ink-3); }
 
-/* ---------------- 面板：半透明白玻璃 ----------------
+/* ---------------- 面板：半透明白玻璃（2026-10-05BM 还原） ----------------
    三件事共同构成「玻璃」而非「淡色块」：
-     顶光渐变   —— 面板上缘更亮、向下渐隐，模拟自上而下的光。
-                   写进 background 的第一层（同层叠中先写的在上面），
-                   这样它天然位于内容之下，不必用伪元素抢层。
-     内高光     —— 1px 白色内阴影勾出玻璃厚度
-     双层投影   —— 贴地 + 扩散，把面板从底色里「抬」起来
-   阴影色统一用蓝紫 (60,70,150) 而非灰黑，避免整体色调发脏。 */
+     顶光渐变   —— 面板上缘更亮、向下渐隐，模拟自上而下的光（--th-glass-top：
+                   浅色强、深色极弱，见 ak-theme.css）。
+     半透明底   —— --th-surface 是半透明玻璃底，背后的几何底图 / 等高线透出来。
+     backdrop-filter —— 把透进来的底图糊开成氛围，而不是一道道硬线。
+   再加上 1px 发丝边与蓝紫淡影（--th-elev-2），面板才从底色里「抬」起来。 */
 .panel {
   position: relative;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .44), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(180deg, var(--th-glass-top), rgba(255, 255, 255, 0) 46%),
     var(--th-surface);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--th-line);
   border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-2);
@@ -375,9 +376,13 @@ a:hover { color: var(--th-violet); }
 .hero {
   position: relative;
   z-index: 40;
-  background:
-    linear-gradient(142deg, rgba(255, 255, 255, .92) 0%, rgba(246, 246, 255, .74) 52%, rgba(240, 242, 255, .68) 100%);
+  /* 整层渐变走 --th-hero-bg：浅色是近白玻璃、深色是一条近黑的冷纱（见 ak-theme.css）。
+     加回 backdrop-filter —— 玻璃要糊开背后的几何底图，这是原始材质的一部分。 */
+  background: var(--th-hero-bg);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
   border: 1px solid var(--th-line-2);
+  border-radius: var(--th-r-lg);
   box-shadow: var(--th-elev-3);
 }
 
@@ -395,6 +400,31 @@ a:hover { color: var(--th-violet); }
 }
 .metric:first-child { padding-left: 0; border-left: 0; }
 .metric:last-child { padding-right: 0; }
+
+/* 今日天气面板（2026-10-04）：六项天气读数 / 温区 / 与昨天对比从 hero 迁出后
+   自成一板（.weather-panel）。面板首块的读数横排不再需要它给 hero 用的上分隔线
+   （上边紧贴面板内边与「今日天气」标签）。
+   2026-10-04BA 收紧（用户：「今日天气」面板有点臃肿）：面板内距 20→16、六项读数降
+   一档、温区行并入「与昨天对比」行——同样的信息，少一条带、少一层内距。 */
+.weather-panel { padding: 16px 18px; }
+.weather-panel .hero-metrics { margin-top: 0; padding-top: 0; border-top: 0; }
+.weather-panel .cell-label { margin-bottom: 6px; }   /* 标签与读数贴紧（原 10px） */
+/* 读数降一档：32/24/20 → 24/20/18，三层仍在。选择器带上 .ak-main 是为压过后加载的
+   focus.css 第 8 节（.ak-main .hero-metrics .readout-*）——同权重时后加载者胜，
+   这里靠多一层 .weather-panel 提权。 */
+.ak-main .weather-panel .hero-metrics .readout-xl { font-size: var(--fs-2xl); }
+.ak-main .weather-panel .hero-metrics .readout-lg { font-size: var(--fs-xl); }
+.ak-main .weather-panel .hero-metrics .readout-md { font-size: var(--fs-lg); }
+/* 主读数下的刻度尺在窄面板里纯属装饰：撤掉，省下它占的 10px 内距 */
+.weather-panel .hero-metrics .readout-xl { padding-bottom: 0; }
+.weather-panel .hero-metrics .readout-xl::after { display: none; }
+/* 并进对比行的温区读数：等宽小字、弱墨色，不抢结论 */
+.weather-span {
+  font-family: var(--th-mono);
+  font-size: var(--fs-sm);
+  letter-spacing: var(--ls-2);
+  color: var(--th-ink-3);
+}
 
 /* ---------------- 日期切换（昨天 / 今天 / 明天） ----------------
    三天不是并列铺开，而是切换查看：点哪天，下方的天气读数与
@@ -422,7 +452,7 @@ a:hover { color: var(--th-violet); }
 .daynav-item:hover { color: var(--th-ink); }
 .daynav-item:hover .daynav-date { color: var(--th-ink-2); }
 
-.daynav-item.on { color: var(--th-violet); }
+.daynav-item.on { color: var(--th-state); }
 
 /* 选中下划线自己「画出来」（2026-10-03 打磨批次）：
    不再用 border-bottom 上色，改成 ::after 的 2px 色条 scaleX 0→1（左起）——
@@ -435,7 +465,7 @@ a:hover { color: var(--th-violet); }
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: var(--th-violet);
+  background: var(--th-state);
   transform: scaleX(0);
   transform-origin: left;
   animation: daynav-draw .22s cubic-bezier(.22, .61, .36, 1) forwards;
@@ -447,30 +477,42 @@ a:hover { color: var(--th-violet); }
 
 .daynav-label { font-size: var(--fs-base); font-weight: 500; }
 
+/* 日期页签：常态只显示标签（昨天 / 今天 / 明天）；只有**当前选中**的那枚
+   额外「弹出」具体日期（月日，如 10月4日）。
+   弹出用 keyframes（不是 transition）：换日期时 ak-activity.js 整段重建 .th-in
+   （新节点从零渲染），只有 animation 会在新节点上重播——这正是「选中即弹出、
+   切换会重跑」所需的；transition 对新建节点不会触发（没有上一状态可比）。
+   只动 opacity + 4px 水平位移（不动布局宽度），ease-out、无回弹、约 220ms；
+   reduce-motion 下直接出现。 */
+.daynav-item:not(.on) .daynav-date { display: none; }
+
 .daynav-date {
   font-family: var(--th-mono);
   font-size: var(--fs-sm);
   color: var(--th-ink-3);
 }
-.daynav-item.on .daynav-date { color: var(--th-violet); }  /* 原 .72 半透明紫在浅底上仅 2.90:1 */
-
-/* 温区与昼夜温差：日均值的补充说明 */
-.hero-span {
-  margin-top: 14px;
-  font-family: var(--th-mono);
-  font-size: var(--fs-md);
-  letter-spacing: var(--ls-2);
-  color: var(--th-ink-3);
+.daynav-item.on .daynav-date {
+  color: var(--th-state);   /* 选中日期取信号色（浅=主色蓝紫 / 深=信号黄） */
+  animation: daynav-pop .22s cubic-bezier(.22, .61, .36, 1) both;
+}
+@keyframes daynav-pop {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daynav-item.on .daynav-date { animation: none; }
 }
 
-/* ---------------- 与昨日的对比结论 ---------------- */
+/* （2026-10-04BA：原 .hero-span 独立温区行已并入下方的 .hero-cmp 行，删除该规则。） */
+
+/* ---------------- 与昨日的对比结论（2026-10-04BA 起，温区读数也并进这一行）---------------- */
 .hero-cmp {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--th-line);
 }
 
@@ -868,7 +910,7 @@ select {
 .input:disabled::placeholder,
 .textarea:disabled::placeholder { color: var(--th-ink-4); }
 
-.hint { font-size: var(--fs-md); color: var(--th-ink-3); margin-top: 8px; line-height: 1.65; }
+.hint { font-size: var(--fs-md); color: var(--th-ink-2); margin-top: 8px; line-height: 1.65; }
 
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--fs-base); }
 .check input { width: 15px; height: 15px; accent-color: var(--th-violet); cursor: pointer; }
@@ -1031,8 +1073,9 @@ select {
 }
 /* 过渡只在 .is-ready 之后打开：首屏定位不该看到滑块从左边滑过来 */
 .seg-slide.is-ready .seg-glider {
-  transition: transform .2s cubic-bezier(.22, .61, .36, 1),
-              width .2s cubic-bezier(.22, .61, .36, 1);}
+  /* 2026-10-06BV：曲线收紧成「快起 + 稳落」，滑块起步更果断、落点更干脆（幅度不变）。 */
+  transition: transform .22s cubic-bezier(.3, .9, .25, 1),
+              width .22s cubic-bezier(.3, .9, .25, 1);}
 /* 拖动中关掉过渡，滑块才跟得住指针。**必须排在上面那条之后**：
    两者特异性相同（.seg-slide.is-X .seg-glider），写成前面会被 .is-ready 压掉，
    结果就是「拖起来一顿一顿」——实测过。轻轻一点不进入拖动，动画不受影响。 */
@@ -1100,11 +1143,20 @@ select {
   transform: translateX(-50%);
   white-space: nowrap;
   font-size: var(--fs-sm);
-  color: var(--th-ink-3);
+  /* 档位名常显（不再只是 opacity:0 的悬停标签），必须按真实底色定字号色：
+     它绝对定位挂在 14px 圆点下方，压着的是**若干层半透明面叠出来的**中灰
+     （深色下 --th-surface 现在是 rgba(255,255,255,.12)，面板/圆点逐层叠加），
+     实测 --th-ink-3 只有 2.89:1、--th-ink-2 仍不足，故直接用 --th-ink
+     —— 与选中项同色，状态由圆点的实底承担。 */
+  color: var(--th-ink);
   opacity: 0;
   transition: opacity var(--th-t);
   pointer-events: none;
 }
+/* 档位名的真实底面就是它压着的那一叠半透明面（见上面 .tsv-name 的注释），
+   不要再给它自己加 background-color —— 加一层半透明白只会把合成底色抬得更高、
+   对比度更差（实测：加了之后仍 2.89，方向是反的）。 */
+
 /* 只显示当前这一档：选中、悬停、拖动经过、键盘聚焦 */
 .tsv-slider input:checked + .tsv-dot .tsv-name,
 .tsv-dot:hover .tsv-name,
@@ -1184,8 +1236,8 @@ select {
   outline-offset: 2px;
 }
 
-/* 展开区内的卡片不做悬浮抬升——它们本就在折叠层里，抬升会显得躁动 */
-.more-body .outfit:hover { transform: none; }
+/* 备选行不做悬浮抬升——它们退居主卡之后，抬升会显得躁动（面板内的悬停态
+   见文末 #outfitArea.outfit-panel .outfit:hover）。 */
 
 /* 搭配卡里的 radio：**不能用 display:none**——那样它既不可聚焦，也从无障碍树里消失，
    整张卡就只剩鼠标能选，而下面那条 .outfit:has(input:focus-visible) 的焦点样式
@@ -1198,13 +1250,11 @@ select {
   pointer-events: none;
 }
 
-.outfit-head {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin-bottom: 12px;
-}
+/* （2026-10-05BR：.outfit-head / .outfit-stat 随卡片重排撤掉——凭证面里没有
+   头部行与右上读数块了，序号暗章 / 描边标题 / 右下读数牌各自定位，规则一并删除。） */
 
+/* 序号牌（01）：一个安静的小号数字（等宽 + 弱墨 + 发丝框）。
+   选中（当前主卡）只把字色转为主色——不做填色块、不做切角。 */
 .outfit-idx {
   font-family: var(--th-mono);
   font-size: var(--fs-sm);
@@ -1218,8 +1268,7 @@ select {
 
 .outfit:has(input:checked) .outfit-idx {
   color: var(--th-violet);
-  border-color: rgba(106, 90, 224, .4);
-  background: rgba(106, 90, 224, .07);
+  border-color: var(--th-line-3);
 }
 
 .outfit-name {
@@ -1229,8 +1278,7 @@ select {
   line-height: 1.55;
 }
 
-.outfit-stat { margin-left: auto; text-align: right; flex: none; }
-.outfit-stat .readout { color: var(--th-violet); }
+/* （2026-10-05BR：.outfit-stat 已随头部行撤掉，规则删除。） */
 
 /* ---------------- 小签 ---------------- */
 .chip {
@@ -1386,24 +1434,8 @@ select {
 .note-ok { border-color: rgba(63, 158, 124, .3); color: #2c6b55; }
 .note-ok .note-icon { color: #3f9e7c; }
 
-/* ---------------- 进度条 ---------------- */
-.hud-progress {
-  height: 3px;
-  background: rgba(106, 90, 224, .12);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.hud-progress > i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--th-violet);
-  /* 宽度来自模板写的 --w（不再写死 width）：首屏直接呈现；
-     换内容时 focus.css 的 ak-bar-fill 让它从 0 画上来。 */
-  width: var(--w, 0);
-  transition: width var(--th-t-slow);
-}
+/* （2026-10-05BR：.hud-progress「匹配度进度条」已随卡片重排撤掉——凭证面里匹配度
+   改为顶行微标签，无进度条元素，基础规则与 focus.css 5e 的 ak-bar-fill 一并删除。） */
 
 /* ---------------- 折叠 ---------------- */
 details.raw { margin-top: 18px; }
@@ -2299,62 +2331,9 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   background: rgba(192, 87, 110, .07);
 }
 
-/* ============================================================
-   备选方案折叠
-   ============================================================ */
-.more { margin-top: 4px; }
-
-.more > summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  cursor: pointer;
-  list-style: none;
-  font-size: var(--fs-md);
-  color: var(--th-ink-2);
-  background: rgba(255, 255, 255, .5);
-  border: 1px dashed var(--th-line-2);
-  border-radius: var(--th-r-md);
-  transition: all var(--th-t);
-  user-select: none;
-}
-.more > summary::-webkit-details-marker { display: none; }
-.more > summary:hover {
-  color: var(--th-ink);
-  border-color: var(--th-line-3);
-  background: rgba(255, 255, 255, .8);
-}
-
-.more-label { letter-spacing: var(--ls-4) }
-
-.more-count {
-  font-family: var(--th-mono);
-  font-size: var(--fs-sm);
-  padding: 2px 8px;
-  border-radius: 3px;
-  color: var(--th-violet);
-  background: rgba(106, 90, 224, .1);
-}
-
-/* 三角指示：展开时翻转 */
-.more-caret {
-  margin-left: auto;
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--th-ink-3);
-  transition: transform var(--th-t);
-}
-.more[open] > summary .more-caret { transform: rotate(180deg); }
-
-.more-body {
-  padding-top: 10px;
-  padding-left: 14px;
-  border-left: 1px solid var(--th-line);
-  margin-left: 18px;
-}
+/* 「备选方案折叠」(.more / .more-body) 已撤（2026-10-04AX）；备选行也在
+   2026-10-04AY 收起（#outfitRest 恒 hidden），挑选改由分节头的 .alt-switch
+   切换器驱动（样式见本文件 3217 附近的 .alt-switch 段）。 */
 
 @media (max-width: 620px) {
   /* 窄屏改成「底部抽屉」。原来是 width: calc(100vw - 40px) + right: -8px，
@@ -2374,7 +2353,6 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
     border-radius: var(--th-r-lg) var(--th-r-lg) 0 0;
     box-shadow: var(--th-elev-3);
   }
-  .more-body { margin-left: 8px; padding-left: 10px; }
 }
 
 /* ============================================================
@@ -2550,10 +2528,12 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   50%      { opacity: .9; }
 }
 
-/* 几何底图的极缓呼吸——幅度刻意做小，只求「活着」而非「在动」 */
+/* 几何底图的极缓呼吸——幅度刻意做小，只求「活着」而非「在动」。
+   2026-10-06BV：幅度略放宽（.62↔.44，原 .62↔.48），让「空间在动」稍微可感一点，
+   仍是极慢 28s、只动 opacity（缩放位图会糊，故不碰 transform）。 */
 @keyframes th-drift {
   0%, 100% { opacity: .62; }
-  50%      { opacity: .48; }
+  50%      { opacity: .44; }
 }
 
 /* 提交中的旋转指示 */
@@ -3014,8 +2994,6 @@ html[data-ak-kbd] .modal-box.is-slide .slide-ok-handle:focus-visible {
     .user-tag { display: none; }
     .topbar-inner { gap: 8px; }
   }
-  .outfit-stat { text-align: left; margin: 8px 0 0; }
-  .outfit-head { flex-wrap: wrap; }
 
   .hero-metrics { gap: 18px 0; }
   .metric { flex: 0 0 50%; padding: 0 16px; }
@@ -3180,7 +3158,7 @@ body::before, body::after {
    color / background-color / border-color / box-shadow 的过渡。
    只补过渡、不改任何视觉值；已有单独 transition 的规则不受影响。 */
 .outfit, .daynav-item, .chip, .seg a, .seg label,
-.more > summary, .loc-toggle {
+.loc-toggle {
   transition: color var(--th-t), background-color var(--th-t),
               border-color var(--th-t), box-shadow var(--th-t),
               transform var(--th-t);
@@ -3231,4 +3209,700 @@ a, .btn, summary, .outfit, .seg label { touch-action: manipulation; }
 textarea,
 .loc-input {
   caret-color: var(--th-violet);
+}
+
+/* ============================================================
+   今日搭配 · 主角化 + 热阻构成测量轴（2026-10-04，默认主题 light/dark）
+   ------------------------------------------------------------
+   把「热阻构成」条从日报主题（ak-report.css 的 .bar/.seg-clo/.bar-scale/
+   .target）移植进默认主题的「今日搭配」主卡，并升级为**带刻度的 clo 测量
+   轴**：刻度 + 数值标签（0…axis_max clo）+ 按 clo 比例切分的层段 + 目标竖标。
+   同时把本块抬成整页视觉主角（放大主卡 / 抬高分节头 / 独有的构成带）。
+   纪律（见 ak-theme.css:134-166 与项目动效约定）：
+     · 狸叶黑体单字重 —— 层级只用字号/颜色/-webkit-text-stroke，绝不加 font-weight>400
+     · 圆角只用 3/6/10（--th-r-sm/md/lg）；中文用正字距，不用负字距
+     · 颜色全走 --th-* 令牌，浅/深主题通用；不新增写死色值。
+       层段深浅用「主色叠加层 + opacity 变量」实现（浅底转淡紫、深底转信号黄），
+       绕开 color-mix，两主题都成立。
+     · 无容器进场动画；不加过渡噪声（换主卡是 DOM 搬运，过渡不会重播）
+   命名：独立 clo-* 前缀。**不可**沿用日报的 .bar/.seg-clo——那些是全局
+   选择器（未带 [data-theme="report"] 前缀），一旦重名两个主题互相污染。
+   ⚠ 本文件先于 ak-layout.css 加载，故 .ak-main .outfit 的 2px 圆角/去阴影
+     会压过这里的同级规则；下面只动它没设的属性（内距/字号）。
+   ============================================================ */
+
+/* ---- 主卡抬升：让「今日搭配」压过页头，成为第一眼 ----
+   （2026-10-05BR：主卡的标题 / 头部行 / 右上读数块由文末「通行凭证面」一节重排——
+   .outfit-head / .outfit-stat / 旧的 .outfit-name 字号描边规则都已撤，见该段。） */
+.outfit-first { padding: 20px 22px 22px; }
+
+/* 「今日搭配」分节头独此一处抬高，与 01/02/03 拉开 */
+.sect-hero .sect-label { font-size: var(--fs-xl); letter-spacing: var(--ls-3); }
+.sect-hero .sect-label .hud-no { color: var(--th-violet); }
+
+/* ---- 候选序号切换器（2026-10-04AY 建；BA / BB 改版；2026-10-04BC 对齐活动状态）----
+   「今天搭配」分节头行尾的一票一套控件（01/02/03），点它切当前主卡。
+   2026-10-04BC：改为**与「活动状态」同一套标签式分段控件**（用户：「首先这个切换的
+   动效和切换活动状态一样好了」）——容器改挂 .seg.seg-slide（+ 模板增 .seg-glider），
+   外观与动效全部交给 focus.css 第 4 节的 .seg-slide 规则；outfit.js 复刻
+   ak-activity.js 的 place() 挪滑块。原来「带框频道键 + 选中填信号色 + daynav-pop
+   弹跳」整段撤掉。这里只剩定位：推到行尾、不参与伸缩。
+   分节头收尾金线（.sect::after）在本页（.ak-main）本就 display:none——这里再
+   显式关掉，免得在退化路径上金线落到切换器右边、和控件抢位。 */
+.sect-hero::after { display: none; }
+
+/* 只负责定位（推到分节头行尾、不被压扁）：面 / 边 / 内距 / 选中态由 .seg-slide 给 */
+.alt-switch { margin-left: auto; flex: none; }
+
+/* ---- 热阻构成带（2026-10-04BB 改为「仪器量尺」· BF 简化 · BH 去黄 · BK 还黄）----
+   用户：「构成带简化」——量条回到最朴素的读法：按 clo 比例填**已用层的段**
+   （段间硬边分格），合计之后就是一段**空槽**。层里不塞编号牌，
+   层的身份交给条下的图例行。目标是一枚贯穿刻度与量条的**信号黄竖标**
+   （侧缘一条信号黄上的墨色边，压在黄段上也读得出）+ 条下一块带信号顶边的读数牌。
+   2026-10-04BK：深色主题的段填充**还回信号黄**（用户「我的黄色呢」）——已用层=信号，
+   组成全站的核心读数；浅色主题段填充不动（本主题的静默填充）。
+   保留：段填充动画（.clo-seg 的 clip-path 擦出）、目标竖标的 FLIP。 */
+.clo-band { margin: 2px 0 18px; }
+
+/* 折叠卡里的构成带不显示（结构仍在，靠 class 显隐——见模板注释） */
+.outfit:not(.outfit-first) .clo-band { display: none; }
+
+/* （2026-10-05BR：谱带顶部的标题行 .clo-band-k / .clo-band-t / .clo-band-hint 撤掉——
+   凭证面的谱带不另设标题，clarity 由刻度与微标签承载，规则一并删除。） */
+
+/* 轴体：数值标签 / 刻度 / 量条 / 目标竖标共用同一坐标（同为全宽，% 即对齐） */
+.clo-axis { position: relative; padding-bottom: 20px; }
+
+.clo-axis-labels {
+  display: flex; justify-content: space-between;
+  font-family: var(--th-mono); font-size: var(--fs-xs);
+  letter-spacing: var(--ls-3); color: var(--th-ink-3);
+  margin-bottom: 3px;
+}
+.clo-axis-labels span:last-child { color: var(--th-ink-2); }
+
+.clo-track { position: relative; }
+
+/* 刻度：一条基线 + 9 个分点（主刻度对齐 5 个数值）+ 一条细密副刻度。
+   副刻度用 repeating-linear-gradient 在基线下方每 2.5% 拉一道 1px 发丝短刻（贴顶缘），
+   主刻度（<i>，5/10px）压在它上面 —— 量条因此读作带细分刻度的仪器，而非一根光条。 */
+.clo-ticks {
+  position: relative; height: 11px;
+  border-top: 1px solid var(--th-line-2);
+  background-image: repeating-linear-gradient(90deg,
+      var(--th-line-3) 0 1px, transparent 1px 2.5%);
+  background-repeat: repeat-x;
+  background-position: left top;
+  background-size: 100% 4px;
+}
+.clo-ticks i {
+  position: absolute; top: 0; width: 1px; height: 5px;
+  background: var(--th-line-3);
+}
+.clo-ticks i.mj { height: 10px; background: var(--th-ink-3); }
+
+/* 量条腔体：一条内描边的石墨槽（inset 阴影不占布局 → 段宽与刻度严格同坐标） */
+.clo-bar {
+  position: relative;
+  display: flex; height: 26px; overflow: hidden;
+  border-radius: var(--th-r-sm);
+  background: var(--th-surface-2);
+  box-shadow: inset 0 0 0 1px var(--th-line-2);
+}
+[data-theme="dark"] .clo-bar { background: var(--th-bg-2); }
+
+/* 层段：已用层实心块（底直接填在元素上），**发丝分格**（1px 槽底色作缝，读到「一格一格」
+   而不是一坨实心）。深色主题填信号黄（BK 还黄，见文末 F2 的覆盖），浅色主题走静默填充，
+   量条读作「已填 / 余量」。填充动画见下（用 clip-path 由左擦出）。 */
+.clo-seg {
+  position: relative; flex: none; height: 100%;
+  display: flex; align-items: center;
+  background: var(--th-ink-3);
+  border-right: 1px solid var(--th-surface-2);   /* 缝=槽底色，发丝硬边分格 */
+}
+[data-theme="dark"] .clo-seg { border-right-color: var(--th-bg-2); }
+.clo-seg:last-of-type { border-right: 0; }
+
+/* 图例：层名 衣物 clo —— 逐项以 flex 间距分隔，一行说清各层贡献。 */
+.clo-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 20px;
+  margin-top: 10px;
+}
+.clo-legend-i {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: var(--fs-sm); letter-spacing: var(--ls-2);
+  color: var(--th-ink-2);
+}
+.clo-legend-i > b { font-family: var(--th-mono); color: var(--th-ink); }
+
+/* 目标竖标：贯穿刻度与量条，顶端小三角指出读数。
+   两侧各补一条底墨（--th-solid：浅=白 / 深=近黑）——信号色针压在信号色层段上
+   时，靠这两条边读得出（浅色针=蓝紫、深色针=信号黄，底墨恰好都反色）。 */
+.clo-target {
+  position: absolute; top: 0; bottom: 0; width: 2px;
+  background: var(--th-violet); z-index: 2;
+  box-shadow: -1px 0 0 0 var(--th-solid), 1px 0 0 0 var(--th-solid);
+  transform: translateX(-1px);
+}
+.clo-target::after {
+  content: ""; position: absolute; top: -3px; left: 50%;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid var(--th-violet);
+}
+/* 目标读数牌：信号色顶边的小牌，值是信号色（竖标的文字读数） */
+.clo-target-label {
+  position: absolute; bottom: 0; transform: translateX(-50%);
+  font-family: var(--th-mono); font-size: var(--fs-xs); line-height: 1.3;
+  letter-spacing: var(--ls-2); color: var(--th-ink-2); white-space: nowrap;
+  padding: 0 5px;
+  background: var(--th-surface-2);
+  border: 1px solid var(--th-line-2);
+  border-top-color: var(--th-violet);
+  border-radius: 0 0 var(--th-r-sm) var(--th-r-sm);
+}
+[data-theme="dark"] .clo-target-label { background: var(--th-bg-2); }
+.clo-target-label b { font-family: var(--th-mono); color: var(--th-violet); }
+
+/* 「采用」印：宏注释说它只该在日报主题显示，但全站从来没有给 .ak-lock 写过样式，
+   于是它在浅/深主题里以裸文字浮在主卡左上角。按宏的约定在非日报主题隐藏。 */
+html:not([data-theme="report"]) .ak-lock { display: none; }
+
+/* ============================================================
+   顶部控制条（2026-10-04AX）
+   ------------------------------------------------------------
+   日期（昨天/今天/明天）与活动状态是「决定推荐结果」的两个输入，
+   原来分居页面两端：日期在 hero 顶部、活动在表单里天气块之后。现在
+   收进同一条控制条 .ctl-strip，分两行、各行「短标签 + 控件」——
+   两行同左缩进、同标签宽度，读作一个控件组，而不是两条相互无关的横条。
+   位置切换（换城市）靠右挂在日期行上。
+   三条横排不再同一种样子：日期行是下划线页签、活动行是会滑动的分段
+   控件；「其他方案」挑选改在分节头行尾的序号切换器（.alt-switch）。
+   ============================================================ */
+.hero.pad.gilt { padding: 12px 18px; }
+.ctl-strip { display: flex; flex-direction: column; gap: 12px; }
+.ctl-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* 行标签：两行同一宽度、同一字级 —— 让两个控件「起在同一个位置」。
+   弱墨色 + 略开字距，读作控件的名字而不是正文。
+   宽度给到 52px 且不换行：BD 批次在标签前加了「// 」记号，40px 装不下，
+   「// 日期」会折成「//日 / 期」两行。 */
+.ctl-lbl {
+  flex: none;
+  width: 52px;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  letter-spacing: var(--ls-4);
+  color: var(--th-ink-3);
+}
+
+/* 日期行：页签沿用 .daynav 的下划线签名（选中项 ::after 自左画入） */
+.ctl-row .daynav { flex: 1 1 auto; margin: 0; border-bottom: 0; gap: 2px; }
+.ctl-row .daynav-item {
+  flex-direction: row; align-items: baseline; gap: 8px;
+  padding: 6px 12px; margin-bottom: 0;
+}
+.ctl-row .daynav-item:first-child { padding-left: 12px; }
+.ctl-row .loc-wrap { flex: none; margin-left: auto; }
+
+/* ============================================================
+   今日搭配：主卡 + 备选同属「一张卡」（2026-10-04AU / AX / AY）
+   ------------------------------------------------------------
+   「今天搭配」原来是两个视觉块——主卡（.outfit-first 自带卡面）
+   + 卡下方独立的折叠块。现在并进同一个面板 .outfit-panel（挂在 #outfitArea 上）：
+     · 面板承载原来 .outfit 的卡面（底 / 边框 / 圆角 / 投影）；
+     · 面板内每个 .outfit 退成"不带卡面的一行"（.outfit 类保留，供 outfit.js 搬运）；
+     · 备选区（#outfitRest）恒 hidden，只在 DOM 里留其它候选的 radio；
+       挑选改由「今天搭配」分节头行尾的序号切换器 .alt-switch 驱动（2026-10-04AY）：
+       点编号 → 选中对应 radio → outfit.js 把该套搬到 #outfitPrimary。
+   纪律与适配：
+     · .outfit 只在本页默认主题的搭配区出现（日报分支用 rp-* 结构），改动不外溢；
+     · focus.css 后加载且对 .outfit 写了带 !important 的投影/描边——这里用
+       #outfitArea 提升权重 + 定向 !important 精确压掉，只作用于面板内的行；
+     · 面板不设 overflow:hidden：否则会把挂在首位的左侧主色条 / 右上取景角标
+       （focus.css 10/19 节，随 .outfit-first 搬运）沿圆角裁掉。行悬停面与面板底
+       只差 3% alpha，直角落到圆角上也看不出来；
+     · 圆角只用令牌（3/6/10）；颜色全走 --th-*；无容器进场动画。
+   ============================================================ */
+
+/* ---- 面板：全页主角，一块中性面板（与控制条同一套材质令牌）----
+   层次由**结构**给出（1px 发丝线 + 收影），不用切角 / 大圆角 / 大阴影 / 毛玻璃。
+   圆角走令牌（--th-r-lg；浅 10px / 深 10px），颜色全走 --th-*。
+   主角的结构签名（左主色条 + 右上取景角标 + 主色顶边，focus.css 10/19 节）未动。 */
+#outfitArea.outfit-panel {
+  position: relative;
+  border-radius: var(--th-r-lg);
+  /* 玻璃材质：半透明底（--th-panel 已别名到 --th-surface）+ 顶光 + 背景模糊，
+     背后的等高线地形从卡片里透出来。与控制条 / .panel 同一套语言。 */
+  background:
+    linear-gradient(180deg, var(--th-glass-top), rgba(255, 255, 255, 0) 46%),
+    var(--th-panel);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--th-panel-line);
+  /* 2026-10-05 用户："上面不要黄线了"——撤掉主卡顶边的主色描边（深色下 violet 别名到
+     信号黄，会成一条黄线）。四边现在统一走 --th-panel-line。 */
+  box-shadow: var(--th-elev-2);
+}
+
+/* ---- 面板内的搭配项：去卡面，退成"行" ---- */
+#outfitArea.outfit-panel .outfit {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none !important;   /* 压住 focus.css .outfit:not(:has(:checked)) 等 !important 投影 */
+  margin-bottom: 0;
+}
+/* 行悬停：在面板底上轻微提亮（沿用原来 hover 的面色） */
+#outfitArea.outfit-panel .outfit:hover { background: var(--th-surface-2); }
+[data-theme="dark"] #outfitArea.outfit-panel .outfit:hover { background: var(--th-veil-1); }
+
+/* 主项（首位）：保持主角字号与热阻构成带；内距即面板内距 */
+#outfitArea.outfit-panel .outfit-first { padding: 20px 22px 22px; }
+
+/* 备选行（#outfitRest .outfit）已随 2026-10-04AY 撤掉可见样式：备选区恒 hidden，
+   只保留 DOM（radio 供反馈提交），挑选改由分节头的 .alt-switch 驱动。
+   原来的行内距 / 分栏线 / .alts-cap 分组标签样式一并删除，避免死规则。 */
+
+/* 窄屏：主项内距收一档 */
+@media (max-width: 620px) {
+  #outfitArea.outfit-panel .outfit-first { padding: 18px 16px 20px; }
+}
+
+/* ============================================================
+   今日搭配 · 入场编排 + 交互态（2026-10-04AV）
+   ------------------------------------------------------------
+   用户放开了早先「容器不做动画」的限制，但要求**一套连贯的编排**，
+   不要到处散点的微动效（他过去的抱怨就是「叠了一堆动作看着乱」）。
+   复用项目既有的「只给真正变化的子树做入场动画」两条钩子，不新建并行机制：
+     · load 路径：面板随 .th-in 的 th-rise 一起进入 —— .th-in .outfit-panel 恒匹配；
+     · swap 路径：ak-activity.js 在换入前给 #outfitArea 打 .ak-swapin，且面板子树
+                  被整棵替换成新节点 —— CSS 动画因此重播（与 .th-in .grid > * 同理）。
+     （对应 ak-activity.js 的 applyContent / focus.css 5d/5e，以及 config.py 的
+       「只给真正变化的子树做入场动画」条目。）
+   时序（总长 ≤ ~500ms，ease-out，无回弹）：
+     0ms      面板淡入 + 轻微上浮（reuse th-rise）
+     ~0.04s 起 名称/读数、其他方案行依次淡入上浮（reuse th-rise-stagger）
+     ~0.06s 起 构成段自左填充（reuse daynav-draw 的 scaleX 语义，逐段 40ms 阶梯）
+   减动效：全部 animation: none（见本段末尾 @media）。
+   2026-10-05BS：标定谱带 .clo-band 从错峰组里**撤下**——它已重做成印在卡面下缘的
+   材质（满幅出血、压到卡片下缘），不该作为一个块浮入；段的填充动画（数据级）照旧。 */
+
+/* 面板自身**不做**换入动画（2026-10-04 用户反馈：「切换的时候整个卡片没必要弹一下」）。
+   原先这里给 .outfit-panel.ak-swapin 挂了一条 th-rise（淡入 + 上浮），
+   每次换日期/活动/方案整张卡都弹一下——那正是 focus.css 5d 早就写明的约定所禁止的：
+   「.ak-swapin 只打在 #outfitArea 上、**容器自身没有入场动画**」。
+   换内容时只留数据级动效：构成段自左填充、数字滚动、目标竖标 FLIP、段内标签随段浮现。
+   首次进入的浮入仍由 .th-in 的 th-rise 负责（那是整页进场，不是换内容）。 */
+
+/* 卡内三段错峰浮入：**只在首次进入时播**。
+   2026-10-04 用户反馈：「切换的时候整个卡片没必要弹一下」——所以这里挂
+   :not(.ak-swapin)：.ak-swapin 只由 ak-activity.js 在换入前打在 #outfitArea 上，
+   换内容时面板子树是新节点、动画本会重播，正是那记「弹一下」。
+   换内容时只保留**数据级**动效（构成段自左填充 / 数字滚动 / 目标竖标 FLIP），
+   容器与卡内各块不再位移——这条也正是 focus.css 5d 早就写下的约定：
+   「钩子是 .ak-swapin（只打在 #outfitArea 上、容器自身没有入场动画）」。
+   ⚠ 只作用在**当前主卡**（.outfit-first）与备选整段（#outfitRest）：备选每行
+   不再各自播淡入，整段一次浮入即可，免得与行悬停/选中打架。 */
+.th-in .outfit-panel:not(.ak-swapin) .outfit-first .outfit-head   { animation: th-rise-stagger .3s cubic-bezier(.22, .61, .36, 1) .04s both; }
+.th-in .outfit-panel:not(.ak-swapin) .outfit-first .outfit-name,
+.th-in .outfit-panel:not(.ak-swapin) .outfit-first .outfit-total { animation: th-rise-stagger .3s cubic-bezier(.22, .61, .36, 1) .08s both; }
+.th-in .outfit-panel:not(.ak-swapin) #outfitRest              { animation: th-rise-stagger .3s cubic-bezier(.22, .61, .36, 1) .16s both; }
+
+/* 构成段自左填充：用 clip-path 由左向右「擦出」（inset 从右 100% 收到 0），
+   语义同 daynav-draw 的「左起画出」。动画挂在 .clo-seg 本体上（数据级动效，
+   换内容时重播；面板容器本身不播——见上）。
+   2026-10-06BV：阶梯从 40ms 拉开到**60ms**、单段时长 .28→.32s——节奏更清楚地
+   「一节一节」报出来（原阶梯太密，读着像一次填满）。第 6 段之后落同一延迟。
+   动画名仍是 clo-fill（换内容时按此重播，校验据此判定）。 */
+@keyframes clo-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+.th-in .outfit-panel .clo-seg {
+  --seg-d: .29s;
+  animation: clo-fill .32s cubic-bezier(.22, .61, .36, 1) both;
+  animation-delay: var(--seg-d, .05s);
+}
+.th-in .outfit-panel .clo-seg:nth-child(1) { --seg-d: .05s; }
+.th-in .outfit-panel .clo-seg:nth-child(2) { --seg-d: .11s; }
+.th-in .outfit-panel .clo-seg:nth-child(3) { --seg-d: .17s; }
+.th-in .outfit-panel .clo-seg:nth-child(4) { --seg-d: .23s; }
+.th-in .outfit-panel .clo-seg:nth-child(5) { --seg-d: .29s; }
+
+/* ---------------- 交互态 ---------------- */
+
+/* ① 悬停一段构成：内缘收一圈底墨细框（信号色块上的反色框），读到「这一段」。
+   fill 已是实心信号色，不再靠加透明度提亮（--seg-a 已随灰阶一起撤）。 */
+.th-in .outfit-panel .clo-seg { transition: box-shadow var(--th-t); }
+.th-in .outfit-panel .clo-seg:hover { box-shadow: inset 0 0 0 1px var(--th-solid); }
+
+/* ② 悬停一条备选方案：左侧主色边自顶向下展开（accent edge，不做整行位移——
+   行与行之间有发丝分栏线，位移会把分栏线撑乱）。按下回贴 1px 给即时回执。 */
+#outfitArea.outfit-panel .outfit:not(.outfit-first)::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 3px;
+  background: var(--th-violet);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--th-t);
+}
+#outfitArea.outfit-panel .outfit:not(.outfit-first):hover::before { transform: scaleY(1); }
+#outfitArea.outfit-panel .outfit:active { transform: translateY(1px); }
+
+/* ③ 目标竖标：换活动档位时「自己滑到新坐标」。left 是 inline 的百分比，
+   FLIP 由 ak-activity.js 走三段式（量旧位置 → 同帧摁回 → 回调放开），
+   这里只提供放开后的过渡。减动效由全局 * { transition-duration: .01ms } 兜住。 */
+.th-in .outfit-panel .clo-target,
+.th-in .outfit-panel .clo-target-label {
+  transition: left .3s cubic-bezier(.22, .61, .36, 1);
+}
+
+/* ④ 其他方案折叠的展开过渡（.more::details-content / interpolate-size）已随
+   details 一起撤掉（2026-10-04AX）：备选现在是常显的可点选行，没有开合这一步。 */
+
+@media (prefers-reduced-motion: reduce) {
+  /* 入场编排全部停掉：面板/卡内各段直接落位，构成段直接呈现满宽
+     （否则 base 的 clip-path inset(0 100% 0 0) 会让整段消失）。
+     ⚠ 卡内错峰那三条得带 :not(.ak-swapin) 才压得住上面 3529 段同名的入场规则——
+     那条是 (0,5,0)，光写 (0,4,0) 会被它反超，减动效下卡头仍会播一次 th-rise-stagger。
+     补上 :not(.ak-swapin) 配平权重，靠后加载胜出（2026-10-05BN 修）。 */
+  .outfit-panel.ak-swapin,
+  .th-in .outfit-panel:not(.ak-swapin) .outfit-first .outfit-head,
+  .th-in .outfit-panel:not(.ak-swapin) .outfit-first .outfit-name,
+  .th-in .outfit-panel:not(.ak-swapin) .outfit-first .outfit-total,
+  .th-in .outfit-panel:not(.ak-swapin) #outfitRest,
+  .th-in .outfit-panel .clo-seg { animation: none; }
+  .th-in .outfit-panel .clo-seg { clip-path: inset(0 0 0 0); }
+}
+
+/* ============================================================
+   默认主题首页核心块 · 玻璃面板（2026-10-04BD → 2026-10-05BM 还原为玻璃）
+   ------------------------------------------------------------
+   两块面板材质（2026-10-05BM 按用户「液态玻璃 + 黄线卡片」还原）：
+     · 浅色主题：半透明白玻璃（--th-surface .66）+ 顶光渐变 + backdrop-filter，
+       背后的几何底图透出来 —— 即本项目头注里写的「通透」。
+     · 深色主题：压在近黑地面上的冷纱玻璃（--th-surface 白纱 .08），
+       等高线地形从面板背后透出；墨色仍是深色主题的亮墨。
+   两主题的面 / 线 / 墨全部走 --th-panel* / --th-surface* 令牌（见 ak-theme.css）。
+   · **信号黄**：构成带的目标竖标及其读数牌（F3）+ 选中 / 激活态（--th-state），
+     以及保留的金色发丝线（顶栏金线 / 分节金线 / .gilt 内框 / 关键读数金针）。
+   本段只作用于首页默认主题的核心面板（控制条 / 搭配卡 / 构成带 / 天气板）。
+   ============================================================ */
+
+/* （2026-10-05BM：原 A「亮面岛」/ B「中性面板材质」两组已删除——它们是深色主题下
+   把面板强制成不透明板材、并用 !important 抹掉抬升投影的覆盖。面板材质现在统一由
+   base .panel / .hero / .outfit-panel 的玻璃规则给出；--th-panel* 已别名到半透明的
+   --th-surface*，两主题各自透出背后的底图。） */
+
+
+/* ---------------- D. 顶部控制条：日期 / 活动 ---------------- */
+
+/* D1 日期选中项：沿用 .daynav 的「信号色文字 + 下划线签名」——不铺色块。
+   选中色走 --th-state：浅色主题=主色蓝紫，深色主题=信号黄
+   （黄回到「选中即信号」的读法，与活动 / 01-02-03 同一种语言）。
+   选中项的下划线由 base 的 .daynav-item.on::after 自左画入。 */
+.ctl-row .daynav-item.on { color: var(--th-state); }
+.ctl-row .daynav-item.on .daynav-date { color: var(--th-state); }
+/* 未选中项：常态弱墨；悬停给一层 pill 洗色（「次要控件 = 胶囊」） */
+.ctl-row .daynav-item { border-radius: 999px; }
+.ctl-row .daynav-item:not(.on):hover { background: var(--th-veil-1); }
+[data-theme="dark"] .ctl-row .daynav-item:not(.on):hover { background: var(--th-veil-1); }
+
+/* D2 位置控件（次要）→ 胶囊 */
+.ctl-row .loc-toggle { border-radius: 999px; }
+.loc-toggle .loc-src { border-radius: 999px; }
+
+/* D3 面板内的链接：ak-theme.css 的 [data-theme="dark"] a 把链接统一染成信号黄。
+   信号黄在本项目里只留给构成带的目标针，所以面板内未选中的链接退回面板的
+   次级墨色（.daynav 页签等读作「可选」而非「已选」）；选中态由 D1 单独给主色。 */
+[data-theme="dark"] .hero.pad.gilt a:not(.on),
+[data-theme="dark"] #main .weather-panel a:not(.on) { color: var(--th-panel-ink-3); }
+[data-theme="dark"] .hero.pad.gilt a:not(.on):hover,
+[data-theme="dark"] #main .weather-panel a:not(.on):hover { color: var(--th-panel-ink); }
+
+/* ---------------- E. 搭配卡的编号与行 ----------------
+   编号（.outfit-idx）的样式在 base（约 1247 行）——一个安静的小号数字，
+   选中只转字色，不在本段另立样式。 */
+
+/* ---------------- F. 构成带：量条（空槽 + 石墨填充 + 目标标记） ---------------- */
+
+/* F1 槽：一条内描边的**下凹**空槽（深/浅各随主题）。「未用余量就是空槽」——
+   量条是一根干净的仪器轨道：外圈 1px 发丝 + 顶缘一道内线（inset 不占布局），
+   两者合起来把轨道读成轻微下凹的槽口，而不是一条平铺的色块。 */
+.clo-bar {
+  background: var(--th-bg-2);
+  box-shadow:
+    inset 0 0 0 1px var(--th-line-2),
+    inset 0 1px 0 var(--th-line-2);   /* 顶缘内线：槽口的下凹暗示 */
+  border-radius: 4px;
+}
+
+/* F2 层段：**深色主题填信号黄**——「已用层 = 信号」，这条量条就是全站的核心读数；
+   浅色主题不动（沿用本主题的静默填充）。段间硬边分格，缝取槽底色（沿用 base 的
+   border-right 规则），不塞编号牌——层的身份交给条下的图例。 */
+.clo-seg { background: var(--th-ink-3); }
+[data-theme="dark"] .clo-seg { background: var(--th-signal); }
+
+/* F3 目标标记 —— 信号黄竖针：贯穿刻度与量条 + 顶端小三角 + 读数牌的顶边。
+   针两侧补一条边把针从量条上读出来；浅色主题沿用面板墨色（不变）。 */
+.clo-target {
+  background: var(--th-signal);
+  box-shadow: -1px 0 0 0 var(--th-panel-ink), 1px 0 0 0 var(--th-panel-ink);
+}
+/* 深色下段本身已是信号黄：针两侧改配**信号黄上的墨色**（--th-signal-ink），
+   深边把黄针从黄段上切出来；压在空槽的深底上时针本身即读得出。 */
+[data-theme="dark"] .clo-target {
+  box-shadow: -1px 0 0 0 var(--th-signal-ink), 1px 0 0 0 var(--th-signal-ink);
+}
+.clo-target::after { border-top-color: var(--th-signal); }
+/* 目标读数牌：面板顶边的小牌，值取面板墨色 */
+.clo-target-label {
+  background: var(--th-panel-2);
+  border-color: var(--th-panel-line);
+  border-top-color: var(--th-signal);
+  color: var(--th-panel-ink-2);
+  border-radius: 0 0 4px 4px;
+}
+.clo-target-label b { color: var(--th-panel-ink); }
+
+/* （2026-10-05BR：G 段「匹配度细条 .hud-progress」与 H 段的 .outfit-stat 读数色
+   随卡片重排撤掉——凭证面里匹配度改为顶行微标签、大 clo 读数落在 .oc-readout 读数牌，
+   规则一并删除；面板墨色由文末「通行凭证面」一节直接给到 .oc-num / .oc-micro 等。） */
+
+/* ---------------- H. 面板内的行：悬停洗色 ---------------- */
+/* 行悬停：在面板底上给一层极淡的洗色 */
+#outfitArea.outfit-panel .outfit:hover { background: var(--th-veil-1); }
+
+/* 热阻链条（PMV → ML → 个性化 → 目标）里的「目标热阻」：ak-theme.css 在深色下
+   把它刷成信号黄。信号黄只留给构成带的目标针，这里压回（岛内）面板墨色。 */
+[data-theme="dark"] .strip-item.is-key .strip-v { color: var(--th-ink); }
+/* 侧栏折叠块标题行悬停、正文链接在深色下同样被刷成信号黄，一并退回墨色。 */
+[data-theme="dark"] details.raw > summary:hover { color: var(--th-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  /* 本段的过渡（段填充 / 目标针）本就走全局 .01ms 收口，这里不额外加动画。 */
+}
+
+/* （2026-10-05BU：卡面材质层 .ofx 与全部 .oc-* / .ofx-* 装饰规则已随「主卡回归
+   朴素卡面」撤掉——见文末「搭配卡 · 朴素卡面」一节。面板玻璃 / 发丝金线 / 主卡签名
+   （focus.css 的左主色条 + 右上取景角标）保留。） */
+
+
+/* ============================================================
+   搭配卡 · 朴素卡面 + 标定构成带（2026-10-05BU）
+   ------------------------------------------------------------
+   用户定稿：「这版，但是主色换黄色，条形学我给你的卡片」。主卡回到最朴素的形态，
+   构成带学参照卡（PRIME ACCESS 下缘的标定谱带）的**构造**——细条 / 1px 硬分格 /
+   逐段 tone step / 细分刻度 / 上缘一道发丝横线 / 条下一行宽字距微标签——配色仍走
+   本站黄 / 金，不引入彩虹。卡面结构（见模板 outfit_card 宏）：
+     ① 头部行 .outfit-head：序号牌 + 搭配名（左）· 合计热阻大读数（右）
+     ② 构成带 .clo-band：小标题 + 提示 → 发丝横线 → 标定谱带 → 逐层微标签
+   纪律：颜色全走 --th-*；字体只靠字号 / 字距，绝不 font-weight>400（单字重字体）；
+   卡片本体无容器进场动画（换内容只有数据级动效：段填充 + 目标竖标 FLIP）。 */
+
+/* ---- ① 头部行：序号牌 + 搭配名 ····· 合计热阻读数 ---- */
+#outfitArea.outfit-panel .outfit-head {
+  display: flex; align-items: baseline; gap: 10px;
+  margin-bottom: 14px;
+}
+#outfitArea.outfit-panel .outfit-head .outfit-idx { align-self: center; }
+#outfitArea.outfit-panel .outfit-head .outfit-name {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+  font-size: var(--fs-xl); font-weight: 400;   /* 单字重字体：绝不加粗 */
+  letter-spacing: var(--ls-2); color: var(--th-panel-ink);
+}
+#outfitArea.outfit-panel .outfit-head .outfit-total {
+  flex: none; margin-left: auto;
+  display: inline-flex; align-items: baseline;
+  white-space: nowrap;
+}
+/* 合计热阻：大号等宽读数 + 小一号单位（数据级读数，非装饰） */
+#outfitArea.outfit-panel .outfit-head .outfit-total-v {
+  font-family: var(--th-mono); font-weight: 400;
+  font-size: var(--fs-3xl); line-height: 1;
+  letter-spacing: var(--ls-tight); color: var(--th-panel-ink);
+}
+#outfitArea.outfit-panel .outfit-head .unit { color: var(--th-panel-ink-3); }
+
+/* ---- ② 构成带：小标题 + 发丝横线 + 标定谱带 + 逐层微标签 ---- */
+#outfitArea.outfit-panel .clo-band {
+  margin: 16px 0 0;          /* 收在卡内距里（不出血——旧满幅版已撤） */
+  padding: 0;
+  border-top: 0;
+  background: none;
+}
+/* 小标题行：左「热阻构成」+ 右提示；下缘一道发丝横线 = 谱带上缘的 hairline rule */
+#outfitArea.outfit-panel .clo-band-k {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding-bottom: 7px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--th-line-2);
+}
+#outfitArea.outfit-panel .clo-band-t {
+  font-size: var(--fs-sm); letter-spacing: var(--ls-4); color: var(--th-panel-ink-2);
+}
+#outfitArea.outfit-panel .clo-band-hint {
+  font-size: var(--fs-xs); letter-spacing: var(--ls-3); color: var(--th-panel-ink-3);
+}
+/* 条腔：细标定尺，硬边（去圆角，沿用 F1 的内描边槽口） */
+#outfitArea.outfit-panel .clo-bar { height: 12px; border-radius: 0; }
+/* 层段：**每层一段自己的色相**（--th-lyr-*，2026-10-06BV）。层与层靠颜色就能分辨，
+   不再走同一条黄的明度阶梯（旧做法：--th-signal 逐段 color-mix 压深）。
+   按**层身份**着色：外=紫 / 中=蓝 / 内=青 / 下装=琥珀 / 鞋=玫红（见 ak-theme.css）。
+   位置类 clo-seg-N 保留作兜底（旧数据缺 layer 字段时仍有一条位置光谱），
+   写在层身份规则**之前**，故层身份规则在两者都命中时胜出。
+   1px 硬分格（缝取槽底色）。段填充是**数据色**；黄仍是「状态色」（选中态 + 目标针）。 */
+#outfitArea.outfit-panel .clo-seg,
+#outfitArea.outfit-panel .clo-seg-1,
+#outfitArea.outfit-panel .clo-seg-2,
+#outfitArea.outfit-panel .clo-seg-3,
+#outfitArea.outfit-panel .clo-seg-4,
+#outfitArea.outfit-panel .clo-seg-5 {
+  background: var(--th-signal); border-right-color: var(--th-bg-2);   /* 兜底：无 layer 数据时仍是信号黄 */
+}
+#outfitArea.outfit-panel .clo-seg-1 { background: var(--th-lyr-1); }
+#outfitArea.outfit-panel .clo-seg-2 { background: var(--th-lyr-2); }
+#outfitArea.outfit-panel .clo-seg-3 { background: var(--th-lyr-3); }
+#outfitArea.outfit-panel .clo-seg-4 { background: var(--th-lyr-4); }
+#outfitArea.outfit-panel .clo-seg-5 { background: var(--th-lyr-5); }
+/* 层身份配色（在位置类之后，故胜出）：外 / 中 / 内 / 下装 / 鞋 */
+#outfitArea.outfit-panel .clo-seg-outer    { background: var(--th-lyr-1); }
+#outfitArea.outfit-panel .clo-seg-mid      { background: var(--th-lyr-2); }
+#outfitArea.outfit-panel .clo-seg-inner    { background: var(--th-lyr-3); }
+#outfitArea.outfit-panel .clo-seg-bottom   { background: var(--th-lyr-4); }
+#outfitArea.outfit-panel .clo-seg-footwear { background: var(--th-lyr-5); }
+/* 收尾「余量」空槽：不填色，读作标尺上未用到的一段（槽底色透出即空槽） */
+#outfitArea.outfit-panel .clo-seg-rest { flex: 1 1 auto; background: none; }
+/* 条下微标签行：**极小 + 宽字距**，quiet 色，一行说清各层贡献（层名 衣物 clo） */
+#outfitArea.outfit-panel .clo-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px;
+}
+#outfitArea.outfit-panel .clo-legend-i {
+  font-size: var(--fs-xs); letter-spacing: var(--ls-5);
+  color: var(--th-panel-ink-3);
+}
+#outfitArea.outfit-panel .clo-legend-i > b {
+  font-family: var(--th-mono); letter-spacing: var(--ls-5); color: var(--th-panel-ink);
+}
+/* 图例圆点（2026-10-06BV）：每项前置一枚**层色点**，把谱带那一段的颜色直接标到图例上，
+   颜色与层身份一一对应（第 n 项 ↔ 第 n 层，与条内段同色）。装饰性（无文本），
+   故不参与对比度审计；文本本身仍是面板墨色。 */
+#outfitArea.outfit-panel .clo-legend-i::before {
+  content: ""; flex: none; align-self: center;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--th-lyr-5);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
+}
+#outfitArea.outfit-panel .clo-legend-i:nth-child(1)::before { background: var(--th-lyr-1); }
+#outfitArea.outfit-panel .clo-legend-i:nth-child(2)::before { background: var(--th-lyr-2); }
+#outfitArea.outfit-panel .clo-legend-i:nth-child(3)::before { background: var(--th-lyr-3); }
+#outfitArea.outfit-panel .clo-legend-i:nth-child(4)::before { background: var(--th-lyr-4); }
+#outfitArea.outfit-panel .clo-legend-i:nth-child(5)::before { background: var(--th-lyr-5); }
+/* 轴体的数值标签：压在卡面上，取面板墨色，quiet 读数 */
+#outfitArea.outfit-panel .clo-axis-labels { color: var(--th-panel-ink-3); }
+#outfitArea.outfit-panel .clo-axis-labels span:last-child { color: var(--th-panel-ink-2); }
+/* 目标读数牌：crisp / flat——去圆角（信号色顶边沿用 F3），坐在条下 */
+#outfitArea.outfit-panel .clo-target-label { border-radius: 0; }
+/* 轴体（数值标签 / 刻度 / 量条 / 目标竖标）四者同坐标、收在卡内距里（无出血）；
+   下留目标读数牌的高度（随条腔收薄自 18 → 16px）。 */
+#outfitArea.outfit-panel .clo-axis { padding-bottom: 16px; }
+
+/* 窄屏：读数 / 标题各降一档（长中文标题折行多），提示字距收一档 */
+@media (max-width: 620px) {
+  #outfitArea.outfit-panel .outfit-head { gap: 8px; }
+  #outfitArea.outfit-panel .outfit-head .outfit-name { font-size: var(--fs-lg); letter-spacing: var(--ls-1); }
+  #outfitArea.outfit-panel .outfit-head .outfit-total-v { font-size: var(--fs-2xl); }
+  #outfitArea.outfit-panel .clo-band-hint { letter-spacing: var(--ls-2); }
+}
+
+/* 矮桌面视口（≤818px 高）收口：沿用 focus.css 第 6 节「让整卡进首屏」的约定——
+   朴素卡比旧凭证面矮，内距沿用 base，保证 1280×720 那档主卡仍完整落在首屏内。 */
+@media (max-height: 818px) and (min-width: 621px) {
+  #outfitArea.outfit-panel .clo-axis { padding-bottom: 15px; }
+}
+
+/* ============================================================
+   活力批次（2026-10-06BV）：交互态补强 + 卡片表面 / 背景的环境动效
+   ------------------------------------------------------------
+   用户：「我想让这个页面有活力点」——三个方向：
+     ① 更丰富的配色 → 构成带逐层色相（--th-lyr-*，见上）+ 图例圆点（见上）。
+     ② 数据 / 控件更活 → 读数落定更明显（focus.css 5f / ak-activity.js）、
+        构成段错峰更清楚（见上 clo-fill）、滑块更 crisp（见 .seg-glider）、
+        下面是悬停 / 按压 / 焦点的即时回应补强。
+     ③ 环境动效（背景 / 表面）→ 卡片表面一道极淡的慢扫光、目标竖标极缓脉动；
+        深色等高线地形的极慢漂移在 ak-theme.css（terrain-drift）。
+   纪律：颜色全走 --th-*；prefers-reduced-motion 下全部 animation:none（见段末）。
+   ⚠ 卡片**本体**仍不随 .ak-swapin 动：扫光挂在 ::after 伪元素上、是**恒定环境循环**，
+     与「换内容」无关；校验读 .outfit-panel 自身的 animationName 仍为 none。
+   ============================================================ */
+
+/* ---- ① 卡片表面：一道极淡的慢扫光（glass sheen）----
+   几何：伪元素 inset:0 + border-radius:inherit → 背景被圆角裁住，无需 overflow:hidden
+   （面板刻意不设 overflow，见 3420 段注释：会裁掉主卡签名的左主色条 / 取景角标）。
+   图层：z-index:-1 —— 面板有 backdrop-filter（自成层叠上下文），负层落在
+   「面板底 vs 正文」之间，扫光因此盖在玻璃面之上、文字之下。
+   节奏：15s 一轮，扫动只占前 ~17%（约 2.5s），其余时间静置（避免持续打扰）。 */
+#outfitArea.outfit-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(105deg,
+      transparent 38%, var(--th-sheen) 50%, transparent 62%);
+  background-repeat: no-repeat;
+  background-size: 240% 100%;
+  background-position: 140% 0;
+  animation: card-sheen 15s ease-in-out infinite;
+}
+@keyframes card-sheen {
+  0%   { background-position: 140% 0; }
+  17%  { background-position: -40% 0; }
+  100% { background-position: -40% 0; }
+}
+
+/* ---- ② 目标竖标：极缓脉动（呼吸）----
+   只动 opacity（不碰 left —— left 交给 FLIP 过渡，见 3544 段）。幅度刻意小（.82↔1）。 */
+#outfitArea.outfit-panel .clo-target {
+  animation: target-pulse 3.6s ease-in-out infinite;
+}
+@keyframes target-pulse {
+  0%, 100% { opacity: .82; }
+  50%      { opacity: 1; }
+}
+
+/* ---- ③ 交互态补强（悬停 / 按压 / 焦点）---- */
+
+/* ③a 构成段：悬停时整段提亮一档，叠加 3524 段的内缘细框——「就是这一段」，
+   色相不同也能一眼锁定悬停的那一段。 */
+.th-in .outfit-panel .clo-seg {
+  transition: box-shadow var(--th-t), filter var(--th-t);
+}
+.th-in .outfit-panel .clo-seg:hover { filter: brightness(1.14); }
+
+/* ③b 主卡内搭配行：按下回贴 1px（面板行；focus.css 已给非选中行的悬停边与序号变色） */
+#outfitArea.outfit-panel .outfit:active { transform: translateY(1px); }
+
+/* ③c 日期 / 活动 / 01-02-03 分段项：按下即时 1px 下沉（只作用于未选中项，
+   避开选中项的滑块下划线，不让它跟着跳）。 */
+.seg-slide:not(#layerSeg) a:not(.on):active,
+.seg-slide:not(#layerSeg) button:not(.on):active { transform: translateY(1px); }
+.ctl-row .daynav-item:not(.on):active { transform: translateY(1px); }
+
+/* ③d 主按钮：悬停轻抬 1px、按下回贴（复用 .btn 的 all 过渡，故不需另写 transition） */
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  /* 环境动效全部停掉：扫光撤净、目标针静止、交互位移归零（颜色过渡由全局 .01ms 兜住） */
+  #outfitArea.outfit-panel::after { animation: none; opacity: 0; }
+  #outfitArea.outfit-panel .clo-target { animation: none; }
+  .btn-primary:hover, .btn-primary:active,
+  #outfitArea.outfit-panel .outfit:active,
+  .seg-slide:not(#layerSeg) a:not(.on):active,
+  .seg-slide:not(#layerSeg) button:not(.on):active,
+  .ctl-row .daynav-item:not(.on):active { transform: none; }
 }
