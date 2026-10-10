@@ -35,7 +35,7 @@ body {
    极缓的明暗呼吸（28s 一个周期）。静止的底图会让整页像一张平面海报，
    而极慢的呼吸能让人隐约感到「空间在动」，又不会造成注意力干扰。
    只动 opacity，不动 transform——缩放位图底图会糊。 */
-body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: url("../img/geometry.svg"); background-repeat: no-repeat; background-position: 58% -6%; background-size: 1240px auto; opacity: .62; animation: th-drift 28s ease-in-out infinite; }
+body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: url("../img/geometry.svg"); background-repeat: no-repeat; background-position: 58% -6%; background-size: 1240px auto; opacity: .62; animation: th-drift 36s ease-in-out infinite; }
 
 
 /* 这里原来有一条 body::after，作用是「通透光晕」，但写的是 background:ar(--th-t)：
@@ -1156,6 +1156,18 @@ select {
 /* 档位名的真实底面就是它压着的那一叠半透明面（见上面 .tsv-name 的注释），
    不要再给它自己加 background-color —— 加一层半透明白只会把合成底色抬得更高、
    对比度更差（实测：加了之后仍 2.89，方向是反的）。 */
+
+/* 2026-10-10I：深色下五档滑轴太淡（用户：「滑轴太淡」）。
+   未选中的圆点与轴线原来都取 --th-line-2（深色 #33363b），而它压在**合成后**的
+   面板上（实测 ≈#4c4d4f）只有 ≈1.1:1 —— 除了选中那颗黄点，五档的位置几乎看不见。
+   2026-10-10J：第一版只把轴线提到 --th-ink-4（≈1.5:1），用户复看「线还是看不见」
+   —— 1.5:1 依然是"淡"。轴线与圆点描边现在都取 --th-ink-3（#a6aaa2）：
+     · 圆点是可点目标、轴线是它的轨道，两者都按非文本 3:1 取（实测 ≈3.6:1）。
+   放在这里（状态规则之前）是为了让后面的 :checked / .is-over / hover 仍然胜出
+   —— 选中与拖动经过照旧是主色（深色=信号黄），只把"没选中"的那几档捞回来。
+   ⚠ 只打深色：浅色下圆点本来就看得见，且用户要求浅色保持原样。 */
+[data-theme="dark"] .tsv-axis { background: var(--th-ink-3); }
+[data-theme="dark"] .tsv-dot { border-color: var(--th-ink-3); }
 
 /* 只显示当前这一档：选中、悬停、拖动经过、键盘聚焦 */
 .tsv-slider input:checked + .tsv-dot .tsv-name,
@@ -2528,12 +2540,14 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   50%      { opacity: .9; }
 }
 
-/* 几何底图的极缓呼吸——幅度刻意做小，只求「活着」而非「在动」。
-   2026-10-06BV：幅度略放宽（.62↔.44，原 .62↔.48），让「空间在动」稍微可感一点，
-   仍是极慢 28s、只动 opacity（缩放位图会糊，故不碰 transform）。 */
+/* 几何底图的极缓呼吸——只求「活着」而非「在动」。
+   2026-10-06BV：幅度略放宽（.62↔.44，原 .62↔.48），让「空间在动」稍微可感一点。
+   2026-10-10D：周期 28s → 36s，与深色等高线地形、卡片呼吸（6s 的整倍数）
+   对齐成一套节奏；只动 opacity（缩放位图会糊，故不碰 transform）。
+   2026-10-10E：用户「静止时几乎看不见」→ 谷底 .44 → .34，摆幅从 .18 拉到 .28。 */
 @keyframes th-drift {
   0%, 100% { opacity: .62; }
-  50%      { opacity: .44; }
+  50%      { opacity: .34; }
 }
 
 /* 提交中的旋转指示 */
@@ -3431,7 +3445,12 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
    主角的结构签名（左主色条 + 右上取景角标 + 主色顶边，focus.css 10/19 节）未动。 */
 #outfitArea.outfit-panel {
   position: relative;
-  border-radius: var(--th-r-lg);
+  /* 右上角改**直角**（2026-10-10G）：右上角的「取景角标」（focus.css 19 节）是**方角**，
+     与 10px 圆角对不齐——方角戳在圆弧之外、卡角从黄角底下露出来（用户：
+     「这里黄色的底层怎么是圆弧的」）。去掉这一个角的圆角，方角标正好卡上；
+     其余三角保持令牌圆角（--th-r-lg）。写全四角以免动到别处。
+     （::after 扫光用 border-radius: inherit，会一并跟随。） */
+  border-radius: var(--th-r-lg) 0 var(--th-r-lg) var(--th-r-lg);
   /* 玻璃材质：半透明底（--th-panel 已别名到 --th-surface）+ 顶光 + 背景模糊，
      背后的等高线地形从卡片里透出来。与控制条 / .panel 同一套语言。 */
   background:
@@ -3786,20 +3805,31 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
 #outfitArea.outfit-panel .clo-legend-i > b {
   font-family: var(--th-mono); letter-spacing: var(--ls-5); color: var(--th-panel-ink);
 }
-/* 图例圆点（2026-10-06BV）：每项前置一枚**层色点**，把谱带那一段的颜色直接标到图例上，
-   颜色与层身份一一对应（第 n 项 ↔ 第 n 层，与条内段同色）。装饰性（无文本），
-   故不参与对比度审计；文本本身仍是面板墨色。 */
+/* 图例圆点（2026-10-06BV）：每项前置一枚**层色点**，把谱带那一段的颜色直接标到图例上。
+   装饰性（无文本），故不参与对比度审计；文本本身仍是面板墨色。
+   ⚠ 2026-10-10E 修：颜色必须按**层身份**取，不能按「第几项」——谱带段（.clo-seg-<layer>）
+   是按层身份着色的，一旦某层缺项（这套没有中层），位置就整体前移、图例与谱带「对不上」
+   （用户反馈：内层标成蓝、下装标成青、鞋标成琥珀，全都错了一档）。
+   下面的层身份规则与位置规则**同权重**（都带一个 :nth-child()），靠后加载胜出；
+   缺 layer 字段的旧数据仍回落到位置色。 */
 #outfitArea.outfit-panel .clo-legend-i::before {
   content: ""; flex: none; align-self: center;
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--th-lyr-5);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12);
 }
+/* 位置兜底（仅旧数据无 layer 字段时生效） */
 #outfitArea.outfit-panel .clo-legend-i:nth-child(1)::before { background: var(--th-lyr-1); }
 #outfitArea.outfit-panel .clo-legend-i:nth-child(2)::before { background: var(--th-lyr-2); }
 #outfitArea.outfit-panel .clo-legend-i:nth-child(3)::before { background: var(--th-lyr-3); }
 #outfitArea.outfit-panel .clo-legend-i:nth-child(4)::before { background: var(--th-lyr-4); }
 #outfitArea.outfit-panel .clo-legend-i:nth-child(5)::before { background: var(--th-lyr-5); }
+/* 层身份：与谱带 .clo-seg-<layer> 一一对应。:nth-child(n) 只为与上面的位置规则同权重。 */
+#outfitArea.outfit-panel .clo-legend-i-outer:nth-child(n)::before    { background: var(--th-lyr-1); }
+#outfitArea.outfit-panel .clo-legend-i-mid:nth-child(n)::before      { background: var(--th-lyr-2); }
+#outfitArea.outfit-panel .clo-legend-i-inner:nth-child(n)::before    { background: var(--th-lyr-3); }
+#outfitArea.outfit-panel .clo-legend-i-bottom:nth-child(n)::before   { background: var(--th-lyr-4); }
+#outfitArea.outfit-panel .clo-legend-i-footwear:nth-child(n)::before { background: var(--th-lyr-5); }
 /* 轴体的数值标签：压在卡面上，取面板墨色，quiet 读数 */
 #outfitArea.outfit-panel .clo-axis-labels { color: var(--th-panel-ink-3); }
 #outfitArea.outfit-panel .clo-axis-labels span:last-child { color: var(--th-panel-ink-2); }
@@ -3843,7 +3873,10 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
    （面板刻意不设 overflow，见 3420 段注释：会裁掉主卡签名的左主色条 / 取景角标）。
    图层：z-index:-1 —— 面板有 backdrop-filter（自成层叠上下文），负层落在
    「面板底 vs 正文」之间，扫光因此盖在玻璃面之上、文字之下。
-   节奏：15s 一轮，扫动只占前 ~17%（约 2.5s），其余时间静置（避免持续打扰）。 */
+   节奏：12s 一轮（2026-10-10D：原 15s → 12s，与卡片呼吸 6s 成 2× 拍），
+   扫动只占前 ~25%（约 3s），其余时间静置（避免持续打扰）。
+   2026-10-10E：用户「静止时几乎看不见」→ 扫光提亮（令牌 --th-sheen：
+   浅 .10→.18 / 深 .07→.16），一轮里的可见占比不变（仍只扫前 3s）。 */
 #outfitArea.outfit-panel::after {
   content: "";
   position: absolute;
@@ -3856,21 +3889,23 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
   background-repeat: no-repeat;
   background-size: 240% 100%;
   background-position: 140% 0;
-  animation: card-sheen 15s ease-in-out infinite;
+  animation: card-sheen 12s ease-in-out infinite;
 }
 @keyframes card-sheen {
   0%   { background-position: 140% 0; }
-  17%  { background-position: -40% 0; }
+  25%  { background-position: -40% 0; }
   100% { background-position: -40% 0; }
 }
 
 /* ---- ② 目标竖标：极缓脉动（呼吸）----
-   只动 opacity（不碰 left —— left 交给 FLIP 过渡，见 3544 段）。幅度刻意小（.82↔1）。 */
+   只动 opacity（不碰 left —— left 交给 FLIP 过渡，见 3544 段）。
+   2026-10-10D：周期 3.6s → 6s，与右上角标呼吸同拍。
+   2026-10-10E：用户「几乎看不见」→ 幅度 .82↔1 → .58↔1，能看出在呼吸。 */
 #outfitArea.outfit-panel .clo-target {
-  animation: target-pulse 3.6s ease-in-out infinite;
+  animation: target-pulse 6s ease-in-out infinite;
 }
 @keyframes target-pulse {
-  0%, 100% { opacity: .82; }
+  0%, 100% { opacity: .58; }
   50%      { opacity: 1; }
 }
 

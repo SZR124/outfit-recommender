@@ -68,10 +68,12 @@
         </div>
         <div class="clo-target-label" style="left: {{ '%.1f'|format(tgt_pct) }}%">目标 <b>{{ '%.2f'|format(r.target_user) }}</b> clo</div>
       </div>
-      {# 微标签：逐项（层名 衣物 clo）——谱带下的一行小字，层的身份由图例说清 #}
+      {# 微标签：逐项（层名 衣物 clo）——谱带下的一行小字，层的身份由图例说清。
+         圆点颜色按**层身份**取（clo-legend-i-<layer>），与谱带 .clo-seg-<layer> 一一对应；
+         只按「第几项」会用错色（缺某层时整体错位），见 app.css 那段注释。 #}
       <div class="clo-legend">
         {% for it in c['items'] %}
-        <span class="clo-legend-i">{{ it.layer_label }} {{ it.nickname or it.category }} <b>{{ '%.2f'|format(it['clo']) }}</b></span>
+        <span class="clo-legend-i{% if it.layer %} clo-legend-i-{{ it.layer }}{% endif %}">{{ it.layer_label }} {{ it.nickname or it.category }} <b>{{ '%.2f'|format(it['clo']) }}</b></span>
         {% endfor %}
       </div>
     </div>
@@ -899,7 +901,9 @@
     <p>反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。</p>
     <p>只有「按推荐穿的」反馈会用于调整推荐参数。若穿了别的，其感受反映的是你自己的衣物，系统会单独记录，不会混入推荐模型的校准样本。</p>
   </div>
-  <div class="panel pad">
+  {# ak-fb-panel：给「穿着反馈」这张面板一个独立作用域钩子，供 focus.css 第 22 节
+     做整体打磨（只打深色）。别的地方的 .panel.pad 不受影响。 #}
+  <div class="panel pad ak-fb-panel">
     {# 「今天穿的是上面推荐的搭配吗」这一题去掉了：反馈表就在推荐搭配正下方，
        问「是不是穿的那套」多数时候是废话（用户直接说「没必要问」）。
        后端仍用 wore_recommended 区分校准样本（若穿了别的则不进校准），
