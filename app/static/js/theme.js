@@ -1,13 +1,15 @@
 /**
- * 主题切换（浅色 / 深色）
+ * 主题切换（浅色 / 深色）—— 2026-10-04 起两档循环
  * ------------------------------------------------------------
  * 约定
  * ----
- *   · 深色 = <html data-theme="dark">，样式见 ak-theme.css 末尾的深色块
+ *   · 浅色 = 无 data-theme；深色 = data-theme="dark"
  *   · 选择存在 localStorage.theme（'light' / 'dark'）
  *   · 首次访问没有记录时**默认浅色**——浅色是本项目的主视觉，
  *     论文素材里的截图也都是浅色，深色作为可选外观。
- *     若想让系统偏好说了算，把下面 initial() 里的 FALLBACK 改成 'system'。
+ *   · 第三档「热舒适日报（report）」的页面已下架：这里的两档循环、
+ *     base.html 的 data-theme 打点、index.html 的 report 分支都已断开，
+ *     文件保留（ak-report.css / ak-scheme.js）。恢复见各文件里的注释。
  *
  * 为什么不在这里判断首屏
  * ----------------------
@@ -20,6 +22,8 @@
 
   var KEY = 'theme';
   var root = document.documentElement;
+  /* 循环顺序：浅色 → 深色 → 浅色 */
+  var ORDER = ['light', 'dark'];
 
   function current() {
     return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -27,19 +31,22 @@
 
   function apply(theme) {
     if (theme === 'dark') {
-      root.setAttribute('data-theme', 'dark');
+      root.setAttribute('data-theme', theme);
     } else {
       root.removeAttribute('data-theme');
     }
     var btn = document.getElementById('themeToggle');
     if (btn) {
-      btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-      btn.setAttribute('title', theme === 'dark' ? '切换到浅色' : '切换到深色');
+      var nextName = { light: '深色', dark: '浅色' }[theme];
+      btn.setAttribute('aria-pressed', theme === 'light' ? 'false' : 'true');
+      btn.setAttribute('title', '切换到' + nextName);
       btn.setAttribute('aria-label', btn.getAttribute('title'));
     }
     // 地址栏 / 状态栏配色跟随主题（移动端浏览器会用到）
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#15171c' : '#f6f7fc');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#15171c' : '#f6f7fc');
+    }
     try {
       localStorage.setItem(KEY, theme);
     } catch (e) {
@@ -77,7 +84,10 @@
     // 同步一次图标状态（data-theme 已由 <head> 的内联脚本设好）
     apply(current());
     btn.addEventListener('click', function (e) {
-      var next = current() === 'dark' ? 'light' : 'dark';
+      var next = ORDER[(ORDER.indexOf(current()) + 1) % ORDER.length];
+      /* 浅 ↔ 深是同一套 DOM 的即时切换，不 reload。
+         （原先「进出热舒适日报」要整页 reload 的那两段，已随该主题下架删除；
+           要恢复，见 base.html / index.html 顶部的注释。） */
       var reduce = window.matchMedia &&
                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!document.startViewTransition || reduce) {

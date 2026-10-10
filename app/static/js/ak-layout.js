@@ -223,7 +223,12 @@
     Array.prototype.slice.call(main.querySelectorAll('.sect')).forEach(function (s) {
       if (!swapFrom && (s.textContent || '').indexOf('搭配') >= 0) swapFrom = s;
     });
-    for (var n = swapFrom; n; n = n.nextElementSibling) {
+    /* 天气块与其后的活动状态不随活动强度变化，留在动画外（控件不动，才看得出
+       是内容在换）。主栏里 .ak-swap 的标记到 weather-panel 为止——它之后是
+       活动状态行（见 index.html 的迁出说明）。找不到 weather-panel 时退回原
+       行为（标到末尾）。 */
+    var swapStop = main.querySelector('.weather-panel');
+    for (var n = swapFrom; n && n !== swapStop; n = n.nextElementSibling) {
       n.classList.add('ak-swap');
     }
 

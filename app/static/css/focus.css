@@ -14,9 +14,12 @@
 
    ---------------- 实测依据（无头 Edge / CDP，2026-10-03） ----------------
    卡片结构与通用模板完全不同，没有 .outfit-card、没有主图、没有
-   --bg-card / --bg-elevated / --accent-color：
-     <label class="outfit"> → <input type=radio> / .outfit-head / <div>（无类名）
-     .outfit-head 内：.outfit-idx / .outfit-name / .outfit-stat(> .readout.readout-md + .unit + .hud-progress)
+   --bg-card / --bg-elevated / --accent-color。
+   （2026-10-05BR 起主卡结构重排为「通行凭证面」，见 app.css 末段与模板 outfit_card：
+     <label class="outfit"> → <input type=radio> / .oc-top / .oc-title / .oc-lower
+     （.oc-readout 读数牌 + .clo-band 谱带）。下面的旧结构描述留作对照。）
+   旧结构：<label class="outfit"> → <input type=radio> / .outfit-head / <div>（无类名）
+     .outfit-head 内：.outfit-idx / .outfit-name / .outfit-stat(< .readout + .unit + .hud-progress)
      <div> 内：.chip > .k / .v，以及条件渲染的 .tiny
    卡片里没有图片，所以「聚焦」只能用层级表达（字号阶梯 / 字重 / 墨色 / 发丝线）。
 
@@ -42,15 +45,17 @@
 /* 搭配名称抬一档：--fs-lg(18px) → --fs-xl(20px)。
    字重写 600 只是给回退字体（微软雅黑等）留的：狸叶黑体只有 Regular 一个
    字重，body 关掉了合成加粗，所以真正起作用的是字号这一档。
-   line-height 只加在这个容器上（名字会换行成两行），不动 body / 全局行高。 */
+   line-height 只加在这个容器上（名字会换行成两行），不动 body / 全局行高。
+   （2026-10-05BR：主卡标题改由 app.css 末段的 .oc-title 接管——宽字距描边大字，
+   本条对主卡不再生效，仅作备选卡/其它场景的字号兜底。） */
 .outfit .outfit-name {
   font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.5;
 }
 
-/* 主数值 .outfit-stat .readout 已是本卡最大读数层级（--fs-2xl / 24px + 主色），
-   按要求保持原样，不放大、不改色。 */
+/* （2026-10-05BR：主数值 .outfit-stat .readout 随头部行撤掉——大 clo 读数改落在
+   凭证面的 .oc-readout 读数牌里，本条注释保留作历史。） */
 
 /* 芯片退为辅助。改前它是 --th-ink（浅 15.14:1 / 深 13.18:1）——和标题一样响，
    这正是「芯片没退下去」的量化证据；底色还是写死的紫 rgba(106,90,224,.06)，
@@ -84,8 +89,8 @@
 
 /* 悬停不做位移。
    app.css 的 .outfit:hover 带 translateY(-2px)；transition 不再包含 transform 后，
-   它会变成「瞬间跳 2px」—— 正是本项目要避免的跳动。项目自己在
-   .more-body .outfit:hover 里已经收掉过同一条（注释：抬升会显得躁动），
+   它会变成「瞬间跳 2px」—— 正是本项目要避免的跳动。项目自己在面板内
+   (#outfitArea.outfit-panel .outfit) 已经收掉过同一条（注释：抬升会显得躁动），
    这里让它对整页搭配卡一致生效。按下态 :active 的 translateY(0) 本就是空动作。 */
 .outfit:hover {
   transform: none;
@@ -120,101 +125,139 @@ html:not([data-theme="dark"]) .outfit:hover {
    ============================================================ */
 
 /* ============================================================
-   4. 活动状态：无框标签式分段控件（用户选定的 C 版）
-   ============================================================ */
-/* 这条控件走过了三版，按用户反馈定在 C：
-     A 四颗各自带底带描边的按钮 —— 「有点丑」，四个方块互不相干；
-     B 一个外框框住整组 + 组内分隔线 + 选中实底 —— 干净，但仍是一块"控件盒子"；
-     C 现在的这版：**没有框、没有底**，四项就是四个标签，
-       选中项用「主色文字 + 主色下划线 + 字重 600」三重区分。
-   为什么不只用颜色：设计规范要求状态不能只靠颜色传达 ——
-   下划线是形状差异、600 是字重差异，三者在灰度下也分得开。
-   范围仍然只打活动状态这条；衣柜页的「分层切换」(#layerSeg) 共用
+   4. 活动状态 / 候选切换器：滑动下划线标记
+   （2026-10-04BD 改版 · BH 去黄 · BK 还黄）
+   ============================================================
+   这条控制走过几版，本版回到「项目自己的控件语言」：
+     · 选中是一条**滑动的信号色下划线**（与 .daynav 的下划线签名同一种语言），
+       不再是终末地那块斜切黄底（不铺色块的纪律不变）。
+     · 下划线就是 .seg-glider 本身：outfit.js / ak-activity.js 仍把它挪到
+       选中项（滑块动效保留，只把外观从「斜切黄块」换成一条 2px 信号色横线）。
+     · 选中色走 --th-state：**浅色主题=主色蓝紫，深色主题=信号黄**
+       （BK 还黄：用户「我的黄色呢」——黄是深色下「选中」的信号）。
+     · 未选中项弱墨，悬停给一层胶囊洗色。
+   范围仍只打活动状态与候选切换器这条；衣柜页的「分层切换」(#layerSeg) 共用
    .seg-slide / .seg-glider，不碰。 */
 
-/* 4a. 轨道退成纯布局容器：去掉槽底、外框、内边距，标签之间留 20px。
-   （app.css 的 .seg-slide.is-js 原本是 padding:3px + 槽底 + 发丝外框） */
+/* 4a. 轨道退成纯布局容器：去掉槽底、外框，留一层内距。 */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg),
 [data-theme="dark"] .seg-slide:not(#layerSeg) {
   background: none;
   border: 0;
-  border-radius: 0;
-  padding: 0;
-  gap: 20px;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 4px;
 }
 
-/* 4b. 滑块撤掉：选中态由下划线承担，留着它会变成选中项背后一块多余矩形。
-   （ak-activity.js 仍会往它写 width/transform——元素隐藏后是无害的空动作。） */
+/* 4b. 滑块 = 一条 2px 信号色下划线（与 .daynav 的选中下划线同一语言）。
+   app.css 的 .is-js 已把它显示出来；这里改外观：贴底、细、信号色。
+   ⚠ 不用 clip-path / 不用 transform 出效果：JS 每帧往 .seg-glider 写 translateX
+   与 width，会覆盖 transform；下划线只靠底部定位 + 背景色。 */
 .seg-slide:not(#layerSeg) .seg-glider {
-  display: none !important;
+  display: block !important;
+  top: auto !important;
+  bottom: 3px !important;
+  height: 2px !important;
+  background: var(--th-state) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
 }
 
-/* 4c. 每一格 = 一个标签：没有底、没有左右描边，只有一条**常驻的透明下边框**。
-   那条透明边框（而不是只给选中项加边框）是必须的：不占位的话，选中项会比
-   其余三项高出 2px，文字基线跟着抖一下。宽度也一致 —— 选中前后不变宽。
+/* 4c. 每一格 = 一个标签：没有底、没有描边、没有下划线；只有文字。
+   宽度一致 —— 选中前后不变宽（下划线由滑块给，不由标签给）。
    必须 !important：app.css 对 .seg-slide.is-js a 写了
    `background: none !important; border: 0`。 */
-.seg-slide:not(#layerSeg) a {
-  padding: 8px 0 !important;
+.seg-slide:not(#layerSeg) a,
+.seg-slide:not(#layerSeg) button {
+  padding: 8px 12px !important;
+  font-family: inherit;
   font-size: var(--fs-md);
   font-weight: 500;
   letter-spacing: var(--ls-3);
   color: var(--th-ink-2);
   background: transparent !important;
   border: 0 !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 0 !important;
-  transition: color .18s ease, border-bottom-color .18s ease;
+  border-radius: 5px !important;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color .18s ease, background-color .18s ease;
 }
 
-/* 4d. 悬停 / 键盘聚焦：只提字色 + 给一条发丝下划线当预告，不加底。
-   带主题前缀是为了压过 app.css 里同选择器的 !important（见 4h 的说明）。 */
+/* 4d. 悬停 / 键盘聚焦：提字色 + 一层胶囊洗色（「这里能点」）。
+   带主题前缀是为了压过 app.css 里同选择器的 !important。
+   深色主题下这两条控件都落在浅色亮面岛里，洗色用岛内翻好的 --th-veil-1（深色淡纱）。 */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):hover,
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):focus-visible,
-[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):hover,
-[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):focus-visible {
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) button:not(.on):hover,
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) button:not(.on):focus-visible {
   color: var(--th-ink) !important;
-  border-bottom-color: var(--th-line-3) !important;
+  background: rgba(90, 100, 190, .08) !important;
+}
+[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):hover,
+[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):focus-visible,
+[data-theme="dark"] .seg-slide:not(#layerSeg) button:not(.on):hover,
+[data-theme="dark"] .seg-slide:not(#layerSeg) button:not(.on):focus-visible {
+  color: var(--th-ink) !important;
+  background: var(--th-veil-1) !important;
 }
 
-/* 4e. 拖动经过的那一项：主色下划线（滑块撤掉后，落点预览得由它自己给）。
-   字色与字重 app.css 已经用 !important 定成主色 + 600，这里不重复。 */
-.seg-slide:not(#layerSeg) a.is-drag-over {
-  border-bottom-color: var(--th-violet) !important;
-}
-
-/* 4f. 选中项：主色文字 + 主色下划线 + 字重 600（颜色 / 形状 / 字重三重区分）。
-   对比度实测：浅色 #6a5ae0 压纸白 = 5.1:1，深色 #fff500 压 #17181b ≈ 15:1，都过 AA
-   （16px 正文需 4.5:1）。
-   注意这里**没有背景** —— 所以不需要像 B 版那样担心"对比度探针顺着祖先找背景"，
-   文字就是直接压页面底。 */
-.seg-slide:not(#layerSeg) a.on {
+/* 4e. 拖动经过的那一项：信号色字先「预现」（落点预览）。滑块本身在拖动
+   中不动，预览改由这一项自己给——和松手后滑块落上去的样子一致。 */
+.seg-slide:not(#layerSeg) a.is-drag-over,
+.seg-slide:not(#layerSeg) button.is-drag-over {
   background: transparent !important;
-  color: var(--th-violet) !important;
-  border-bottom-color: var(--th-violet) !important;
-  font-weight: 600;
+  color: var(--th-state) !important;
 }
 
-/* 4g. 触控目标：这一条在窄屏上是主要操作，按 44px 最小触控高度给
+/* 4f. 选中项：下划线由滑块给（见 4b），文字取信号色（--th-state）。
+   选中态不再用色块表达 —— 形状（下划线）+ 颜色（信号色字）已说清。
+   box-shadow 一并清掉：ak-theme 的 [data-theme=dark] .seg a.on 会往选中项底缘
+   压一条内阴影，与滑块下划线重复。 */
+.seg-slide:not(#layerSeg) a.on,
+.seg-slide:not(#layerSeg) button.on,
+.seg-slide:not(#layerSeg) .alt-switch-i.on {
+  background: transparent !important;
+  color: var(--th-state) !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 4g. 触控目标：这条在窄屏上是主要操作，按 44px 最小触控高度给
    （设计规范：触控目标 ≥44px）。只作用在 ≤620px，不与 mobile.css 的宽度布局冲突。 */
 @media (max-width: 620px) {
-  .seg-slide:not(#layerSeg) a {
+  .seg-slide:not(#layerSeg) a,
+  .seg-slide:not(#layerSeg) button {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
   }
 }
 
-/* 4h. 按下：下划线直接变成主色、字色提到正文级，并且**把过渡时长关掉** ——
-   按下必须即时给回执，松开才走 .18s 回到悬停/选中态。
-   比 hover 更进一档（hover 是 --th-line-3 发丝线，按下是主色线），所以按住看得出"按下去了"。
-   ⚠ 必须带主题前缀：不带的话权重 (1,3,1) 低于 hover 的 (1,4,1)，
-   而按住时元素**同时**处于 hover，hover 会继续赢，按下就完全没有回执（实测踩过）。 */
+/* 4h. 按下：信号色字 + 一层洗色**即时**回执（与 4e 的拖动预览同一套），并关掉过渡 ——
+   按下必须即时，松开才走 .18s 归位。
+   ⚠ 必须带主题前缀：不带的话权重低于 hover，而按住时元素**同时**处于 hover，
+   hover 会继续赢，按下就完全没有回执（实测踩过）。 */
 html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
-[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):active {
-  color: var(--th-violet) !important;
-  border-bottom-color: var(--th-violet) !important;
+html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) button:not(.on):active {
+  color: var(--th-state) !important;
+  background: rgba(90, 100, 190, .08) !important;
   transition-duration: 0s;
+}
+[data-theme="dark"] .seg-slide:not(#layerSeg) a:not(.on):active,
+[data-theme="dark"] .seg-slide:not(#layerSeg) button:not(.on):active {
+  color: var(--th-state) !important;
+  background: var(--th-veil-1) !important;
+  transition-duration: 0s;
+}
+
+/* 4i. 键盘焦点：贴着标签内圈收一圈主色环（浅面板 / 亮面板上都读得出）。 */
+.seg-slide:not(#layerSeg) a:focus-visible,
+.seg-slide:not(#layerSeg) button:focus-visible,
+.seg-slide:not(#layerSeg) .alt-switch-i:focus-visible {
+  outline: 2px solid var(--th-violet);
+  outline-offset: -2px;
 }
 
 /* ============================================================
@@ -264,28 +307,18 @@ html:not([data-theme="dark"]) .seg-slide:not(#layerSeg) a:not(.on):active,
 .ak-swapin .chip:nth-child(9)  { animation-delay: .34s; }
 .ak-swapin .chip:nth-child(10) { animation-delay: .375s; }
 
-/* 5e. 匹配度细条：换入时从 0 画到目标宽度（2026-10-03）
-   ============================================================
-   宽度值在模板写的 --w 上（app.css 的 .hud-progress > i 读它做常态宽度）；
-   这里只在带 .ak-swapin 钩子的换入容器里把它改成「从 0 起画」的 keyframe。
-   延迟 .12s：与 chip 的起步同窗。
-   fill both 的落点就是 var(--w)，与常态宽度一致，动画结束无跳变。 */
-.ak-swapin .hud-progress > i {
-  animation: ak-bar-fill .45s cubic-bezier(.22, .61, .36, 1) .12s both;
-}
-@keyframes ak-bar-fill {
-  from { width: 0; }
-  to   { width: var(--w, 0%); }
-}
+/* 5e.（2026-10-05BR 撤）匹配度细条 .hud-progress 的「换入从 0 画起」——
+   凭证面里匹配度改为顶行微标签（无进度条元素），ak-bar-fill 已随元素一并删除。 */
 
-/* 5f. 读数落定（2026-10-03）：数字滚完的一瞬染上主色，0.48s 后
-   交还给 0.6s 的颜色过渡退回墨色。「值已更新」的确认感，只作用于数字。
-   html 前缀只为压过深色主题里更高特异度的白色读数规则（focus.css
-   最后加载，同特异度下胜出）。 */
-html [data-count-key] { transition: color .6s ease; }
+/* 5f. 读数落定（2026-10-03）：数字滚完的一瞬染上强调色 + 一圈短辉，0.56s 后
+   交还给 0.6s 的颜色过渡退回墨色。2026-10-06BV：把「主色」换成 --th-state
+   （浅=主色蓝紫 / 深=信号黄）、并补一圈极短 text-shadow 辉光，让「值已更新」
+   的这一下更看得见（只作用于数字本身，容器仍不动）。 */
+html [data-count-key] { transition: color .6s ease, text-shadow .6s ease; }
 html [data-count-key].is-landed {
-  color: var(--th-violet);
-  transition: color .18s ease;
+  color: var(--th-state);
+  text-shadow: 0 0 10px var(--th-glow-v);
+  transition: color .16s ease, text-shadow .16s ease;
 }
 
 /* 5c. 方向感：往右点（fwd）新内容从**右**边进来，往左点则相反 ——
@@ -312,9 +345,8 @@ html [data-count-key].is-landed {
 
 @media (prefers-reduced-motion: reduce) {
   .ak-fade-in { animation: none; }
-  /* 5d/5e 的阶梯浮现与进度条填充同样关闭：细条直接呈现 --w 常态宽度 */
-  .ak-swapin .chip,
-  .ak-swapin .hud-progress > i { animation: none; }
+  /* 5d 的阶梯浮现同样关闭 */
+  .ak-swapin .chip { animation: none; }
 }
 
 /* 5b. 热阻标尺的指针：换活动档位时"自己滑到新坐标"
@@ -364,8 +396,10 @@ html [data-count-key].is-landed {
     margin-top: 4px;
     margin-bottom: 0;
   }
-  /* 活动状态那一行（模板里 style="…margin-bottom:22px…"） */
-  div:has(> .seg-slide) { margin-bottom: 12px !important; }
+  /* 控制条（模板 .ctl-strip：日期行 + 活动行）：矮视口收窄行距与页签上下内距，
+     给首屏多留一点余量。活动行已并入 hero 顶部，无需再按行给 margin。 */
+  .ctl-strip { gap: 8px; }
+  .ctl-row .daynav-item { padding-top: 4px; padding-bottom: 4px; }
 }
 
 /* ============================================================
@@ -581,13 +615,9 @@ details[open].ak-fold > summary::after {
         .outfit:has(input:checked) 主色描边权重更高，本来就该压过它。
    试过但没采用：右上角加一个 L 形角标（像取景器/仪表盘）。它在未选中卡上还不错，
    但选中卡已经有主色描边 + 左侧主色条 + 主色序号徽标 + 主色 CLO，再加一个黄角
-   就把"黄色只出现在状态与重点"这条用坏了 —— 一件装饰不能靠再加亮点来"提质感"。 */
-.outfit-head {
-  border-bottom: 1px solid var(--th-line);
-  padding-bottom: 7px;
-  margin-bottom: 4px;
-}
-
+   就把"黄色只出现在状态与重点"这条用坏了 —— 一件装饰不能靠再加亮点来"提质感"。
+   （2026-10-05BR：① 的头部分隔线随 .outfit-head 撤掉——凭证面里没有头部行，
+   规则删除；② 顶边光保留。） */
 .outfit {
   border-top-color: var(--th-line-3);
 }
@@ -724,7 +754,10 @@ html:not([data-theme="dark"]) .outfit:has(input:checked) {
    ⚠ 角标用 ::after —— ::before 已经被左侧主色条占用（第 10 节）。
    实测（相对 C2）：顶边改动 1.43% 像素、最大色差 181/255（深）/ 97（浅）；
    角标只有 0.03% 像素但色差 220 —— 典型的"小面积高对比"标记。
-   只作用于主卡；候选卡一律没有。 */
+   只作用于主卡；候选卡一律没有。
+   2026-10-04BB：角标内移 1px（top/right 由 -1px 改 0）——面板加了右下切角
+   （clip-path），角标的 border 若压在面板轮廓最外 1px 上会被切掉；内移后落在
+   轮廓内，取景角标在两种主题下都完整。 */
 html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
   border-top-color: var(--th-violet) !important;
 }
@@ -735,8 +768,8 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
 .outfit-first::after {
   content: "";
   position: absolute;
-  top: -1px;
-  right: -1px;
+  top: 0;
+  right: 0;
   width: 12px;
   height: 12px;
   border-top: 1px solid var(--th-violet);

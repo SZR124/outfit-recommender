@@ -7,6 +7,10 @@
    规范要点：圆角不超过 8px / 卡片带噪点 / 强调色仅用于功能高亮
    ============================================================ #}
 <!DOCTYPE html>
+{# 第三主题「热舒适日报 / 规格书」的**页面已下架**（2026-10-04，用户要求）。
+   文件全部保留（ak-report.css / ak-scheme.js / index.html 的 report 分支都在），
+   只是在这里断开：主题不再打到 <html> 上，页面永远走默认的浅/深结构。
+   恢复 = 把下面的 data-theme="report" 条件加回来。 #}
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -22,20 +26,19 @@
 <link href="{{ url_for('static', filename='css/ak-layout.css', v=config.ASSET_V) }}" rel="stylesheet">
 <link href="{{ url_for('static', filename='css/mobile.css', v=config.ASSET_V) }}" rel="stylesheet">
 <link href="{{ url_for('static', filename='css/focus.css', v=config.ASSET_V) }}" rel="stylesheet">
-{# 第三主题「指挥终端」：全部规则挂 [data-theme="tactical"]，浅色/深色零影响；
-   排在最后加载，同特异度时胜出。回退 = 删这一行。 #}
-<link href="{{ url_for('static', filename='css/ak-tactical.css', v=config.ASSET_V) }}" rel="stylesheet">
+{# 第三主题「热舒适日报」样式表：页面已下架，故不再加载（文件保留在
+   static/css/ak-report.css）。恢复 = 取消下面这行注释。 #}
+{# <link href="{{ url_for('static', filename='css/ak-report.css', v=config.ASSET_V) }}" rel="stylesheet"> #}
 
   {# 主题：必须在样式表之前、且在首次绘制前同步执行，否则深色用户会先看到一帧白屏。
-     三档：浅色（默认）/ 深色 dark / 指挥终端 tactical。
+     两档：浅色（默认）/ 深色 dark（日报档已下架）。
      只做一件事：把 localStorage 里的选择打到 <html data-theme>。
      写在 <head> 里（不 defer）是刻意的，逻辑本身在 js/theme.js。 #}
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('theme');
-        if (t === 'dark' || t === 'tactical') {
-          document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
         }
       } catch (e) { /* 隐私模式下读不到就按浅色渲染 */ }
     })();
@@ -95,12 +98,8 @@
           <circle cx="12" cy="12" r="4.2"/>
           <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
         </svg>
-        {# 第三档「指挥终端」：终端提示符 >_ #}
-        <svg class="icon-term" width="15" height="15" viewBox="0 0 24 24"
-             fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 6l5 6-5 6M12 18h8"/>
-        </svg>
+        {# 第三档「热舒适日报」图标已随页面下架撤掉（文件保留在 ak-report.css）；
+           恢复 = 把这段 <svg class="icon-report"> 加回来，并在 theme.js 里恢复三档循环 #}
       </button>
       {% if current_user %}
         <span class="user-tag">{{ current_user.username }}</span>
@@ -402,6 +401,9 @@ document.addEventListener('click', function (e) {
 <script src="{{ url_for('static', filename='js/ak-seg-drag.js', v=config.ASSET_V) }}"></script>
 {# 提示条自动收起（服务端 flash 没有计时器，见 js/ak-flash.js） #}
 <script src="{{ url_for('static', filename='js/ak-flash.js', v=config.ASSET_V) }}"></script>
+{# 规格书主题的方案切换（只在日报分支存在 #recSegs 时生效；换内容后需要重跑，
+   已加入 ak-activity.js 的 RERUN 名单） #}
+<script src="{{ url_for('static', filename='js/ak-scheme.js', v=config.ASSET_V) }}"></script>
 {# 背景鼠标视差：一次性安装、不进 ak-activity.js 的 RERUN 列表——
    它把 ±3px 写到 <html> 的 CSS 变量上，换内容不影响；触屏/减弱动效下不装。 #}
 <script src="{{ url_for('static', filename='js/ak-parallax.js', v=config.ASSET_V) }}"></script>

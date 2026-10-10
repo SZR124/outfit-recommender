@@ -32,7 +32,7 @@
  *
  *   读数滚动（count-up）与标尺 FLIP 同一套三段式：换之前 countSnapshot()
  *   采旧值 → 插入同一帧 pinCounts() 把新读数摁在旧值上 → rerun 回调里
- *   releaseCounts() 起 ~420ms easeOutCubic 滚到终值，终值落回服务端原文
+ *   releaseCounts() 起 ~560ms easeOutCubic 滚到终值，终值落回服务端原文
  *   （含正负号与小数位格式）。模板给参与滚动的读数包了
  *   [data-count-key][data-count][data-dec]；折叠区/明细表里的数字一律没有。
  *   首屏没有 snapshot（不滚），prefers-reduced-motion 下直接落终值。
@@ -236,7 +236,7 @@
      theme.js 也不重跑：主题按钮在 .th-in 之外，没被换掉，
      重跑会把同一个按钮绑两次，一次点击切两下 = 看着没反应。 */
   var RERUN = ['location.js', 'outfit.js', 'ak-layout.js', 'ak-activity.js',
-               'ak-seg-drag.js', 'ak-flash.js'];
+               'ak-seg-drag.js', 'ak-flash.js', 'ak-scheme.js'];
 
   /* 这些脚本的源码在页面加载后先取进内存，换内容时用**内联脚本同步执行**。
      为什么要同步：整块 DOM 重建与两栏变换必须落在同一帧里。
@@ -342,6 +342,47 @@
     return out;
   }
 
+  /* ---------------- 搭配卡「目标竖标」FLIP（2026-10-04AV） ----------------
+     构成带里的目标竖标（.clo-target 与条下标签 .clo-target-label）是 inline 的
+     left: X%；X 随活动档位的 axis_max 变化。换内容时元素被整棵替换，新元素的
+     left 直接就是新值——CSS 过渡没有「旧位置」这个起点，于是会「瞬移」。
+     与热阻标尺同一套三段式：换之前量旧 px → 插入同帧摁回旧位置（关过渡）→
+     rerun 回调里放开、由 CSS 过渡滑到新坐标。
+     ⚠ 与标尺不同：标尺的位置来自样式表里的 left: var(--p)，而这里 left 是模板
+     写在 inline style 上的百分比——清空 style.left 会把百分比一起丢掉，
+     所以放开时要显式把原值写回去。 */
+  function cloPositions() {
+    var t = document.querySelector('.clo-target');
+    if (!t) return null;
+    var axis = t.closest('.clo-axis');
+    if (!axis) return null;
+    var x0 = axis.getBoundingClientRect().left;
+    return { x: Math.round((t.getBoundingClientRect().left - x0) * 100) / 100 };
+  }
+
+  function pinCloTargets(prev) {
+    var pinned = [];
+    if (!prev) return pinned;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.clo-target, .clo-target-label'),
+      function (el) {
+        pinned.push({ el: el, orig: el.style.left });
+        /* 与 innerHTML 同一任务里设好：这一帧竖标就在**旧**位置，
+           不会先闪到新位置再滑回来。 */
+        el.style.transition = 'none';
+        el.style.left = prev.x + 'px';
+      });
+    return pinned;
+  }
+
+  function releaseCloTargets(pinned) {
+    pinned.forEach(function (p) {
+      void p.el.offsetWidth;        // 起点已在上面提交，这里再稳一次
+      p.el.style.transition = '';
+      p.el.style.left = p.orig;     // 交回模板的 left: X% → 过渡滑过去
+    });
+  }
+
   /* ---------------- 读数滚动（count-up）----------------
      与标尺 FLIP 同一套三段式：snapshot 旧值 → 插入同帧摁在旧值上 →
      rerun 回调里起滚动。值从模板的 data-count / data-dec 上取
@@ -382,18 +423,19 @@
     return pinned;
   }
 
-  /** 放开：~420ms easeOutCubic 滚到终值，最后落回服务端原文。
-      落定时给一记 .is-landed（focus.css 5f）：数字闪一下主色再回到墨色，
+  /** 放开：~560ms easeOutCubic 滚到终值，最后落回服务端原文。
+      2026-10-06BV：时长 420→560ms——数字滚动更从容、更「看得见」。
+      落定时给一记 .is-landed（focus.css 5f）：数字闪一下主色 + 一圈短辉再回到墨色，
       是「值已更新」的确认感——动效只加在数字上，容器仍然不动。 */
   function land(el) {
     el.classList.add('is-landed');
-    setTimeout(function () { el.classList.remove('is-landed'); }, 480);
+    setTimeout(function () { el.classList.remove('is-landed'); }, 560);
   }
 
   function releaseCounts(pinned, dur) {
     if (!pinned.length) return;
     var t0 = performance.now();
-    dur = dur || 420;
+    dur = dur || 560;
     function step(now) {
       var p = Math.min(1, (now - t0) / dur);
       var k = 1 - Math.pow(1 - p, 3);
@@ -434,6 +476,7 @@
     if (holder) holder.classList.add('ak-swapin');
     var st = collectState();
     var rulerPrev = rulerPositions();      // 换之前的指针位置（FLIP 用）
+    var cloPrev = cloPositions();          // 换之前的目标竖标位置（FLIP 用）
     var countPrev = countSnapshot();       // 换之前的读数值（滚动用）
     shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
     shell.innerHTML = freshShell.innerHTML;
@@ -442,6 +485,7 @@
        否则先看到内容停在终点、再跳回起点滑一次（app.css 的注释里踩过这个坑）。 */
     shell.setAttribute('data-akdir', dir === 'back' ? 'back' : 'fwd');
     var pinned = pinRulers(rulerPrev);     // 与上一行同一帧：指针先落在旧位置
+    var cloPinned = pinCloTargets(cloPrev); // 同帧：目标竖标先落在旧位置
     var countPinned = pinCounts(countPrev); // 同帧：读数先显示旧值
     /* 不要设 data-navdir：见上面 applyContent 的说明，那条动画会在内容画出去
        之后才被 .ak-swap 触发，反而制造一次闪。顺带清掉上一页的残留。 */
@@ -451,6 +495,7 @@
     rerunScripts(function () {
       applyState(st);
       releaseRulers(pinned);               // 指针滑到新坐标
+      releaseCloTargets(cloPinned);        // 目标竖标滑到新坐标
       releaseCounts(countPinned);          // 读数滚动到新值
       window.scrollTo(0, y);
     });

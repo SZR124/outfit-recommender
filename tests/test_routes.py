@@ -103,7 +103,8 @@ class TestIndexWeatherDegradation(unittest.TestCase):
         self.assertEqual(resp.status_code, 200, "日报摘要缺失时不应 500")
         body = resp.get_data(as_text=True)
         self.assertIn("气象接口未返回当日天气摘要", body)
-        self.assertIn("ERROR", body)
+        # 降级分支的面板标题（原为英文微标 "ERROR"，2026-10-04 去英文后改成中文标题断言）
+        self.assertIn("无法获取气象数据", body)
 
     def test_weather_error_degrades(self):
         """气象接口整体失败 → 仍是 200，且只给面向用户的短句。"""

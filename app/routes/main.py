@@ -68,8 +68,13 @@ def index():
         }
 
         # 标签栏数据：只保留接口实际返回了摘要的日子
+        # short 是零填充的「月-日」（MM-DD）；long 是不补零的「月日」（如 10月4日），
+        # 供页签「选中即弹出」显示具体日期——常态页签只显示标签（昨天/今天/明天），
+        # 只有当前选中的那枚再多出这个具体日期。三者（label/date/short/long）同源。
         day_cards = [
-            {"key": k, "label": DAY_LABELS[k], "date": by_key[k].date_label}
+            {"key": k, "label": DAY_LABELS[k],
+             "date": by_key[k].date_label, "short": by_key[k].date_short,
+             "long": by_key[k].date_md}
             for k in DAY_ORDER
             if by_key[k] is not None
         ]

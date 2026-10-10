@@ -193,6 +193,33 @@ class DailySummary:
             return self.date
         return f"{d.month}月{d.day}日 {self.weekday_cn}"
 
+    @property
+    def date_short(self) -> str:
+        """如「09-23」（零填充的「月-日」）。
+
+        供日期切换页签用的紧凑写法：页签只有一行的宽度，
+        「9月23日 周三」排不下三枚，故页签里只留「昨天 09-23」。
+        """
+        try:
+            d = dt.date.fromisoformat(self.date)
+        except (ValueError, TypeError):
+            return ""
+        return f"{d.month:02d}-{d.day:02d}"
+
+    @property
+    def date_md(self) -> str:
+        """如「9月23日」（不补零的「月日」）。
+
+        供日期切换页签的「选中即弹出」用：常态页签只显示标签，选中的那枚
+        再补出具体日期。取「月日」而非「月日 周X」——页签一行要放三枚，
+        周几已由页签 title（date_label）兜底，故这里只留最短的可读日期。
+        """
+        try:
+            d = dt.date.fromisoformat(self.date)
+        except (ValueError, TypeError):
+            return ""
+        return f"{d.month}月{d.day}日"
+
     def to_weather(self, city_name: str | None = None) -> Weather:
         """
         转换为 Weather，供推荐流水线直接复用。

@@ -89,7 +89,7 @@ form.ak-2col {
   background: var(--th-surface);
 }
 .ak-aside .sect::before { display: none; }
-.ak-aside .sect::after { background: var(--th-line-2); }
+/* （2026-10-05BM：原 `.ak-aside .sect::after { background: var(--th-line-2) }` 同上去灰还金。） */
 
 /* 热阻链条竖排：一环一行、读数右对齐——比横排好读 */
 .ak-aside .strip {
@@ -123,15 +123,14 @@ form.ak-2col {
 .ak-main .chip, .ak-aside .chip,
 .ak-main .pill, .ak-aside .pill { border-radius: 2px; box-shadow: none; }
 
+/* ---------------- 卡片材质：玻璃（2026-10-05BM 还原） ----------------
+   原来这里把主/副栏所有卡片拍成「发丝线 + 实底」——background-image: none 关掉了
+   顶光渐变、backdrop-filter: none 关掉了背景模糊，卡片因此完全不通透。本轮按用户
+   「液态玻璃」还原：这里只保留圆角（走 --th-r-lg 令牌，浅深各 10px），材质交回
+   base .panel / .hero 的玻璃规则；高光、半透明、模糊、投影都不再被覆盖。 */
 .ak-main .panel, .ak-main .outfit, .ak-main .note,
 .ak-aside .panel, .ak-aside .note {
-  border-radius: 2px;
-  /* 顶光渐变只在深色被关掉过，浅色还留着——同一种卡片两个主题两种材质。
-     这里一起关掉，材质统一为「发丝线 + 实底」，高光交给背景。 */
-  background-image: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  border-radius: var(--th-r-lg);
 }
 
 /* METRIC-TIGHTEN：主栏变窄后第 6 项指标（降水）会掉到第二行。
@@ -235,8 +234,9 @@ form.ak-2col {
 }
 .ak-aside > .sect::before,
 .ak-aside > .ak-hover > .sect::before { display: none; }
-.ak-aside > .sect::after,
-.ak-aside > .ak-hover > .sect::after { background: var(--th-line-2); }
+/* （2026-10-05BM：原 `.ak-aside > .sect::after { background: var(--th-line-2) }`
+   把分节头的**金色渐隐收尾线**涂成了中性灰——用户要的「黄线」之一。删除后回到
+   base .sect::after 的金色渐隐线（浅色金、深色信号黄，见 app.css 头注）。） */
 .ak-aside > .ak-hover > .sect { margin-bottom: 0; }
 
 /* 副栏内的折叠条：与标题同宽同边距，视觉上成为它的下一行。
@@ -665,9 +665,6 @@ form.ak-2col {
    四个值保持一致，所以之前消掉的色带不会回来。 */
 [data-theme="dark"] {
   --th-solid: #23262a;
-  --th-surface: #23262a;
-  --th-surface-2: #23262a;
-  --th-surface-3: #23262a;
 }
 /* 浮层需要轻微可辨：给一点极淡的提亮 + 阴影，避免和卡片完全溶在一起。
    材质与弹窗一致：毛玻璃（半透明 + 背景模糊），比正文卡片更实一点。 */
