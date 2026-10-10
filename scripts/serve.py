@@ -46,7 +46,20 @@ OUT_FILE = LOG_DIR / "server.out"
 TASK_NAME = "OutfitRecommender"
 
 HOST = os.getenv("HOST", "127.0.0.1")
+# 固定端口文件。logs/ 已被 gitignore，所以这是**本机**设置、不会进版本库。
+# 端口优先级：--port > 环境变量 PORT > 这个文件 > 5000。
+PIN_FILE = LOG_DIR / "serve.port"
 PORT = int(os.getenv("PORT", "5000"))
+
+
+def pinned_port() -> int | None:
+    """读固定端口；文件不存在或内容非法都返回 None（由调用方回落 5000）。"""
+    try:
+        if PIN_FILE.exists():
+            return int(PIN_FILE.read_text(encoding="utf-8").strip())
+    except (ValueError, OSError):
+        pass
+    return None
 
 
 # ----------------------------------------------------------------------
@@ -205,7 +218,9 @@ def install() -> int:
     """注册为计划任务：开机自启，由系统托管。"""
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     py = sys.executable
-    cmd = f'"{py}" "{ROOT / "run.py"}"'
+    # 走 serve.py 的 foreground，而不是直接 run.py —— 这样计划任务也会遵循固定端口；
+    # 直接跑 run.py 的话它只会用自己默认的 5000，和固定端口对不上。
+    cmd = f'"{py}" "{ROOT / "scripts" / "serve.py"}" foreground'
     r = subprocess.run(
         ["schtasks", "/Create", "/TN", TASK_NAME, "/TR", cmd,
          "/SC", "ONLOGON", "/RL", "LIMITED", "/F"],
@@ -231,12 +246,32 @@ def uninstall() -> int:
 
 # ----------------------------------------------------------------------
 def main() -> int:
+    global PORT
     ap = argparse.ArgumentParser(description="服务进程管理")
     ap.add_argument("action",
                     choices=["start", "stop", "restart", "status", "logs",
                              "install", "uninstall", "foreground"])
     ap.add_argument("-n", "--lines", type=int, default=30, help="logs 显示行数")
+    ap.add_argument("-p", "--port", type=int,
+                    help="端口；给了就**固定下来**（写进 logs/serve.port，以后不带参数也用它）")
+    ap.add_argument("--unpin", action="store_true",
+                    help="清除固定端口（回到环境变量或 5000）")
     args = ap.parse_args()
+
+    if args.unpin:
+        PIN_FILE.unlink(missing_ok=True)
+        print("  已清除固定端口")
+    if args.port:
+        PORT = args.port
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        PIN_FILE.write_text(str(PORT), encoding="utf-8")
+        print(f"  端口已固定为 {PORT}（{PIN_FILE}）")
+    elif os.getenv("PORT"):
+        PORT = int(os.environ["PORT"])
+    else:
+        PORT = pinned_port() or PORT
+    if args.action in ("start", "restart", "foreground", "install"):
+        print(f"  使用端口 {PORT}")
 
     if args.action == "start":
         return start()
