@@ -100,6 +100,14 @@
     var shown = primary.querySelector('.outfit');
     if (shown === picked) return;   // 选的就是当前首位的，无需搬运
 
+    /* 2026-10-10L：合计热阻要像切日期那样**滚**一下，而不是「啪」地跳过去。
+       切日期走 ak-activity.js 的换内容管线（自带 count-up），而这里只搬 DOM，
+       所以手动接一次：先记下现在屏幕上显示的那个值（旧卡片的总数），搬完把新卡片
+       的读数摁回旧值、再滚到它自己的终值 —— 复用同一套 easing 与落定辉光（5f）。
+       取不到旧值（首屏 / 旧卡片没有读数）就不滚，退回原来的直接显示。 */
+    var oldNum = shown ? shown.querySelector('[data-count-key]') : null;
+    var from = oldNum ? parseFloat(oldNum.textContent) : NaN;
+
     // 首位那张退回备选区，选中这张上位
     if (shown) {
       shown.classList.remove('outfit-first');
@@ -114,6 +122,12 @@
     picked.classList.remove('is-relock');
     void picked.offsetWidth;
     picked.classList.add('is-relock');
+
+    /* 与上面的搬运同一个任务里执行：先摁回旧值再放开，中间画不出一帧新值 */
+    if (window.__akRollTo) {
+      var newNum = picked.querySelector('[data-count-key]');
+      if (newNum) window.__akRollTo(newNum, from);
+    }
 
     syncSwitcher(true);
   });

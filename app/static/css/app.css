@@ -2331,7 +2331,24 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   background: rgba(255, 255, 255, .6);
   color: var(--th-ink-2);
 }
-.loc-status.is-busy { color: var(--th-ink-2); }
+/* 2026-10-10L：地区切换的加载态。状态条前一枚**转环**（复用全局 th-spin），
+   等的是「新地点现取一次天气」（实测冷启动 ~1.97s），所以要一直挂着。
+   用 display:flex（不是 inline-flex）——状态条要保持原来的整宽条形状。
+   面板里的控件由 js/location.js 的 setBusy() 逐个 disabled，这里只补视觉降档；
+   不写 pointer-events:none —— 那会让点击穿透到底下的元素，触发「点外面关面板」
+   的document 委托，切换途中面板被自己关掉。 */
+.loc-status.is-busy { display: flex; align-items: center; gap: 8px; }
+.loc-status.is-busy::before {
+  content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid var(--th-line-2); border-top-color: var(--th-violet);
+  animation: th-spin .7s linear infinite;
+}
+.loc-panel.is-busy .loc-sec,
+.loc-panel.is-busy .loc-foot { opacity: .5; }
+@media (prefers-reduced-motion: reduce) {
+  /* 去掉旋转、保留静止圆环（仍表示「进行中」），与 .btn.is-pending 同一处理 */
+  .loc-status.is-busy::before { animation: none; }
+}
 .loc-status.is-ok {
   color: #2c6b55;
   border-color: rgba(63, 158, 124, .3);

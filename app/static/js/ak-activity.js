@@ -452,14 +452,34 @@
     requestAnimationFrame(step);
   }
 
+  /* 2026-10-10L：把「读数滚动」对外开放一格，供**切换搭配**复用（js/outfit.js）。
+     换搭配只是把卡片节点在 #outfitPrimary / #outfitRest 之间搬一下，不走换内容管线，
+     所以那个 0.81 clo 一直是「啪」地跳过去，而切日期时它会滚 —— 用户问
+     「切换今日搭配的时候数字 clo 为什么不是和切换日期一样的跳动」。
+     el = 目标读数元素；from = 换之前屏幕上显示的那个值（取的是旧卡片的总数）。
+     同一帧里先摁到 from 再放开，所以不会闪出新值。 */
+  window.__akRollTo = function (el, from) {
+    if (!el || !isFinite(from)) return;
+    var dec = parseInt(el.getAttribute('data-dec') || '2', 10);
+    var target = el.getAttribute('data-count');
+    var to = parseFloat(target);
+    if (target === null || isNaN(to)) return;
+    if (reduce) { el.textContent = target; return; }
+    el.textContent = fmtCount(from, dec, target);
+    releaseCounts([{ el: el, from: from, to: to, dec: dec, target: target }]);
+  };
+
   /** 把新页的内容搬进当前文档。失败（结构对不上）就退回整页跳转。
       dir：'fwd'（往右点）/ 'back'（往左点），只用来决定入场从哪一侧进来。
-      param：这次切换动的是哪个查询参数（activity / day），决定变化块集合。 */
-  function applyContent(html, y, dir, param) {
+      param：这次切换动的是哪个查询参数（activity / day），决定变化块集合。
+      onDone：可选回调。内容换完回调 true；结构对不上要整页跳转时回调 false
+              （2026-10-10L 为「地区切换」加的：它要等内容就位再收尾/关面板）。 */
+  function applyContent(html, y, dir, param, onDone) {
     var shell = document.querySelector('.th-in');
     var fresh = new DOMParser().parseFromString(html, 'text/html');
     var freshShell = fresh.querySelector('.th-in');
     if (!shell || !freshShell) {           // 页面结构变了：不猜，直接整页加载
+      if (onDone) onDone(false);
       window.location.href = window.location.href;
       return;
     }
@@ -498,12 +518,13 @@
       releaseCloTargets(cloPinned);        // 目标竖标滑到新坐标
       releaseCounts(countPinned);          // 读数滚动到新值
       window.scrollTo(0, y);
+      if (onDone) onDone(true);            // 内容已就位（2026-10-10L：供 location.js 收尾）
     });
   }
 
   /** 取新页 → 换内容。失败退回整页跳转。 */
   var seq = 0;                     // 每次请求一个序号：后到的意图作废先到的
-  function swapTo(url, dir, param) {
+  function swapTo(url, dir, param, onDone) {
     var my = ++seq;
     /* 方向只对「下一次真正的页面加载」有用（比如用户随后按 F5）：
        那时 base.html 的 <head> 脚本会读到它、在首次绘制前打到 html[data-navdir]，
@@ -520,14 +541,22 @@
         /* 位置在写入前一刻取，才是用户真正看到的滚动位置。 */
         setTimeout(function () {
           if (my !== seq) return;
-          applyContent(html, window.scrollY, dir, param);
+          applyContent(html, window.scrollY, dir, param, onDone);
         }, 0);
       })
       .catch(function () {
         if (my !== seq) return;
+        if (onDone) onDone(false);
         window.location.href = url;      // 约束③：拿不到就整页跳转，功能不丢
       });
   }
+
+  /* 2026-10-10L：把换内容对外开放一格，供**地区切换**复用（js/location.js）——
+     切地区原来在 POST 之后 `window.location.href = pathname` 整页重载：白屏、掉页面
+     状态，还把「新地点冷天气请求」那 ~1.7s 变成一次刷新（实测整页 1.97s，缓存热时
+     只要 0.26s）。改走这条管线后不重载、不白屏，内容原地换上。
+     onDone(ok)：内容换完 true / 要退回整页跳转 false。 */
+  window.__akSwapTo = swapTo;
 
   /* 约束②：window 跨文档重建保留，这里的钩子只能装一次，
      而且必须通过 __akActivityLive 取**当前**这一轮的节点，

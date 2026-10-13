@@ -41,39 +41,61 @@
   var activeIndex = -1;
   var currentResults = [];
 
-  /* ---------------- 面板开合 ---------------- */
+  /* ---------------- 面板开合 ----------------
+     2026-10-10L：节点一律**现取**，不闭包。本文件在 ak-activity.js 的 RERUN 名单里，
+     而面板就长在 .th-in 里面 —— 换一次内容，这一整棵都会被换新。原来「切地区必整页
+     重载」，重载后天然是新节点；现在切地区也走换内容管线、不再重载，就必须自己认。 */
   function openPanel() {
-    panel.hidden = false;
-    toggle.setAttribute('aria-expanded', 'true');
-    setTimeout(function () { if (input) input.focus(); }, 30);
+    var p = document.getElementById('locPanel');
+    var t = document.getElementById('locToggle');
+    if (!p) return;
+    p.hidden = false;
+    if (t) t.setAttribute('aria-expanded', 'true');
+    setTimeout(function () {
+      var inp = document.getElementById('locInput');
+      if (inp) inp.focus();
+    }, 30);
   }
 
   function closePanel() {
-    panel.hidden = true;
-    toggle.setAttribute('aria-expanded', 'false');
+    var p = document.getElementById('locPanel');
+    var t = document.getElementById('locToggle');
+    if (p) p.hidden = true;
+    if (t) t.setAttribute('aria-expanded', 'false');
   }
 
   toggle.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (panel.hidden) openPanel(); else closePanel();
+    var p = document.getElementById('locPanel');
+    if (!p) return;
+    if (p.hidden) openPanel(); else closePanel();
   });
 
-  document.addEventListener('click', function (e) {
-    if (panel.hidden) return;
-    if (panel.contains(e.target) || toggle.contains(e.target)) return;
-    closePanel();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !panel.hidden) closePanel();
-  });
+  /* document 级委托**只能装一次**：本文件会被重跑，多装一套就每换一次内容多一层
+     （同样是原来靠整页重载掩盖掉的）。委托里也现取节点。 */
+  if (!window.__akLocHooks) {
+    window.__akLocHooks = true;
+    document.addEventListener('click', function (e) {
+      var p = document.getElementById('locPanel');
+      var t = document.getElementById('locToggle');
+      if (!p || !t || p.hidden) return;
+      if (p.contains(e.target) || t.contains(e.target)) return;
+      p.hidden = true;
+      t.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('keydown', function (e) {
+      var p = document.getElementById('locPanel');
+      if (e.key === 'Escape' && p && !p.hidden) closePanel();
+    });
+  }
 
   /* ---------------- 状态提示 ---------------- */
   function setStatus(text, kind) {
-    if (!statusEl) return;
-    statusEl.textContent = text || '';
-    statusEl.className = 'loc-status' + (kind ? ' is-' + kind : '');
-    statusEl.hidden = !text;
+    var el = document.getElementById('locStatus') || statusEl;
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'loc-status' + (kind ? ' is-' + kind : '');
+    el.hidden = !text;
   }
 
   /* ---------------- 提交位置 ---------------- */
@@ -84,8 +106,22 @@
     return m ? m.getAttribute('content') : '';
   }
 
+  /* 2026-10-10L：切换期间的加载态。真正的等待来自「新地点要现取一次天气」
+     （实测整页重载冷启动 ~1.97s，缓存热只要 0.26s），所以状态一直挂到**内容就位**
+     为止，而不是拿到 200 就报成功。setBusy 把面板锁住（按钮/输入禁用 + 降透明度），
+     避免等待期间连点。 */
+  function setBusy(on) {
+    var p = document.getElementById('locPanel');
+    if (!p) return;
+    p.classList.toggle('is-busy', !!on);
+    Array.prototype.forEach.call(p.querySelectorAll('button, input'), function (el) {
+      el.disabled = !!on;
+    });
+  }
+
   function submitLocation(payload) {
     setStatus('正在切换…', 'busy');
+    setBusy(true);
     return fetch('/location/set', {
       method: 'POST',
       headers: {
@@ -97,14 +133,32 @@
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
       .then(function (res) {
         if (!res.ok || !res.data.ok) {
+          setBusy(false);
           setStatus(res.data.error || '切换失败，请重试', 'error');
           return;
         }
-        setStatus('已切换到 ' + (res.data.label || res.data.location.name), 'ok');
-        // 重新载入，让服务端用新位置重建推荐（含三日天气与穿搭）
-        setTimeout(function () { window.location.href = window.location.pathname; }, 260);
+        var label = res.data.label || (res.data.location && res.data.location.name) || '';
+        setStatus('正在切换到 ' + label + '…', 'busy');
+        var done = function (ok) {
+          setBusy(false);
+          if (ok) { setStatus('已切换到 ' + label, 'ok'); closePanel(); }
+          else { setStatus('切换失败，正在重载…', 'error'); }
+        };
+        /* 不再整页重载（原来：`window.location.href = pathname` → 白屏 + 掉页面状态，
+           还把新地点的冷天气请求变成一次刷新）。改走 ak-activity.js 那套换内容管线
+           —— 和切日期同一条路，内容原地换上。保留当前查询串（day / activity），
+           这样地址与内容始终一致，用户选的日期也不会被重置。
+           页面没有那套管线（拿不到 __akSwapTo）时退回整页重载，功能不丢。 */
+        if (window.__akSwapTo) {
+          window.__akSwapTo(window.location.href, 'fwd', null, done);
+        } else {
+          window.location.reload();
+        }
       })
-      .catch(function () { setStatus('网络异常，切换失败', 'error'); });
+      .catch(function () {
+        setBusy(false);
+        setStatus('网络异常，切换失败', 'error');
+      });
   }
 
   /* ---------------- 结果渲染 ---------------- */

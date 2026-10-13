@@ -79,7 +79,14 @@
     if (!panel || !window.IntersectionObserver) return;
     io = new IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting;
-      if (!visible) kick();                 // 离屏 → 在 frame 里把目标清零
+      /* 2026-10-10N：可见性变化的**两个方向**都要推一帧。
+         原来只在「不可见」那一侧 kick()：换内容时面板被整棵替换，旧节点脱离文档
+         会让观察器先报一次 isIntersecting=false（visible 被置否），新节点稍后再报回
+         true —— 而那一侧没人推帧。若那一瞬正好没有 pointermove，卡片就停在平放状态
+         不跟手，要等下一次移动才恢复（用户反馈「偶尔卡片随鼠标转的效果没了」，
+         且提到切活动之后）。改成无条件 kick()：变成不可见 → 目标清零（回正）；
+         变回可见 → 立刻按上一次指针位置重新跟上。 */
+      kick();
     }, { threshold: 0 });
     io.observe(panel);
   }
