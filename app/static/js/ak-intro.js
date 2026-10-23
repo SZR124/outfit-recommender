@@ -1,4 +1,4 @@
-/*
+﻿/*
  * 启动页（冷嘎措：湖面升起 → 雪山全景）
  * ------------------------------------------------------------------
  * 播放时机（用户定的）：
@@ -76,6 +76,16 @@
     if (mq && mq('(prefers-reduced-motion: reduce)').matches) return;
 
     if (!shouldPlay()) return;
+
+    /* 按主题选片源：深色 = 赛里木湖日出，浅色 = 冷嘎措雪山。
+       ⚠ 在这里才设 src —— 模板里只有 data-src-*，所以站内跳转/不放片头时
+         浏览器一个字节都不会去拉（两条片源各 18~19MB）。
+       ⚠ data-theme 由 base.html 的 <head> 内联脚本在首绘前就打到 <html> 上，
+         这里读到的一定是最终主题，不会出现"先放错片"再切换。 */
+    var theme = document.documentElement.getAttribute('data-theme') === 'dark'
+      ? 'dark' : 'light';
+    var src = video.getAttribute('data-src-' + theme);
+    if (src) video.setAttribute('src', src);
 
     markSeen();
     layer.classList.add('is-ready');

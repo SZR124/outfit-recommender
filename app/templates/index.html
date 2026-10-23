@@ -5,16 +5,28 @@
    登录 / 注册 / 衣柜 / 4xx / 5xx 都不会弹开屏。用户：「只有进入需要入场，其他不用」。 #}
 {% block ak_intro %}
 <div class="ak-intro" id="akIntro" role="dialog" aria-label="系统启动动画" aria-modal="true">
-  {# ⚠ 不写 autoplay：站内跳转时不该去拉那 23MB 视频。由 ak-intro.js 判断该放之后
-     才 video.play()，那时才开始加载。preload="none" 同理。 #}
+  {# ⚠ 不写 autoplay、preload="none"：站内跳转时不该去拉那 20MB 视频。
+     由 ak-intro.js 判断该放之后才设 src + play()，那时才开始加载。
+  {# 两套片源按主题二选一（深色用赛里木湖日出，浅色用冷嘎措雪山）：
+     src 由 ak-intro.js 按 <html data-theme> 选，只加载选中那一条。 #}
   <video class="ak-intro-video" id="akIntroVideo" muted playsinline preload="none"
-         src="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"></video>
-  {# 开屏文案：慢慢浮现 → 完全显示后停 2s → 淡出，正好接上视频 8.4s 的镜头加速。
-     文案对仗："今天，你穿得舒服吗？" 是直给的提问；"冷暖自知" 出自禅宗，
-     意为体感只有自己知道 —— 正对上本项目「按个人历史校准目标热阻」的内核。 #}
-  <div class="ak-intro-text" aria-hidden="true">
+         data-src-light="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"
+         data-src-dark="{{ url_for('static', filename='video/sayram-intro.mp4', v=config.ASSET_V) }}"></video>
+  {# 开屏文案：慢慢浮现 → 完全显示后停 1~2s → 随镜头加速淡出。
+     深色与浅色用不同的句子（用户：黑暗模式的启动应该和白天不一样），
+     但节奏逻辑相同 —— 具体时间点分别在 focus.css 里按两条成片的加速点排。 #}
+  <div class="ak-intro-text ak-intro-text-light" aria-hidden="true">
+    {# 浅色：直给的提问 + "冷暖自知"（禅宗语，体感只有自己知道，
+       正对上本项目「按个人历史校准目标热阻」的内核） #}
     <p class="ak-intro-q">今天，你穿得舒服吗？</p>
     <p class="ak-intro-sub">冷 暖 自 知</p>
+  </div>
+  <div class="ak-intro-text ak-intro-text-dark" aria-hidden="true">
+    {# 深色：赛里木湖拍的是日出前那一刻。"天亮前，最冷" 既是常识
+       （日出前后气温最低），也正是热舒适问题的命题；"先知冷暖" 双关
+       —— 先知道冷暖，也是对温度的先知。 #}
+    <p class="ak-intro-q">天亮前，最冷</p>
+    <p class="ak-intro-sub">先 知 冷 暖</p>
   </div>
   <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
 </div>

@@ -1094,10 +1094,13 @@ details.ak-fold,
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: url("../img/terrain-atlas.svg?v=2026-10-23N");
+  /* 深色模式的底：赛里木湖日出（成片末帧，与开屏视频同源）。
+     原先是 terrain-atlas.svg 等高线，按用户「黑暗模式也用照片」的取向换掉；
+     等高线图仍留在仓库里，要恢复把下面这行改回 url("../img/terrain-atlas.svg")。 */
+  background-image: url("../img/bg-sayram-dark.jpg?v=2026-10-23Y");
   background-repeat: no-repeat;
   background-size: cover;
-  background-position: 50% 50%;
+  background-position: 50% 42%;
 }
 /* 浅色主题不用等高线（它的装饰是 body::before 的几何底图），撤掉这一层 */
 html:not([data-theme="dark"]) .ak-terrain { display: none; }
@@ -1369,4 +1372,79 @@ html:not([data-theme="dark"]) details.raw > summary {
 @media (max-width: 620px) {
   .ak-intro-q { font-size: 34px; letter-spacing: .04em; }
   .ak-intro-sub { font-size: 15px; letter-spacing: .3em; text-indent: .3em; }
+}
+
+/* 深色底图让位（2026-10-23）：既然深色也改用了照片底，原来那两层装饰必须撤掉，
+   否则会在照片上再盖一层近黑渐变（body::before）与等高线（body::after）。
+   ⚠ 只清 background-image，不动这两条规则本身：body::before 还背着
+     ak-parallax.js 的 transform、body::after 还背着 terrain-drift 动画与
+     reduce-motion 规则 —— 留着骨架，将来要把照片换回等高线只改上面一条即可。 */
+[data-theme="dark"] body::before,
+[data-theme="dark"] body::after {
+  background-image: none !important;
+}
+
+/* ============================================================
+   36. 深浅两套开屏：文案按主题二选一 + 深色独立时间轴（2026-10-23）
+   ============================================================
+   用户：「黑暗模式的启动应该和白天不一样，这个逻辑一样」。
+   · 片源：深色 = 赛里木湖日出（sayram-intro.mp4，9.03s），
+          浅色 = 冷嘎措雪山（lengako-intro.mp4，7.70s）。
+     由 ak-intro.js 按 <html data-theme> 选一条设 src，另一条根本不加载。
+   · 文案：深色「天亮前，最冷 / 先知冷暖」—— 赛里木湖拍的正是日出前那一刻，
+     "日出前后气温最低"是热舒适问题的命题本身；"先知冷暖"双关（先知道 + 温度先知）。
+          浅色「今天，你穿得舒服吗？/ 冷暖自知」保持不动。
+   · 节奏：两条成片的加速点不同（浅色 4.8s / 深色 6.5s），所以文案的时间轴要
+     分主题写 —— 各自保证「完全显示 → 停约 2s → 镜头加速 → 文案淡出」。
+
+   深色时间轴（成片 9.03s：0–6.5s 原速，6.5s 起 2.6×）：
+       0.6s 起浮现（3.9s）→ 4.5s 完全显示
+       1.3s 起副句（2.9s）→ 4.2s
+       4.5–6.5s 停留 2.0s
+       6.6s 淡出（1.0s）→ 7.6s 收完，片尾还剩 1.4s 干净画面 */
+.ak-intro-text-dark { display: none; }
+[data-theme="dark"] .ak-intro-text-light { display: none; }
+[data-theme="dark"] .ak-intro-text-dark { display: block; }
+
+[data-theme="dark"] .ak-intro-q {
+  animation: ak-intro-fade-up 3.9s cubic-bezier(.22,.61,.36,1) .6s both;
+  /* 深色底本来就是暗水面，白字本身就够亮；这里不再叠重影，只留一圈柔光护边 */
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .55), 0 0 42px rgba(255, 240, 200, .18);
+}
+[data-theme="dark"] .ak-intro-sub {
+  animation: ak-intro-fade-up 2.9s cubic-bezier(.22,.61,.36,1) 1.3s both;
+}
+[data-theme="dark"] .ak-intro-text {
+  animation: ak-intro-text-out 1s ease-out 6.6s both;
+}
+
+/* ============================================================
+   37. 深色卡片改「暗色玻璃」（2026-10-23）
+   ============================================================
+   深色模式换成照片底之后，卡片立刻读不清了（实测主卡内空白 173.3 —— 比原来
+   近黑地面亮了一倍多）。原因在材质方向：
+       深色 token 是 "白纱 rgba(255,255,255,.12) 压在近黑地面上" —— 白纱是
+       **提亮**用的。压在照片的亮部（日出水面）上，白纱把卡面推得更亮，
+       卡上的浅色文字对比掉到约 2:1。
+   正确做法：照片底下的深色卡应该是**暗色玻璃**（深墨 + 高不透明度），
+   靠"压暗"把内容托起来 —— 这也正是 iOS 深色材料的方向。
+
+   取值依据（合成后卡面亮度，目标 45~70）：
+       照片亮部 ~175 → .68 的 #0d0e10 底色合成 ≈ 58
+       照片暗部 ~36  → 合成 ≈ 21
+   两者都够暗，浅色文字对比 ≥ 8:1。
+   ⚠ 只覆盖 --th-surface/2/3 三个"面"令牌；线、墨、信号色都不动，
+     所以层级关系与浅色一致。 */
+[data-theme="dark"] {
+  --th-surface: rgba(13, 14, 16, .68);
+  --th-surface-2: rgba(13, 14, 16, .78);
+  --th-surface-3: rgba(13, 14, 16, .88);
+  /* ⚠ 主卡 .hero 不走 --th-surface，它整层用 --th-hero-bg 的渐变
+     （ak-theme.css:428 原值 rgba(255,255,255,.12/.08/.06)）。
+     上面改完 --th-surface 后主卡实测仍是 132.6 —— 就是漏了这一条。
+     同样换成"暗色玻璃"梯度：近黑、且左上略亮一点保留方向感。 */
+  --th-hero-bg: linear-gradient(142deg,
+    rgba(13, 14, 16, .74) 0%,
+    rgba(13, 14, 16, .68) 52%,
+    rgba(13, 14, 16, .62) 100%);
 }
