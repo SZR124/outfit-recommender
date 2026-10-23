@@ -1,4 +1,4 @@
-﻿/*
+/*
  * 启动页（浅色：冷嘎措 湖面升起→雪山 ／ 深色：赛里木湖 日出前水面）
  * ------------------------------------------------------------------
  * 播放时机（用户定的）：
@@ -43,7 +43,13 @@
 
   var MAX_MS = 14000;             // 兜底：最多挡 14 秒，之后无条件放行
   var SEEN_KEY = 'akIntroSeen';   // sessionStorage：本次会话是否已播过
-  var FADE_MS = 760;              // 与 CSS 的淡出时长对应
+  var FADE_MS = 700;              // 与 CSS 的淡出时长对应
+  /* 片尾提前量：视频结束前这么久就开始淡出（用户：「最后动画结束到卡片出现
+     没有完全连贯，动画多了几帧」）。
+     原先是等 ended 才淡出 → 最后那帧要冻约 0.7s 才动，读起来像"卡住了"。
+     现在让片子的最后一小段与页面的淡入同时进行：末帧 == 页面底图（同源），
+     所以交叉过程几乎看不出来，卡片是"逐渐显影"而不是"啪"地出现。 */
+  var OUT_LEAD_MS = 550;          // 片尾提前量：视频结束前这么久开始淡出
 
   function ready(fn) {
     if (document.readyState !== 'loading') fn();
@@ -181,6 +187,15 @@
         go();
       }, go);
     }
+
+    /* 片尾提前淡出：不在 ended 那一刻才动，而是最后 0.55s 就开始。
+       timeupdate 约 4 次/秒，粒度够用；ended 仍保留作兜底（例如 seek 到最后）。 */
+    video.addEventListener('timeupdate', function () {
+      if (!state || state.done) return;
+      var d = video.duration;
+      if (!d || !isFinite(d)) return;
+      if (d - video.currentTime <= OUT_LEAD_MS / 1000) dismiss();
+    });
 
     /* 这些监听绑一次就够：dismiss() 自己判断有没有在放 */
     /* 只有真的设过源之后的 error 才算"片子坏了"。
