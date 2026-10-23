@@ -1491,3 +1491,23 @@ html:not([data-theme="dark"]) body::after {
 @media (prefers-reduced-motion: reduce) {
   .ak-terrain-video { display: none; }
 }
+
+/* ============================================================
+   40. 大读数定宽（不换字体的"不抖"）（2026-10-23）
+   ============================================================
+   等宽数字（tabular figures）那版靠换字体实现，用户否掉了 —— 字体必须保持
+   LeeeafHei。于是换成**纯排版**的办法：只给合计热阻读数一个固定宽度的盒子、
+   右对齐。
+       · 字形比例完全不变（还是 LeeeafHei 自己的数字）
+       · 但数值从 1.15 变 1.28、或计数动画从 0 往上跑时，盒子的左右边界不再变，
+         右边的「clo」单位与整块位置也就钉住了
+   能做的就到这里：字体没有等宽字形，字内部的笔画宽度差异没法消除，
+   只是它被关在一个固定盒子里、不再牵动周围。
+
+   宽度按内容定：2.9em ≈ 容得下 "1.18" 这类四位（含小数点），且留一点富余。
+   ⚠ 必须 inline-block：span 默认是行内元素，min-width 对行内元素不生效。 */
+#outfitArea.outfit-panel .outfit-head .outfit-total-v {
+  display: inline-block;
+  min-width: 2.9em;
+  text-align: right;
+}
