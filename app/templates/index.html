@@ -33,12 +33,16 @@
   {# 热阻构成：小标题（左「热阻构成」+ 右提示），其下一道发丝横线，再是标定谱带。
      谱带按 clo 比例分格（每层一段），收尾是「余量」空槽；刻度 / 目标竖标（FLIP）/
      条下逐层微标签都保留；段填充动画仍挂 .clo-seg（app.css 的 clo-fill）。 #}
-  <div class="clo-band" role="img"
-       aria-label="热阻构成：合计 {{ '%.2f'|format(c['total_clo']) }} clo，今日目标 {{ '%.2f'|format(r.target_user) }} clo">
+  {# 2026-10-23 a11y：这里原来挂 role="img" + aria-label——但容器里全是真实文本
+     （标题/刻度/图例），role=img 会让读屏只念一句 label、把逐层明细整个吞掉。
+     改为普通分组：图形部分（谱带条）aria-hidden，紧随一个 .sr-only 摘要句，
+     图例文字保持可读。 #}
+  <div class="clo-band">
     <div class="clo-band-k">
       <span class="clo-band-t">热阻构成</span>
       <span class="clo-band-hint">每层占比 · 目标位置</span>
     </div>
+    <p class="sr-only">热阻构成：合计 {{ '%.2f'|format(c['total_clo']) }} clo，今日目标 {{ '%.2f'|format(r.target_user) }} clo。{% for it in c['items'] %}{{ it.layer_label }}{{ it.nickname or it.category }} {{ '%.2f'|format(it['clo']) }} clo；{% endfor %}</p>
     <div class="clo-axis">
         <div class="clo-axis-labels" aria-hidden="true">
           <span>0</span>
@@ -53,7 +57,7 @@
             <i class="{{ 'mj' if i % 2 == 0 }}" style="left: {{ '%.2f'|format(i * 12.5) }}%"></i>
             {% endfor %}
           </div>
-          <div class="clo-bar">
+          <div class="clo-bar" aria-hidden="true">
             {% for it in c['items'] %}
             {# 层段配色按**层身份**着色（clo-seg-{{ it.layer }} → 外/中/内/下装/鞋各一色相，
                见 app.css 的 --th-lyr-*）。同时保留位置类 clo-seg-{{ loop.index }} 作兜底：
@@ -532,12 +536,16 @@
              弹出动效见 app.css 的 .daynav-item.on .daynav-date（daynav-pop）。
              完整日期（含周几）仍由页签 title 兜底。 ---- #}
       {% if days %}
-      <div class="daynav">
+      {# 2026-10-23 a11y：这排 <a> 承载的是单选语义，补 radiogroup/radio；
+         选中项 aria-checked=true，其余 false。点击链路不变（ak-activity.js 委托）。 #}
+      <div class="daynav" role="radiogroup" aria-label="查看日期">
         {% for item in days %}
           <a href="?day={{ item.key }}"
              data-param="day" data-value="{{ item.key }}"
              data-akswap
              title="{{ item.label }}"
+             role="radio" tabindex="{{ '0' if item.key == day else '-1' }}"
+             aria-checked="{{ 'true' if item.key == day else 'false' }}"
              class="daynav-item{{ ' on' if item.key == day }}">
             <span class="daynav-label">{{ item.label }}</span>
             <span class="daynav-date">{{ item.long }}</span>
@@ -611,11 +619,13 @@
        js/ak-activity.js 挪选中块（.seg-glider），没有脚本时退回各选项自成一格 ---- #}
     <div class="ctl-row">
       <span class="ctl-lbl">活动</span>
-      <div class="seg seg-scroll seg-slide">
+      <div class="seg seg-scroll seg-slide" role="radiogroup" aria-label="活动强度">
         <span class="seg-glider" aria-hidden="true"></span>
         {% for key, cfg in ACTIVITY_LEVELS.items() %}
           <a href="?activity={{ key }}"
              data-param="activity" data-value="{{ key }}"
+             role="radio" tabindex="{{ '0' if key == r.activity else '-1' }}"
+             aria-checked="{{ 'true' if key == r.activity else 'false' }}"
              class="{{ 'on' if key == r.activity }}">{{ cfg.label }}</a>
         {% endfor %}
       </div>

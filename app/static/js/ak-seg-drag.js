@@ -31,6 +31,29 @@
     else document.addEventListener('DOMContentLoaded', fn);
   }
 
+  /* window 级监听只装一次（仿 ak-activity.js 的 __akActivityHooks）。
+     本文件在 RERUN 名单里，旧写法把 pointermove/up/cancel 注册在 bind() 内部——
+     只要某个 rail 的 data-ak-drag='ok' 跨重跑存活，每次重跑都会跳过 early-return
+     又往 window 叠一套监听且永不解除，事件处理器线性累积。
+     现在 window 上只有一套回调，内部按「当前活跃对象」分派；
+     活跃对象由各元素的 pointerdown 置位、finish() 清空。 */
+  var activeRail = null, activeGauge = null;
+  if (!window.__akSegDragHooks) {
+    window.__akSegDragHooks = true;
+    window.addEventListener('pointermove', function (e) {
+      if (activeRail)  activeRail.onMove(e);
+      if (activeGauge) activeGauge.onMove(e);
+    });
+    window.addEventListener('pointerup', function () {
+      if (activeRail)  activeRail.onUp(true);
+      if (activeGauge) activeGauge.onUp(true);
+    });
+    window.addEventListener('pointercancel', function () {
+      if (activeRail)  activeRail.onUp(false);
+      if (activeGauge) activeGauge.onUp(false);
+    });
+  }
+
   function bind(rail) {
     if (rail.getAttribute('data-ak-drag') === 'ok') return;
     // 2026-10-03 撤回：这里曾加过 `if (rail.id === 'layerSeg') return;`，
@@ -98,6 +121,7 @@
     rail.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       armed = true;
+      activeRail = api;         // 交给顶层单例 window 监听分派
       startX = e.clientX;
       // 2026-10-03：起点必须取**当前选中项的 offsetLeft**，不能用 glider.offsetLeft。
       // 滑块是用 transform 移动的，而 offsetLeft 只反映布局位置（永远是 0），
@@ -106,7 +130,7 @@
       startOffset = (currentTab() || tabs[0]).offsetLeft;
     });
 
-    window.addEventListener('pointermove', function (e) {
+    function onMove(e) {
       if (!armed) return;
       var dx = e.clientX - startX;
       if (!dragging) {
@@ -116,11 +140,12 @@
       }
       setOffset(startOffset + dx);              // 连续跟手
       mark(tabAt(e.clientX));
-    });
+    }
 
     function finish(commit) {
       if (!armed) return;
       armed = false;
+      if (activeRail === api) activeRail = null;
       if (!dragging) return;                    // 从来没进入拖动：让浏览器自己走 click
       var landed = target;
       dragging = false;
@@ -133,8 +158,8 @@
       landed.click();                           // 换项：交给原有的点击逻辑提交
     }
 
-    window.addEventListener('pointerup', function () { finish(true); });
-    window.addEventListener('pointercancel', function () { finish(false); });
+    /* 暴露给顶层单例监听；onUp 参数区分 pointerup(提交) / pointercancel(回退) */
+    var api = { onMove: onMove, onUp: finish };
   }
 
   /** 反馈的五档滑轴：按住拖到哪个点就选哪个（松手才提交）。
@@ -174,10 +199,11 @@
     root.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       armed = true;
+      activeGauge = api;        // 顶层单例监听分派到这里
       startX = e.clientX;
     });
 
-    window.addEventListener('pointermove', function (e) {
+    function onMove(e) {
       if (!armed) return;
       if (!dragging) {
         if (Math.abs(e.clientX - startX) < THRESHOLD) return;   // 没过阈值：不插手点击
@@ -185,11 +211,12 @@
         root.classList.add('is-dragging');
       }
       mark(nearest(e.clientX));
-    });
+    }
 
     function finish(commit) {
       if (!armed) return;
       armed = false;
+      if (activeGauge === api) activeGauge = null;
       if (!dragging) return;                  // 没进入拖动：让 label 的原生点击去选
       var dot = over;
       clear();
@@ -198,8 +225,7 @@
       if (input && !input.checked) input.click();   // 交给 radio 自己设值并派发事件
     }
 
-    window.addEventListener('pointerup', function () { finish(true); });
-    window.addEventListener('pointercancel', function () { finish(false); });
+    var api = { onMove: onMove, onUp: finish };
   }
 
   ready(function () {

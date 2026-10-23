@@ -474,13 +474,16 @@
       param：这次切换动的是哪个查询参数（activity / day），决定变化块集合。
       onDone：可选回调。内容换完回调 true；结构对不上要整页跳转时回调 false
               （2026-10-10L 为「地区切换」加的：它要等内容就位再收尾/关面板）。 */
-  function applyContent(html, y, dir, param, onDone) {
+  function applyContent(html, y, dir, param, onDone, url) {
     var shell = document.querySelector('.th-in');
     var fresh = new DOMParser().parseFromString(html, 'text/html');
     var freshShell = fresh.querySelector('.th-in');
     if (!shell || !freshShell) {           // 页面结构变了：不猜，直接整页加载
       if (onDone) onDone(false);
-      window.location.href = window.location.href;
+      /* ⚠ 2026-10-23 修：旧写法 `window.location.href = window.location.href`
+         多数浏览器不会真正重载（赋当前地址被当作同页导航吞掉），结果是
+         用户点了档位却毫无反应。兜底必须跳**目标 url**，并用 replace 不留历史。 */
+      window.location.replace(url || window.location.href);
       return;
     }
     /* 换内容不打任何「容器入场」动画（2026-10-03 用户两次反馈后的最终分寸）：
@@ -541,7 +544,7 @@
         /* 位置在写入前一刻取，才是用户真正看到的滚动位置。 */
         setTimeout(function () {
           if (my !== seq) return;
-          applyContent(html, window.scrollY, dir, param, onDone);
+          applyContent(html, window.scrollY, dir, param, onDone, url);
         }, 0);
       })
       .catch(function () {

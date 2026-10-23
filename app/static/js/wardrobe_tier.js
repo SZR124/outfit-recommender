@@ -38,6 +38,9 @@
   }
 
   function fill(items) {
+    /* 保留用户已选的参照件：旧写法无条件把 value 重置回第一件，
+       用户选好参照后又切了一次类别（哪怕切回来），选择就丢了。 */
+    var prev = anchorSelect.value;
     anchorSelect.innerHTML = '';
     var plain = document.createElement('option');
     plain.value = '0';
@@ -49,9 +52,14 @@
       opt.textContent = item.name;
       anchorSelect.appendChild(opt);
     });
-    // 默认选第一件（即最早录入的那件，与服务端的兜底规则一致），
-    // 这样用户不动下拉也能得到「跟我已有的那件比」这个默认行为。
-    anchorSelect.value = items.length ? String(items[0].id) : '0';
+    // 上一件若在新列表里仍然存在就恢复；否则默认选第一件
+    // （即最早录入的那件，与服务端的兜底规则一致），这样用户不动下拉
+    // 也能得到「跟我已有的那件比」这个默认行为。
+    if (prev && prev !== '0' && items.some(function (i) { return String(i.id) === prev; })) {
+      anchorSelect.value = prev;
+    } else {
+      anchorSelect.value = items.length ? String(items[0].id) : '0';
+    }
   }
 
   function render() {

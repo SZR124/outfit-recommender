@@ -74,12 +74,15 @@
       <span>智能着装推荐</span>
     </a>
 
-    <nav class="nav">
+    <nav class="nav" aria-label="主导航">
+      {# 2026-10-23 a11y：当前页只靠 .on 的颜色表达，读屏拿不到——补 aria-current #}
       <a href="{{ url_for('main.index') }}"
-         class="{{ 'on' if request.endpoint == 'main.index' }}">今日推荐</a>
+         class="{{ 'on' if request.endpoint == 'main.index' }}"
+         {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>今日推荐</a>
       {% if current_user %}
       <a href="{{ url_for('wardrobe.index') }}"
-         class="{{ 'on' if request.endpoint and request.endpoint.startswith('wardrobe') }}">我的衣柜</a>
+         class="{{ 'on' if request.endpoint and request.endpoint.startswith('wardrobe') }}"
+         {% if request.endpoint and request.endpoint.startswith('wardrobe') %}aria-current="page"{% endif %}>我的衣柜</a>
       {% endif %}
     </nav>
 
@@ -117,13 +120,15 @@
    手机上从「今日推荐」就没有任何链接能进「我的衣柜」。桌面端不显示，避免重复。
    登录后才出现：与顶栏导航一致，访客没有衣柜可管。 #}
 {% if current_user %}
-<nav class="tabbar" aria-label="主导航">
+<nav class="tabbar" aria-label="主导航（移动端）">
   <a href="{{ url_for('main.index') }}"
-     class="{{ 'on' if request.endpoint == 'main.index' }}">
+     class="{{ 'on' if request.endpoint == 'main.index' }}"
+     {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
     <span class="tabbar-dot"></span>今日推荐
   </a>
   <a href="{{ url_for('wardrobe.index') }}"
-     class="{{ 'on' if request.endpoint and request.endpoint.startswith('wardrobe') }}">
+     class="{{ 'on' if request.endpoint and request.endpoint.startswith('wardrobe') }}"
+     {% if request.endpoint and request.endpoint.startswith('wardrobe') %}aria-current="page"{% endif %}>
     <span class="tabbar-dot"></span>我的衣柜
   </a>
 </nav>

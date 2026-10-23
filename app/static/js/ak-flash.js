@@ -31,9 +31,17 @@
                     window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var nodes = document.querySelectorAll('[data-flash]');
     Array.prototype.forEach.call(nodes, function (el) {
+      /* 幂等守卫：本文件在 ak-activity.js 的 RERUN 名单里，换内容会重跑。
+         flash 节点若跨重跑存活（未被 innerHTML 替换掉的那批），不设防就会
+         再绑一套 mouseenter/leave、再起一个计时器——监听与定时器随切换次数
+         线性累积。打上标记，接管过的节点直接跳过。 */
+      if (el.dataset.akFlash === 'ok') return;
+      el.dataset.akFlash = 'ok';
+
       var timer = null, hovering = false;
 
       function dismiss() {
+        if (timer) { window.clearTimeout(timer); timer = null; }   // 收掉排队中的下一轮
         if (reduce) { el.remove(); return; }
         el.style.overflow = 'hidden';
         // 先固定当前高度，再过渡到 0——否则自动高度没法做动画

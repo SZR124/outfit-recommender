@@ -217,7 +217,8 @@
                   <details class="nick-edit">
                     {# 不用 title 当提示：浮层展开后自己写着「备注名称 / 厚薄档位」，
                        系统原生 tooltip 又慢又不属于这套视觉。 #}
-                    <summary class="nick-btn">改</summary>
+                    {# 2026-10-23 a11y：单字「改」读屏念不出改什么，补 aria-label（视觉不变） #}
+                    <summary class="nick-btn" aria-label="修改「{{ it.name }}」的备注与厚薄">改</summary>
                     {# 面板单独包一层：展开时整层绝对定位到本行下方（见 app.css 的
                        .nick-edit[open] > .nick-panel）。这样「改」留在名字那一行
                        不换行，行高也只由名字与信息行决定。

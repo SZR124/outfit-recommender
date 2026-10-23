@@ -3676,11 +3676,11 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
   border-radius: 4px;
 }
 
-/* F2 层段：**深色主题填信号黄**——「已用层 = 信号」，这条量条就是全站的核心读数；
-   浅色主题不动（沿用本主题的静默填充）。段间硬边分格，缝取槽底色（沿用 base 的
-   border-right 规则），不塞编号牌——层的身份交给条下的图例。 */
+/* F2 层段：兜底色。⚠ 2026-10-23 清理：深色主题这条原是「信号黄整条平涂」，
+   自逐层配色（--th-lyr-*，app.css 后部 + focus.css）上线后它永远被 !important 压住，
+   是三层 important 战争的源头——已删。现在深色与浅色同走 --th-ink-3 兜底，
+   真正上色的是后面的层身份规则（clo-seg-outer/mid/…），不再需要 !important。 */
 .clo-seg { background: var(--th-ink-3); }
-[data-theme="dark"] .clo-seg { background: var(--th-signal); }
 
 /* F3 目标标记 —— 信号黄竖针：贯穿刻度与量条 + 顶端小三角 + 读数牌的顶边。
    针两侧补一条边把针从量条上读出来；浅色主题沿用面板墨色（不变）。 */
@@ -3769,6 +3769,33 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
   padding: 0;
   border-top: 0;
   background: none;
+  position: relative;
+}
+/* 扫描光：覆盖整个条腔，白色渐变从左到右扫过（周期 3.5s） */
+#outfitArea.outfit-panel .clo-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0.15) 45%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.15) 55%,
+    transparent 70%);
+  background-size: 200% 100%;
+  background-position: 200% 0;
+  animation: clo-scan 3.5s cubic-bezier(.4, 0, .2, 1) infinite;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+@keyframes clo-scan {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 /* 小标题行：左「热阻构成」+ 右提示；下缘一道发丝横线 = 谱带上缘的 hairline rule */
 #outfitArea.outfit-panel .clo-band-k {
@@ -3803,7 +3830,10 @@ html:not([data-theme="report"]) .ak-lock { display: none; }
 #outfitArea.outfit-panel .clo-seg-3 { background: var(--th-lyr-3); }
 #outfitArea.outfit-panel .clo-seg-4 { background: var(--th-lyr-4); }
 #outfitArea.outfit-panel .clo-seg-5 { background: var(--th-lyr-5); }
-/* 层身份配色（在位置类之后，故胜出）：外 / 中 / 内 / 下装 / 鞋 */
+/* ---- 层身份配色（在位置类之后，故胜出）：外 / 中 / 内 / 下装 / 鞋 ----
+   2026-10-10F 重做：参照图二 Endfield 风格，暖橙→深绿→青→靛蓝→珊瑚红
+   2026-10-23 清理：删掉 !important —— 它当初只为压 F2 的信号黄兜底（已删），
+   且本组规则与位置类同权重、写在更后，天然胜出，不需要 important。 */
 #outfitArea.outfit-panel .clo-seg-outer    { background: var(--th-lyr-1); }
 #outfitArea.outfit-panel .clo-seg-mid      { background: var(--th-lyr-2); }
 #outfitArea.outfit-panel .clo-seg-inner    { background: var(--th-lyr-3); }
