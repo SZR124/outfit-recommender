@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 主题切换（浅色 / 深色）—— 2026-10-04 起两档循环
  * ------------------------------------------------------------
  * 约定
@@ -73,9 +73,21 @@
           { duration: 420, easing: 'cubic-bezier(.22,.61,.36,1)',
             pseudoElement: '::view-transition-new(root)' });
       }).catch(function () { /* 过渡被跳过：主题已经切好了 */ });
+      /* 等圆形铺满整屏、快照撤掉之后再放入场，否则它会出现在旧画面的快照里 */
+      t.finished.then(replayIntro).catch(replayIntro);
     } catch (e) {
       apply(next);                       // 兼容路径
     }
+  }
+
+  /* 切主题后放一遍入场动画（2026-10-23 用户要求）。
+     ak-intro.js 暴露了 window.__akIntroReplay()，它会按**当前** data-theme
+     换片源再播 —— 所以必须先 apply(next) 再调它。
+     ⚠ 只有首页有开屏层；衣柜等页面拿不到这个函数，调用自然被跳过。
+     ⚠ 若本次加载本来不该放片头（站内跳转回来），这里照样要放 ——
+       用户主动点了切主题，是明确的"我要看"信号。 */
+  function replayIntro() {
+    if (typeof window.__akIntroReplay === 'function') window.__akIntroReplay();
   }
 
   function init() {
@@ -92,6 +104,7 @@
                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!document.startViewTransition || reduce) {
         apply(next);
+        replayIntro();
         return;
       }
       // 键盘触发时没有坐标（detail 为 0），就以按钮中心为圆心

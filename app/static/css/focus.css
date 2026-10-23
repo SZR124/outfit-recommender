@@ -1335,7 +1335,7 @@ html:not([data-theme="dark"]) details.raw > summary {
   transform: translateY(-50%);
   text-align: center;
   pointer-events: none;
-  animation: ak-intro-text-out 1s ease-out 5.6s both;
+  animation: ak-intro-text-out 1s ease-out 5.5s both;
 }
 .ak-intro-q {
   margin: 0;
@@ -1407,15 +1407,15 @@ html:not([data-theme="dark"]) details.raw > summary {
 [data-theme="dark"] .ak-intro-text-dark { display: block; }
 
 [data-theme="dark"] .ak-intro-q {
-  animation: ak-intro-fade-up 4.4s cubic-bezier(.22,.61,.36,1) .6s both;
+  animation: ak-intro-fade-up 3.4s cubic-bezier(.22,.61,.36,1) .6s both;
   /* 深色底本来就是暗水面，白字本身就够亮；这里不再叠重影，只留一圈柔光护边 */
   text-shadow: 0 2px 14px rgba(0, 0, 0, .55), 0 0 42px rgba(255, 240, 200, .18);
 }
 [data-theme="dark"] .ak-intro-sub {
-  animation: ak-intro-fade-up 3.4s cubic-bezier(.22,.61,.36,1) 1.3s both;
+  animation: ak-intro-fade-up 2.8s cubic-bezier(.22,.61,.36,1) 1.2s both;
 }
 [data-theme="dark"] .ak-intro-text {
-  animation: ak-intro-text-out 1s ease-out 7.6s both;
+  animation: ak-intro-text-out 1s ease-out 5.1s both;
 }
 
 /* ============================================================
