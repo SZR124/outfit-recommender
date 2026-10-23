@@ -195,6 +195,16 @@
         panel.classList.remove('is-portal');
         details.appendChild(panel);
       }
+      /* 给面板打归属标记：收起逻辑（toggle 监听）靠它找回"自己行"的面板，
+         不用 document 级 querySelector——那个会抓到别行的 portal。
+         ⚠ key 用 details 在 shell 里的序号，**不能**放 forEach 里现算——
+           设置端与读取端两次遍历的 DOM 顺序一旦不同就会对不上；
+           所以只在第一次见到这个 details 时算一次、存进 dataset（幂等）。 */
+      if (!details.dataset.nickKey) {
+        details.dataset.nickKey = 'w-' +
+          Array.prototype.indexOf.call(shell.querySelectorAll('details.nick-edit'), details);
+      }
+      panel.dataset.nickOwner = details.dataset.nickKey;
       ['position', 'left', 'top', 'bottom', 'width', 'z-index',
        'max-height', 'overflow-y'].forEach(function (k) {
         panel.style.removeProperty(k);
@@ -230,7 +240,17 @@
             } else {
               // 收起时把浮层放回 details（portal 还原）并清掉定位样式，
               // 否则下次打开时它还在 body 上、脱离这张卡片。
-              var pp = document.querySelector('.nick-panel.is-portal');
+              // ⚠ 2026-10-23 修：旧写法 document.querySelector('.nick-panel.is-portal')
+              //   抓的是**文档里第一个** portal——多行同时展开时会把别行的面板
+              //   塞回这一行的 details。改成只认"正属于本行"的那个：先查本 details
+              //   作用域；portal 若已被搬到 body，按 dataset.nickOwner 找回娘家。
+              var pp = d.querySelector('.nick-panel.is-portal');
+              if (!pp) {
+                pp = Array.prototype.find.call(
+                  document.querySelectorAll('.nick-panel.is-portal'),
+                  function (p) { return p.dataset.nickOwner === d.dataset.nickKey; }
+                ) || null;
+              }
               if (pp && pp.parentElement === document.body) {
                 pp.classList.remove('is-portal');
                 ['position', 'left', 'top', 'bottom', 'width',

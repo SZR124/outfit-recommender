@@ -173,10 +173,21 @@
 
   /** 折叠块的稳定标识：**只用标题文字**（去掉数字）。
       不能用类名——类名在变换前后会变（服务端的 more/raw 会变成脚本建的 ak-fold），
-      收集时在变换后的 DOM 上、恢复时在里原始 DOM 上，对不上就一条也恢复不回来。 */
+      收集时在变换后的 DOM 上、恢复时在里原始 DOM 上，对不上就一条也恢复不回来。
+      ⚠ 2026-10-23：光靠标题会串块——两个折叠块标题相近（去数字后同键）时，
+      applyState 会把不该开的块也打开。加一层作用域前缀：所在最近的
+      section / .ak-main / .ak-aside 的身份 + 该容器内 details 的序号。 */
   function foldKey(d) {
     var s = d.querySelector('summary');
-    return s ? s.textContent.replace(/[0-9]+/g, '').trim().slice(0, 12) : '';
+    var text = s ? s.textContent.replace(/[0-9]+/g, '').trim().slice(0, 12) : '';
+    var zone = d.closest('.ak-main') ? 'M' : (d.closest('.ak-aside') ? 'A' : '-');
+    var host = d.closest('section') || d.closest('.ak-main') || d.closest('.ak-aside') || document;
+    var idx = -1;
+    if (host !== document) {
+      var all = host.querySelectorAll('details');
+      for (var i = 0; i < all.length; i++) { if (all[i] === d) { idx = i; break; } }
+    }
+    return zone + '|' + idx + '|' + text;
   }
 
   /* 换内容是「没有导航的加载」，但用户的操作状态不该跟着丢：
@@ -219,7 +230,12 @@
     });
     if (st.locOpen) {
       var t = document.getElementById('locToggle');
-      if (t && t.getAttribute('aria-expanded') !== 'true') t.click();
+      /* ⚠ 2026-10-23：旧写法直接 t.click()——合成点击会连带触发 stopPropagation
+         与 focus 定时器，且委托 close 逻辑刚跑完就再点开，时序脆弱（偶发
+         "面板闪一下又关上"）。location.js 现在暴露了 __akLocOpenPanel，
+         优先走语义化入口；拿不到才退回 click。 */
+      if (window.__akLocOpenPanel) window.__akLocOpenPanel();
+      else if (t && t.getAttribute('aria-expanded') !== 'true') t.click();
     }
   }
 

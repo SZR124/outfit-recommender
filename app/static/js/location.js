@@ -64,6 +64,11 @@
     if (t) t.setAttribute('aria-expanded', 'false');
   }
 
+  /* 2026-10-23：对外暴露语义化入口，供 ak-activity.js 换内容后恢复面板状态。
+     它旧写法是 t.click()——合成点击会连带触发 stopPropagation 与 focus 定时器，
+     且委托 close 刚跑完就再点开，时序脆弱（偶发"闪一下又关上"）。 */
+  window.__akLocOpenPanel = openPanel;
+
   toggle.addEventListener('click', function (e) {
     e.stopPropagation();
     var p = document.getElementById('locPanel');

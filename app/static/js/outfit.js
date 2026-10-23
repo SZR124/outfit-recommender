@@ -37,6 +37,15 @@
      .is-js/.is-ready，把 .seg-glider 挪到选中项——逻辑复刻 ak-activity.js
      的 place()，所以两个控件的动效完全一致（不再用 daynav-pop 弹跳）。 */
   var glider = switcher ? switcher.querySelector('.seg-glider') : null;
+  /* 2026-10-23：glider 缺失时自建一个（与 ak-activity.js 同一手法）。
+     旧写法 switcher 有、glider 没有时 placeGlider 全程静默 no-op——将来模板
+     改动漏了 glider，表现就是"编号点亮了但滑块不动"，还查不到错在哪。 */
+  if (switcher && !glider) {
+    glider = document.createElement('span');
+    glider.className = 'seg-glider';
+    glider.setAttribute('aria-hidden', 'true');
+    switcher.insertBefore(glider, switcher.firstChild);
+  }
   if (switcher && glider) switcher.classList.add('is-js');
 
   /* 备选区恒收起：其余候选只在 DOM 里占位（label + 自己的 radio）。

@@ -71,6 +71,10 @@
   }
 
   function complete() {
+    /* 重入闩锁：键盘连按两次 Enter（或拖动与键盘同时到位）会排下两次
+       okBtn.click()——表单虽已进提交态，requestSubmit 前的一帧里仍可能二次派发。 */
+    if (slide.dataset.akDone) return;
+    slide.dataset.akDone = '1';
     slide.classList.remove('is-nudge');
     setX(max, true);
     // 锁定那一下弹一下（.is-locked 触发 CSS 关键帧）

@@ -72,6 +72,10 @@
   }
 
   Array.prototype.forEach.call(fold.querySelectorAll('.opts button'), function (b) {
+    /* 幂等守卫：本文件在 RERUN 名单里，#altFold 节点若跨重跑存活，
+       不设防会给同一按钮再绑一个 click → 一次点击触发多次 render()。 */
+    if (b.dataset.akScheme === 'ok') return;
+    b.dataset.akScheme = 'ok';
     b.addEventListener('click', function () {
       render(parseInt(b.getAttribute('data-idx'), 10));
     });
