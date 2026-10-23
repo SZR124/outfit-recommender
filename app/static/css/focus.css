@@ -1450,54 +1450,6 @@ html:not([data-theme="dark"]) details.raw > summary {
 }
 
 /* ============================================================
-   38. 等宽数字（tabular figures）（2026-10-23）
-   ============================================================
-   问题：数值一变（1.15 → 1.28、18.2 → 9.4）宽度跟着变，整行会左右抖。
-   实测发现光写 font-variant-numeric 没用 —— **自定义字体 LeeeafHei 里没有
-   等宽数字字形**，也不带 tnum 特性：
-       LeeeafHei   normal / tabular-nums   1111=59.91  8888=96.14  ✗ 差 60%
-       Segoe UI    normal / tabular-nums   1111=69.00  8888=69.00  ✓
-       Microsoft YaHei                     1111=75.06  8888=75.06  ✓
-   所以必须**换字体取数字**。字体栈写成 "Segoe UI" 在最前：
-       · 数字 / 拉丁 → Segoe UI（数字等宽，且支持 tnum）
-       · 中文字（单位、标签里的汉字）→ LeeeafHei（Segoe UI 没有 CJK，会落到它）
-   ⚠ 顺序不能反过来：把 LeeeafHei 放前面，它的比例数字会先吃到，tnum 就白写。
-   ⚠ 只作用于"数值类"元素，正文与标题仍用原字体 —— 全局换掉会毁掉整套字的调性。
-
-   覆盖清单是按页面扫描出来的（不是猜的），都是承载会变数字的叶子/容器：
-       .readout       1.15 clo / 18.2 °C / 80 % / 3.1 m/s（含 readout-xl/lg/md）
-       td.num         求解详情表里的 -0.000 之类
-       .clo-axis-labels / .clo-ticks / .clo-legend / .clo-target-label  热阻骨架刻度
-       .ruler-end     标尺两端数字
-       .hud-no / .alt-switch-i / .outfit-idx   01/02/03 这类编号
-       .n / .item-meta  衣柜计数与 "0.02 clo" */
-:root { --font-num: "Segoe UI", LeeeafHei, "Microsoft YaHei", system-ui, sans-serif; }
-
-/* ⚠ 每个选择器都加 body 前缀：规则本身只是 (0,1,0)，而 app.css 里 .readout /
-   .hud-no / .outfit-total-v 等各自也有一条 (0,1,0) 的 font-family。理论上
-   focus.css 后加载就能赢，实测却赢不了（.outfit-total-v 直接读成 LeeeafHei）——
-   body 前缀提到 (0,1,1)，不用 !important 也能稳定压过。 */
-body .readout,
-body .outfit-total-v,
-body td.num,
-body .clo-axis-labels,
-body .clo-ticks,
-body .clo-legend,
-body .clo-target-label,
-body .ruler-end,
-body .hud-no,
-body .alt-switch-i,
-body .outfit-idx,
-body .n,
-body .item-meta {
-  font-family: var(--font-num) !important;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-}
-/* ⚠ 天气文字（"阵雨"）虽然也是 .readout，但它是汉字且模板里显式写了
-   font-family: var(--th-display) —— 内联样式优先，不受上面影响，正确。 */
-
-/* ============================================================
    39. 背景循环视频：片头定格 → 之后一直动（2026-10-23）
    ============================================================
    用户：「可不可以加速到末尾前几秒，然后最后几秒一直在网页循环播放，
