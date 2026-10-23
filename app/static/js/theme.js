@@ -7,9 +7,9 @@
  *   · 选择存在 localStorage.theme（'light' / 'dark'）
  *   · 首次访问没有记录时**默认浅色**——浅色是本项目的主视觉，
  *     论文素材里的截图也都是浅色，深色作为可选外观。
- *   · 第三档「热舒适日报（report）」的页面已下架：这里的两档循环、
- *     base.html 的 data-theme 打点、index.html 的 report 分支都已断开，
- *     文件保留（ak-report.css / ak-scheme.js）。恢复见各文件里的注释。
+ *   · 第三档「热舒适日报（report）」已于 2026-10-04 下架，2026-10-23 连同
+ *     ak-report.css 与 index.html 的 report 分支一并删除（git 历史里可找回）。
+ *     现在只有两档：浅色 / 深色。
  *
  * 为什么不在这里判断首屏
  * ----------------------
