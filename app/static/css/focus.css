@@ -1002,3 +1002,64 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
     font-size: var(--fs-xl);
   }
 }
+
+/* ============================================================
+   28. 卡片材质统一：液态玻璃（深浅同一配方，2026-10-23）
+   ============================================================
+   用户：「把深色模式和浅色模式的卡片统一」+ 前面确认走 Apple 那档（G2 正统）。
+   做法：**同一套三段式材质令牌，两主题共用**，差异全部收在令牌值里
+   （ak-theme.css 的 --th-glass-spec / bounce / lift），本节只负责"挂上去"。
+
+   三段式（Apple Liquid Glass 的核心，实测过每一段的作用）：
+     specular —— 上缘 1.5px 镜面边：深色 .85 白（与体差 181/255）、
+                 浅色 .16 暗蓝（与体差 41/255）。方向相反是因为浅底本身近白，
+                 再叠白高光等于没有 —— 这是"统一观感"而不是"统一数值"的关键。
+     bounce   —— 下缘 1px 弱反光：玻璃透光，底边也吃一点光。
+     lift     —— 落影：把卡从地面上抬起来（深色纯黑、浅色冷紫，避免彩色发脏）。
+
+   作用面：主卡 .hero / 面板 .panel / 副栏折叠 details.ak-fold / 提示条 .note。
+   ⚠ 搭配卡 .outfit 不在这里——它在 #outfitArea.outfit-panel 里被 app.css:3338
+     收成 background:none（凭证行样式），由外层 .hero 承担玻璃。
+   ⚠ 与第 17 节的短投影+内斜面共存：第 17 节管"卡与底的层次"，本节的 specular
+     是它顶边的加强版；两者都带 !important 时后加载者胜，所以本节整体写在文件末尾，
+     并把第 17 节的 inset 顶线让位给 --th-glass-spec（避免两条顶线叠加发糊）。
+   ⚠ 无障碍兜底见第 29 节（prefers-reduced-transparency）。 */
+.hero,
+.panel,
+details.ak-fold,
+.note {
+  box-shadow:
+    var(--th-glass-spec),
+    var(--th-glass-bounce),
+    var(--th-glass-lift) !important;
+}
+
+/* 第 17 节那条 inset 顶亮线让位：本节已经给了更强的 specular，
+   两条叠在同一个 1.5px 区域会互相糊掉（深色下 .85 + line-3 混成脏灰）。 */
+html:not([data-theme="dark"]) .outfit:not(:has(input:checked)),
+[data-theme="dark"] .outfit:not(:has(input:checked)) {
+  box-shadow:
+    var(--th-glass-spec),
+    var(--th-glass-bounce),
+    var(--th-glass-lift) !important;
+}
+
+/* 圆角统一：既然两主题共用一块玻璃，边缘半径也必须是同一个值。
+   details.ak-fold / .note 原本 2px（工业直角骨架的遗留），夹在 10px 的主卡与
+   面板之间读起来像另一种材料。这里统一到 --th-r-lg(10px)——玻璃是同一块料，
+   圆角就得同一个值。 */
+details.ak-fold,
+.note { border-radius: var(--th-r-lg); }
+
+/* 同一块玻璃的模糊度也必须一致：副栏 details.ak-fold 走 --ak-blur(14px)，
+   主卡 .hero 是 blur(22px) saturate(1.5)、面板 .panel 是 18/1.4 —— 三档糊度
+   放在同一页上，"哪块玻璃更厚"就没有答案了。统一到主卡那一档（22/1.5）。
+   ⚠ 只改 backdrop-filter，不动 --ak-blur 令牌本身：弹窗、浮层等仍按原值，
+     避免牵连一片（它们的小面积需要更强模糊才不透底）。 */
+.hero,
+.panel,
+details.ak-fold,
+.note {
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+}
