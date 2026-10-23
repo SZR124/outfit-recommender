@@ -919,3 +919,79 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
 
 [data-theme="dark"] .ak-fb-panel > .btn { width: 100%; }
 
+/* ============================================================
+   26. 谱带：照搬参考图的「质感」，颜色仍按层身份（2026-10-23）
+   ============================================================
+   三次才走对，记下来免得回头路：
+     v1 派生渐变/灯管 —— 否："像蜡笔""没质感"。
+     v2 整条 band-strip.png 拉满 —— 否："看不大清"（装饰条段宽固定、我们是数据条，
+        一拉伸颜色边界就和数据边界错位）。
+     v2b 各段贴参考图原始切片 —— 否：切片自带原色，外层出现绿头、下装变蓝，
+        跟图例圆点对不上，等于把"哪层是多少"读错了。
+     v3（本节）＝ **质感照搬参考图，颜色回到层令牌**：
+        取参考图最干净的点阵段（x138-364）当**亮度模板**，把每个像素的明暗起伏
+        套到该层自己的 --th-lyr-N 上（HSL 只换 H/S、保留 V 的相对变化），
+        生成 tex-{layer}.png。于是既有参考图的颗粒/波纹质感，又保证
+        图例圆点与谱带段是同一个颜色。素材由 local_only/_gen_tex.py 生成。
+   关键点：
+     ① background-color = 该层平均色兜底：窄段即使只容得下几个平铺单元也稳定可读。
+     ② repeat-x + auto 100%：纵向 1:1 保住 8px 原生细节，横向平铺填满任意段宽。
+     ③ 段间留 1px 硬分格（用底板色），否则相邻同明度段会糊成一段。
+   ⚠ 只作用深色；浅色沿用 Endfield 纯色令牌（深底纹理压白纸上会变黑带）。
+   ⚠ 图片 URL 自带 ?v=（本项目约定：图片不走 ASSET_V 的 CSS 版本策略）。 */
+[data-theme="dark"] #outfitArea.outfit-panel .clo-bar {
+  height: 8px;
+}
+
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg {
+  /* 分格：2px 深色缝 + 右缘内暗线，让每段是"一块"而不是连续色带 */
+  border-right: 2px solid var(--th-bg);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--th-bg) 70%, black),
+              inset 0 1px 0 rgba(255, 255, 255, .28),   /* 顶缘亮线：立体感 */
+              inset 0 -1px 0 rgba(0, 0, 0, .30);        /* 底缘暗线 */
+}
+
+/* 最窄的鞋履（常只占 ~4%）给一个可读下限 */
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-footwear,
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-5 {
+  min-width: 14px;
+}
+
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-outer,
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-1 {
+  background-color: #E86030 !important;
+  background-image: url("../img/band/tex-outer.png?v=2026-10-23N") !important;
+}
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-mid,
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-2 {
+  background-color: #5088D8 !important;
+  background-image: url("../img/band/tex-mid.png?v=2026-10-23N") !important;
+}
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-inner,
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-3 {
+  background-color: #30B8A0 !important;
+  background-image: url("../img/band/tex-inner.png?v=2026-10-23N") !important;
+}
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-bottom,
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-4 {
+  background-color: #C0D050 !important;
+  background-image: url("../img/band/tex-bottom.png?v=2026-10-23N") !important;
+}
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-footwear,
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-5 {
+  background-color: #D63C8E !important;
+  background-image: url("../img/band/tex-footwear.png?v=2026-10-23N") !important;
+}
+
+/* 五段共用的平铺方式 */
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg {
+  background-repeat: repeat-x !important;
+  background-size: auto 100% !important;
+  background-position: left center !important;
+}
+
+/* 空槽不参与纹理 */
+[data-theme="dark"] #outfitArea.outfit-panel .clo-seg-rest {
+  background: none !important;
+  border-right: 0;
+}
