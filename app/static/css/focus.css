@@ -1160,7 +1160,7 @@ html:not([data-theme="dark"]) .ak-terrain { display: none; }
    只在浅色下用照片覆盖掉它的可见内容：尺寸 cover、位置居中偏上，
    并撤掉呼吸动画 —— 照片本身有云与水面的层次，再叠明暗呼吸会显得脏。 */
 html:not([data-theme="dark"]) body::before {
-  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23C");
+  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23N");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 38%;
@@ -1233,3 +1233,28 @@ body { padding-top: 62px; }
      位置感本来就靠它们；真要恢复，删掉本节两条声明即可。 */
 html { scrollbar-width: none; }          /* Firefox */
 html::-webkit-scrollbar { width: 0; height: 0; }   /* Chromium / Edge */
+
+/* ============================================================
+   33. 浅色底图去掉白色隔膜 + 页脚单独补纸感收尾（2026-10-23）
+   ============================================================
+   用户问：「底图不加白色隔膜怎么样」。实测三档（隔膜 0 / 10% / 18%）在真实
+   页面上的数据：
+       隔膜      页脚区   副栏右裸露  主卡内    页脚文字与底的中位差
+       0%（A）   164.9    195.2      226.8     **24.6**
+       10%（B）  173.2    199.6      229.2      22.x
+       18%（C）  180.3    203.1      231.3     **20.4**
+   ⇒ 隔膜把"文字"和"底"一起推向白，反而**压低**了局部分离度；它对可读性
+     没有贡献（山坡那道暗带早由「只压暗部」那一步的曲线解决：84→164）。
+   ⇒ 而且 A 的照片更有存在感、更通透。故**去掉隔膜**，底图回到 v3 原画。
+
+   页脚的可读性问题另有其因：`.foot` 用 --th-ink-3 压在水纹上（实测中性
+   对比只有 ~2:1）。用一个**只服务页脚的柔和纸感收尾**解决 —— 从透明渐变到
+   近纸白，文字墨色提一档到 --th-ink-2。这样对比由收尾层保证，不随照片内容浮动。
+   只作用于浅色：深色主题的页脚压的是等高线地形，本来就够暗。 */
+html:not([data-theme="dark"]) .foot {
+  color: var(--th-ink-2);
+  background: linear-gradient(180deg,
+    rgba(246, 247, 252, 0) 0%,
+    rgba(246, 247, 252, .82) 30%,
+    rgba(246, 247, 252, .94) 100%);
+}
