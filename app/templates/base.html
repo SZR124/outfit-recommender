@@ -70,14 +70,10 @@
    ⚠ 与 body::after 并存而非替换：那一条还背着鼠标视差（ak-parallax.js 写它的
      transform）与 reduce-motion 规则，一次性迁移风险高；这里用 aria-hidden +
      pointer-events:none 保证它纯粹是一张可采样的底。 #}
-{# 背景层：静帧（CSS background）+ 循环视频（片头结束后淡入，见 js/ak-bg-loop.js）。
-   ⚠ 不写 autoplay、preload="none"：片源由 JS 按主题设，两条片子各 4~6MB，
-     不该在没用到时就下载。muted + playsinline 是自动播放的前提。 #}
-<div class="ak-terrain" aria-hidden="true">
-  <video class="ak-terrain-video" id="akTerrainVideo" muted loop playsinline preload="none"
-         data-src-light="{{ url_for('static', filename='video/lengako-loop.mp4', v=config.ASSET_V) }}"
-         data-src-dark="{{ url_for('static', filename='video/sayram-loop.mp4', v=config.ASSET_V) }}"></video>
-</div>
+{# 背景层：只有静帧（各主题一张，见 focus.css 的 .ak-terrain）。
+   2026-10-23：曾经在里面挂过一段循环视频，用户最终选择回到静态
+   （循环时会一跳一跳），故整块撤销；静帧就是片头末帧，片头定格与背景天然对齐。 #}
+<div class="ak-terrain" aria-hidden="true"></div>
 
 {# ==================== 启动页（冷嘎措：湖面升起 → 雪山全景）====================
    素材 app/static/video/lengako-intro.mp4 —— 由 local_only/_make_intro3.py 从
@@ -445,8 +441,7 @@ document.addEventListener('click', function (e) {
 {# 规格书主题的方案切换（只在日报分支存在 #recSegs 时生效；换内容后需要重跑，
    已加入 ak-activity.js 的 RERUN 名单） #}
 <script src="{{ url_for('static', filename='js/ak-scheme.js', v=config.ASSET_V) }}"></script>
-{# 背景循环视频：片头放完才起播，减少动效下不碰（见文件头注释） #}
-<script src="{{ url_for('static', filename='js/ak-bg-loop.js', v=config.ASSET_V) }}"></script>
+
 {# 背景鼠标视差：一次性安装、不进 ak-activity.js 的 RERUN 列表——
    它把 ±3px 写到 <html> 的 CSS 变量上，换内容不影响；触屏/减弱动效下不装。 #}
 <script src="{{ url_for('static', filename='js/ak-parallax.js', v=config.ASSET_V) }}"></script>

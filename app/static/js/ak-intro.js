@@ -1,4 +1,4 @@
-﻿/*
+/*
  * 启动页（冷嘎措：湖面升起 → 雪山全景）
  * ------------------------------------------------------------------
  * 播放时机（用户定的）：
@@ -75,17 +75,7 @@
     var mq = window.matchMedia;
     if (mq && mq('(prefers-reduced-motion: reduce)').matches) return;
 
-    if (!shouldPlay()) {
-      /* 不放片头（站内跳转回来 / 本次会话已看过 / 减少动效）时，背景循环视频
-         也必须立刻开始 —— 否则它会一直等 ak:intro-end，干等 12s 兜底定时器。
-         ⚠ 除了派发事件，还在 <html> 上留一个持久标记：脚本顺序不保证
-         ak-bg-loop.js 已经绑好监听，漏掉事件时它靠这个标记补上。 */
-      document.documentElement.setAttribute('data-ak-intro', 'done');
-      try {
-        document.dispatchEvent(new CustomEvent('ak:intro-end', { detail: { skipped: true } }));
-      } catch (e) {}
-      return;
-    }
+    if (!shouldPlay()) return;
 
     /* 按主题选片源：深色 = 赛里木湖日出，浅色 = 冷嘎措雪山。
        ⚠ 在这里才设 src —— 模板里只有 data-src-*，所以站内跳转/不放片头时
@@ -103,13 +93,6 @@
     var done = false;
 
     function dismiss() {
-    /* 通知背景循环层：片头放完了，可以起播（见 js/ak-bg-loop.js）。
-       循环段首帧 == 片头加速段末帧，所以此刻接手是连续的。
-       detail.skipped 区分"看完了"和"被跳过"，目前两者都起播。 */
-    try {
-      document.documentElement.setAttribute('data-ak-intro', 'done');
-      document.dispatchEvent(new CustomEvent('ak:intro-end', { detail: { skipped: false } }));
-    } catch (e) {}
       if (done) return;
       done = true;
       layer.classList.add('is-done');
