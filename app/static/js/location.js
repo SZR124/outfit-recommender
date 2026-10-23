@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 位置设置交互
  * ------------------------------------------------------------
  * 两条设置途径：
@@ -95,12 +95,25 @@
   }
 
   /* ---------------- 状态提示 ---------------- */
+  /* 2026-10-23：成功提示自动消失。
+     原来 `已切换到 吉林市` 写进去就再没人清 —— 面板收起了，那行字还停在
+     控制条上（用户：「p1 停留好久」）。busy 与 error 不清：前者是进行中，
+     后者要留给用户读。2.4s 与 ak-flash.js 的提示条时长同档（那次是 3s HOLD）。 */
+  var statusTimer = 0;
   function setStatus(text, kind) {
     var el = document.getElementById('locStatus') || statusEl;
     if (!el) return;
+    if (statusTimer) { window.clearTimeout(statusTimer); statusTimer = 0; }
     el.textContent = text || '';
     el.className = 'loc-status' + (kind ? ' is-' + kind : '');
     el.hidden = !text;
+    if (text && kind === 'ok') {
+      statusTimer = window.setTimeout(function () {
+        statusTimer = 0;
+        el.hidden = true;
+        el.textContent = '';
+      }, 2400);
+    }
   }
 
   /* ---------------- 提交位置 ---------------- */
@@ -296,15 +309,19 @@
         setActive((activeIndex - 1 + n) % n);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (activeIndex >= 0 && currentResults[activeIndex]) {
-          var p = currentResults[activeIndex];
-          submitLocation({ city: p.name, latitude: p.latitude, longitude: p.longitude });
-        } else if (n === 1) {
-          submitLocation({ city: currentResults[0].name,
-                           latitude: currentResults[0].latitude,
-                           longitude: currentResults[0].longitude });
+        /* 2026-10-23：回车 = 立即选中。
+           优先当前高亮项；没高亮过就取**第一条**（用户要求「输入内容直接回车
+           能默认第一个选项」）。旧写法只在结果恰好 1 条时自动选，多条时回车
+           只是"再搜一次"，得按两次才生效。只有一条结果都没有时才退回检索。 */
+        var pick = (activeIndex >= 0 && currentResults[activeIndex])
+                   ? currentResults[activeIndex]
+                   : currentResults[0];
+        if (pick) {
+          submitLocation({ city: pick.name,
+                           latitude: pick.latitude,
+                           longitude: pick.longitude });
         } else {
-          doSearch();   // 尚未移动光标时，Enter 视为立即检索
+          doSearch();
         }
       }
     });
