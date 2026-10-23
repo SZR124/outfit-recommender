@@ -62,7 +62,14 @@
     root2.style.setProperty('--ak-theme-x', x + 'px');
     root2.style.setProperty('--ak-theme-y', y + 'px');
     try {
-      var t = document.startViewTransition(function () { apply(next); });
+      var t = document.startViewTransition(function () {
+        apply(next);
+        /* 关键：在新快照拍下之前就把入场层亮出来 —— 于是圆形展开揭开的就是
+           入场片的第一帧，而不是先展开、再"啪"地跳进另一个动画。
+           （片源与第一帧已在 reveal() 之前用 __akIntroPrepare 解码好，
+             否则这里会是一块黑。） */
+        if (window.__akIntroShow) window.__akIntroShow();
+      });
       t.ready.then(function () {
         // 半径取到「离触点最远的那个角」，圆一定铺满整屏
         var r = Math.hypot(Math.max(x, window.innerWidth - x),
@@ -73,8 +80,13 @@
           { duration: 420, easing: 'cubic-bezier(.22,.61,.36,1)',
             pseudoElement: '::view-transition-new(root)' });
       }).catch(function () { /* 过渡被跳过：主题已经切好了 */ });
-      /* 等圆形铺满整屏、快照撤掉之后再放入场，否则它会出现在旧画面的快照里 */
-      t.finished.then(replayIntro).catch(replayIntro);
+      /* 圆形铺满、快照撤掉之后再起播：此时观众看到的已经是入场片的第一帧，
+         接着它开始播 —— 圆形展开与入场是**同一次**动画。 */
+      t.finished.then(function () {
+        if (window.__akIntroStart) window.__akIntroStart();
+      }).catch(function () {
+        if (window.__akIntroStart) window.__akIntroStart();
+      });
     } catch (e) {
       apply(next);                       // 兼容路径
     }
@@ -114,7 +126,15 @@
         x = b.left + b.width / 2;
         y = b.top + b.height / 2;
       }
-      reveal(btn, next, x, y);
+      /* 先把下一条片子的第一帧解码出来，再开始圆形展开 ——
+         预解码通常几十到几百毫秒；这段时间页面还没动，用户不会觉得卡。
+         拿不到入场（衣柜等页面 / 解码失败）就直接做过渡。 */
+      var prep = window.__akIntroPrepare
+        ? window.__akIntroPrepare(next)
+        : Promise.resolve(false);
+      prep.catch(function () { return false; }).then(function () {
+        reveal(btn, next, x, y);
+      });
     });
   }
 

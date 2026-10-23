@@ -1,4 +1,4 @@
-/*
+﻿/*
  * 启动页（浅色：冷嘎措 湖面升起→雪山 ／ 深色：赛里木湖 日出前水面）
  * ------------------------------------------------------------------
  * 播放时机（用户定的）：
@@ -105,26 +105,52 @@
       }, FADE_MS);
     }
 
-    function begin() {
-      if (state) dismiss();           // 正在放就先收掉，重新来
+    /* ---- 三步拆开，好让「切主题的圆形展开」直接把入场揭开（2026-10-23）----
+       prepare(theme) → 只把该主题的片子设上 src 并解码出第一帧，画面上什么都不变
+       show()         → 让入场层显示（视频停在第 0 帧）
+       start()        → 起播 + 挂跳过/超时
+       begin()        → 上面三步连做（普通加载路径与无 VT 的兼容路径用它） */
 
-      /* 按主题选片源：深色 = 赛里木湖日出，浅色 = 冷嘎措雪山。
-         ⚠ 在这里才设 src —— 模板里只有 data-src-*，所以站内跳转/不放片头时
-           浏览器一个字节都不会去拉。
-         ⚠ data-theme 由 base.html 的 <head> 内联脚本在首绘前就打到 <html> 上，
-           切主题时 theme.js 先 apply() 再调本函数，所以读到的都是最终主题。 */
-      var src = video.getAttribute('data-src-' + currentTheme());
-      if (!src) return;
-      video.setAttribute('src', src);
-      try { video.load(); } catch (e) { /* 老浏览器 */ }
+    /** 预解码：解析出"可以画第一帧"就 resolve。超时 1.5s 也放行。 */
+    function prepare(theme) {
+      return new Promise(function (resolve) {
+        var want = theme || currentTheme();
+        var src = video.getAttribute('data-src-' + want);
+        if (!src) { resolve(false); return; }
+        if (video.getAttribute('src') === src && video.readyState >= 2) { resolve(true); return; }
 
-      /* 复位 + 强制重排 + 重新亮起：保证 CSS 动画（文案浮现/淡出）从头播 */
+        var settled = false;
+        function done(ok) {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener('loadeddata', onData);
+          video.removeEventListener('error', onErr);
+          window.clearTimeout(timer);
+          resolve(ok);
+        }
+        function onData() { done(true); }
+        function onErr() { done(false); }
+        var timer = window.setTimeout(function () { done(video.readyState >= 2); }, 1500);
+
+        video.addEventListener('loadeddata', onData, { once: true });
+        video.addEventListener('error', onErr, { once: true });
+        video.setAttribute('src', src);
+        /* preload="none" 的元素要靠显式 load() 才会去取流 */
+        try { video.load(); } catch (e) { done(false); }
+      });
+    }
+
+    /** 显示入场层（视频停在第 0 帧）。复位 + 强制重排，保证 CSS 动画从头播。 */
+    function show() {
       layer.classList.remove('is-done', 'is-ready');
       layer.removeAttribute('aria-hidden');
       layer.setAttribute('aria-modal', 'true');
       void layer.offsetWidth;
       layer.classList.add('is-ready');
+    }
 
+    /** 起播 + 挂跳过/超时。不碰 src（由 prepare 或 begin 负责）。 */
+    function start() {
       var s = { done: false, maxTimer: 0, onKey: null };
       state = s;
       s.maxTimer = window.setTimeout(dismiss, MAX_MS);
@@ -138,6 +164,20 @@
       if (p && p.catch) p.catch(function () { /* 交给 ended / 超时兜底 */ });
     }
 
+    function begin() {
+      if (state) dismiss();           // 正在放就先收掉，重新来
+      show();
+      start();
+      /* 片源：普通路径用当前主题（data-theme 已由 <head> 内联脚本或 theme.js 设好） */
+      prepare().then(function (ok) {
+        if (!ok) return;
+        /* 解码完可能已经把当前帧画上去了，但从头播更稳 */
+        try { video.currentTime = 0; } catch (e) { /* 忽略 */ }
+        var p = video.play && video.play();
+        if (p && p.catch) p.catch(function () {});
+      });
+    }
+
     /* 这些监听绑一次就够：dismiss() 自己判断有没有在放 */
     video.addEventListener('error', dismiss);
     video.addEventListener('ended', dismiss);
@@ -149,6 +189,10 @@
     /* 对外暴露重放入口（theme.js 在切完主题后调用）。
        即使本次不该放片头也要暴露 —— 用户点切主题时仍然要看到入场。 */
     window.__akIntroReplay = begin;
+    /* 供 theme.js 把「圆形展开」与入场接成一次动画 */
+    window.__akIntroPrepare = prepare;
+    window.__akIntroShow = show;
+    window.__akIntroStart = start;
 
     if (shouldPlay()) {
       markSeen();
