@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    今日推荐页两处微调：搭配卡（.outfit）+ 活动状态分段控件（.seg-slide）
    ============================================================
    作用范围：
@@ -984,3 +984,21 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
 
 /* 刻度轴与条的间距随高度补偿（原 20px 配 8px 条，现条 18px） */
 [data-theme="dark"] #outfitArea.outfit-panel .clo-axis { padding-bottom: 30px; }
+
+/* ============================================================
+   27. 主卡名称抬一档：20 → 24px（2026-10-23）
+   ============================================================
+   用户：「薄夹克＋卫衣＋长袖T恤…这个字可以放大点」。
+   生效点在 app.css:3601（#outfitArea.outfit-panel .outfit-head .outfit-name，
+   --fs-xl=20px；focus.css 第 2 节的 .outfit .outfit-name 权重更低、管不到它）。
+   抬到 --fs-2xl(24px)，仍在九档字阶上、不与右侧 32px 的 clo 大读数抢层级。
+   ⚠ 只作用深色；≤620px 窄屏维持原降档逻辑（app.css:3745），这里同步给深色
+     提到 --fs-xl(20px)，长中文标题在窄屏不至于占太多行。 */
+[data-theme="dark"] #outfitArea.outfit-panel .outfit-head .outfit-name {
+  font-size: var(--fs-2xl);
+}
+@media (max-width: 620px) {
+  [data-theme="dark"] #outfitArea.outfit-panel .outfit-head .outfit-name {
+    font-size: var(--fs-xl);
+  }
+}

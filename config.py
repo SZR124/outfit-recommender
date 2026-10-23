@@ -433,7 +433,8 @@ class BaseConfig:
     # 2026-10-23Z：全站优化第一批：P0 bug 修复（事件泄漏/兜底跳转/a11y）+ 谱带 v6（18px 斜纹，拆三层 important）
     # 2026-10-23AA：谱带 v6.1：空槽不吃纹理（rest 段撤 ::before/光晕/缝）
     # 2026-10-23AB：第二批：P1 修复（wardrobe portal 归属/scroll 说明、scheme 幂等、confirm 闩锁、glider 自建、foldKey 作用域、locOpen 语义入口）+ 死 CSS 清理 147 行
-    ASSET_V = "2026-10-23AB"
+    # 2026-10-23AC：主卡名称 20→24px（深色 only，窄屏 20px）
+    ASSET_V = "2026-10-23AC"
     # 2026-10-05BU：撤掉主卡顶边的主色描边（用户："上面不要黄线了"）——
     # 深色下 --th-violet 别名到信号黄，那条顶边就是一条黄线；四边现统一走 --th-panel-line。
     # 2026-10-06BV：页面「活力」批次（用户："我想让这个页面有活力点"）。
