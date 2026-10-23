@@ -1130,7 +1130,7 @@ html:not([data-theme="dark"]) .ak-terrain { display: none; }
   background: #eef1f6;                 /* 视频解出来之前先垫同色系，不闪黑 */
   display: none; place-items: center;
   cursor: pointer;
-  transition: opacity .7s ease;
+  transition: opacity .22s ease;
 }
 .ak-intro.is-ready { display: grid; }
 .ak-intro.is-done { opacity: 0; pointer-events: none; }
