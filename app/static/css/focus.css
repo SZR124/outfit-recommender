@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    今日推荐页两处微调：搭配卡（.outfit）+ 活动状态分段控件（.seg-slide）
    ============================================================
    作用范围：
@@ -1116,15 +1116,21 @@ html:not([data-theme="dark"]) .ak-terrain { display: none; }
    素材由 local_only/_make_intro3.py 从 4K ProRes 压制：裁掉 2.39:1 遮幅黑边、
    Log 色彩还原（白场 195→255）、尾部 3.5× 变速 → 成片 10.0s。
    浅色底图 bg-lengako-light.jpg 是从**同一条成片的末帧**抽出来的，
-   所以"视频停住变成背景"零跳变（实测差 0.00/255）。 */
+   所以"视频停住变成背景"零跳变（实测差 0.00/255）。
+
+   ⚠ 默认 display:none，由 js/ak-intro.js 判断"该不该放"后加 .is-ready 才显示。
+     原因：开屏层写在 index.html 的 body 里、脚本挂在 body 末尾——如果默认可见，
+     站内跳转（衣柜 → 推荐）回到首页时会先闪一下浅蓝遮罩再被脚本撤走。
+     默认不显示就没有这个闪烁。CSS 不负责判断时机，只管"显不显示"。 */
 .ak-intro {
   position: fixed; inset: 0; z-index: 9999;
   background: #eef1f6;                 /* 视频解出来之前先垫同色系，不闪黑 */
-  display: grid; place-items: center;
+  display: none; place-items: center;
   cursor: pointer;
-  transition: opacity .7s ease, visibility 0s linear .7s;
+  transition: opacity .7s ease;
 }
-.ak-intro.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.ak-intro.is-ready { display: grid; }
+.ak-intro.is-done { opacity: 0; pointer-events: none; }
 .ak-intro-video {
   width: 100%; height: 100%; object-fit: cover; display: block;
 }

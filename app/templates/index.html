@@ -5,7 +5,9 @@
    登录 / 注册 / 衣柜 / 4xx / 5xx 都不会弹开屏。用户：「只有进入需要入场，其他不用」。 #}
 {% block ak_intro %}
 <div class="ak-intro" id="akIntro" role="dialog" aria-label="系统启动动画" aria-modal="true">
-  <video class="ak-intro-video" id="akIntroVideo" autoplay muted playsinline preload="auto"
+  {# ⚠ 不写 autoplay：站内跳转时不该去拉那 23MB 视频。由 ak-intro.js 判断该放之后
+     才 video.play()，那时才开始加载。preload="none" 同理。 #}
+  <video class="ak-intro-video" id="akIntroVideo" muted playsinline preload="none"
          src="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"></video>
   <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
 </div>
