@@ -80,9 +80,13 @@
           { duration: 420, easing: 'cubic-bezier(.22,.61,.36,1)',
             pseudoElement: '::view-transition-new(root)' });
       }).catch(function () { /* 过渡被跳过：主题已经切好了 */ });
-      /* 圆形铺满、快照撤掉之后再起播：此时观众看到的已经是入场片的第一帧，
-         接着它开始播 —— 圆形展开与入场是**同一次**动画。 */
-      t.finished.then(function () {
+      /* 起播放在 t.ready —— 也就是"快照已建好、圆形刚开始铺"的那一刻，
+         **和展开同时开始**（用户：「能不能一边揭开一边就开始入场了」）。
+         注意：过渡期间屏幕上是快照（静态图），所以观众在圆里看到的仍是入场片
+         的第一帧；但等铺满时片子已经播了 0.4s，接上就是"一直在动"，
+         不再是"铺满后才从第 0 帧起步"。
+         t.ready 失败（不支持/被跳过）也要起播，否则入场不会自己走。 */
+      t.ready.then(function () {
         if (window.__akIntroStart) window.__akIntroStart();
       }).catch(function () {
         if (window.__akIntroStart) window.__akIntroStart();

@@ -130,7 +130,7 @@
         }
         function onData() { done(true); }
         function onErr() { done(false); }
-        var timer = window.setTimeout(function () { done(video.readyState >= 2); }, 1500);
+        var timer = window.setTimeout(function () { done(video.readyState >= 2); }, 900);
 
         video.addEventListener('loadeddata', onData, { once: true });
         video.addEventListener('error', onErr, { once: true });
