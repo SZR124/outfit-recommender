@@ -1214,3 +1214,22 @@ details.ak-fold-tpl > summary { color: var(--th-ink) !important; }
   right: 0;
 }
 body { padding-top: 62px; }
+
+/* ============================================================
+   32. 隐藏页面滚动条（2026-10-23）
+   ============================================================
+   用户：「这边能隐藏掉吗」（截图：窗口最右侧那条紫灰色竖条）。
+   那是 app.css:2733 的全局自定义滚动条：10px 宽、thumb 为
+   rgba(106,90,224,.18) 的紫罗兰、圆角 5px、外描边取 --th-bg。
+   在浅色照片底图上，它比内容更抢眼。
+
+   只隐藏**文档级**那一条（html 自己的滚动条），不碰全局规则：
+   衣柜清单 `.layer-panel .list`、活动分段槽 `.seg-scroll` 这些内部滚动容器
+   本来就有各自的隐藏/size 规则，动了全局会把它们的表现一起改掉。
+   ⚠ 只是视觉隐藏，滚轮 / 拖动 / 键盘 PageDown 全部照常 ——
+     html 上的 scrollbar-width:none（Firefox）与 ::-webkit-scrollbar 的
+     0 宽（Chromium/Edge）都只影响绘制，不影响可滚动性。
+   ⚠ 代价：看不到当前滚动位置的比例。这个页面有定死的顶栏与分节标题，
+     位置感本来就靠它们；真要恢复，删掉本节两条声明即可。 */
+html { scrollbar-width: none; }          /* Firefox */
+html::-webkit-scrollbar { width: 0; height: 0; }   /* Chromium / Edge */
