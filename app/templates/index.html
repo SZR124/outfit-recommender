@@ -1,5 +1,18 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}今日推荐 · 智能着装推荐{% endblock %}
+{# ==================== 启动页（只在这一页出现）====================
+   base.html 把 .ak-intro 定义成可覆写的 ak_intro block，默认空 ——
+   登录 / 注册 / 衣柜 / 4xx / 5xx 都不会弹开屏。用户：「只有进入需要入场，其他不用」。 #}
+{% block ak_intro %}
+<div class="ak-intro" id="akIntro" role="dialog" aria-label="系统启动动画" aria-modal="true">
+  <video class="ak-intro-video" id="akIntroVideo" autoplay muted playsinline preload="auto"
+         src="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"></video>
+  <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
+</div>
+{% endblock %}
+{% block ak_intro_script %}
+<script src="{{ url_for('static', filename='js/ak-intro.js', v=config.ASSET_V) }}"></script>
+{% endblock %}
 
 {% block content %}
 

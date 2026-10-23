@@ -1,4 +1,4 @@
-{# ============================================================
+﻿{# ============================================================
    基础布局
    样式基于 arknights-ui-style 设计系统：
      ak-base.css   —— 基础令牌、噪点、菱形状态点、六边形等
@@ -80,18 +80,14 @@
    所以视频停住转成背景时不会跳色——实测差 0.00/255。
 
    行为（用户定的三条）：
-     · 每次进站都放（不做 sessionStorage 记忆）
+     · **只在进入首页时放** —— 整块包在 ak_intro block 里，login / register
+       wardrobe / 4xx / 5xx 一律留空。用户原话：「只有进入需要入场，其他不用」；
      · 点任意处 / 按任意键立即跳过
      · 播完自动淡出
    ⚠ prefers-reduced-motion 下整个不显示（脚本里判断）：这类全屏动画对
      晕动症用户是明确的不适源，且项目纪律本来就是"减弱动效时关掉一切非必要动画"。
    ⚠ 键盘可达性：容器本身可聚焦并带"跳过"按钮，Tab 第一站就能离开它。 #}
-<div class="ak-intro" id="akIntro" role="dialog" aria-label="系统启动动画" aria-modal="true">
-  <video class="ak-intro-video" id="akIntroVideo" autoplay muted playsinline preload="auto"
-         src="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"></video>
-  {# 首帧海报：视频还没解出来时先垫一张同画面，避免开场闪黑 #}
-  <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
-</div>
+{% block ak_intro %}{% endblock %}
 
 {# 键盘可达性：Tab 的第一站，跳过顶栏直达内容。平时移出视口，
    聚焦时显形（样式见 app.css .skip-link）。 #}
@@ -423,7 +419,7 @@ document.addEventListener('click', function (e) {
 </script>
 {% block scripts %}{% endblock %}
 {# 启动页：放在 theme.js 之前，让它先决定开屏层去留（减弱动效下直接收走） #}
-<script src="{{ url_for('static', filename='js/ak-intro.js', v=config.ASSET_V) }}"></script>
+{% block ak_intro_script %}{% endblock %}
 <script src="{{ url_for('static', filename='js/theme.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/location.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>
