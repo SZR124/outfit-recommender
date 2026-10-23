@@ -1500,3 +1500,24 @@ html:not([data-theme="dark"]) body::after {
   min-width: 2.9em;
   text-align: right;
 }
+
+/* ============================================================
+   41. 丝滑度（只做零成本的一条）（2026-10-23）
+   ============================================================
+   用户：「深色模式不够丝滑」。
+
+   深色下 body::after 是**等高线层**，但它早已被清成 background-image: none
+   （第 37 / 39 节：深色改用照片底）。可 ak-theme.css:782 与 focus.css:835
+   还给它挂着 terrain-drift / ak-terrain-drift（动画里改 background-position
+   与 opacity，无限循环）—— 等于**每帧都在给一张空图做重绘**，纯浪费。
+   这里直接停掉：深色这一层已经没有可漂移的内容了。
+
+   ⚠ 试过但**回滚**的两种"优化"（实测在软件渲染下反而更慢，20.9ms → 32.8ms）：
+     · 把主卡扫光从 background-position 改成 240% 宽大元素 + transform 平移
+       —— 大图层合成比小范围重绘还贵。
+     · 给 .ak-terrain（满屏）加 will-change: transform 强制建层。
+   两者都未保留；真要再优化，方向应是**减少 backdrop-filter 的模糊半径**，
+   而不是把重绘换成大图层。 */
+[data-theme="dark"] body::after {
+  animation: none !important;
+}
