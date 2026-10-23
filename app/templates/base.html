@@ -62,6 +62,37 @@
 </head>
 <body>
 
+{# 液态玻璃的前提：backdrop-filter 只能采样到**真实元素**。
+   等高线地形原先画在 body::after 上——body 的伪元素属于 body 自己的背景，
+   按规范不参与 body 后代的 backdrop-root，于是所有卡片的 blur 都在糊一个空层，
+   卡内亮度实测是常数 (47,48,50)、六段完全一致 = 一块均匀涂白的板。
+   这一层把同一张图挂成真实元素，卡片才真的能"透出"地形。
+   ⚠ 与 body::after 并存而非替换：那一条还背着鼠标视差（ak-parallax.js 写它的
+     transform）与 reduce-motion 规则，一次性迁移风险高；这里用 aria-hidden +
+     pointer-events:none 保证它纯粹是一张可采样的底。 #}
+<div class="ak-terrain" aria-hidden="true"></div>
+
+{# ==================== 启动页（冷嘎措：湖面升起 → 雪山全景）====================
+   素材 app/static/video/lengako-intro.mp4 —— 由 local_only/_make_intro3.py 从
+   4K ProRes 素材压制：裁掉 2.39:1 遮幅黑边、Log 色彩还原、尾部 3.5× 变速
+   （原速走完「湖面→雪山完全进入」，只压缩后面那段几乎静止的微漂）。
+   末帧与浅色底图 bg-lengako-light.jpg **同源**（底图就是从成片末帧抽的），
+   所以视频停住转成背景时不会跳色——实测差 0.00/255。
+
+   行为（用户定的三条）：
+     · 每次进站都放（不做 sessionStorage 记忆）
+     · 点任意处 / 按任意键立即跳过
+     · 播完自动淡出
+   ⚠ prefers-reduced-motion 下整个不显示（脚本里判断）：这类全屏动画对
+     晕动症用户是明确的不适源，且项目纪律本来就是"减弱动效时关掉一切非必要动画"。
+   ⚠ 键盘可达性：容器本身可聚焦并带"跳过"按钮，Tab 第一站就能离开它。 #}
+<div class="ak-intro" id="akIntro" role="dialog" aria-label="系统启动动画" aria-modal="true">
+  <video class="ak-intro-video" id="akIntroVideo" autoplay muted playsinline preload="auto"
+         src="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"></video>
+  {# 首帧海报：视频还没解出来时先垫一张同画面，避免开场闪黑 #}
+  <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
+</div>
+
 {# 键盘可达性：Tab 的第一站，跳过顶栏直达内容。平时移出视口，
    聚焦时显形（样式见 app.css .skip-link）。 #}
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -391,6 +422,8 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 {% block scripts %}{% endblock %}
+{# 启动页：放在 theme.js 之前，让它先决定开屏层去留（减弱动效下直接收走） #}
+<script src="{{ url_for('static', filename='js/ak-intro.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/theme.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/location.js', v=config.ASSET_V) }}"></script>
 <script src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>

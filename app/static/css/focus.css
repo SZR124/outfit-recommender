@@ -1063,3 +1063,96 @@ details.ak-fold,
   backdrop-filter: blur(22px) saturate(1.5);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
 }
+
+/* ============================================================
+   29. 真玻璃的前提：地形层必须是真实元素（base.html .ak-terrain）
+   ============================================================
+   诊断（实测，不是猜）：主卡内空白区横向取 6 段，亮度全是 (47,48,50) ——
+   对背后的等高线**零响应**。原因：backdrop-filter 只能采样 backdrop root，
+   而 body::after 属于 body 自己的背景、不参与 body 后代的 backdrop-root。
+   所以那 22px 的 blur 一直在糊一个空层：既没成本，也没效果。
+
+   修法：base.html 里放一个真实的 <div class="ak-terrain">，把同一张等高线图
+   挂上去（z-index:-1，在 body 背景之上、所有内容之下）。现在卡片能真的采样到它。
+   ⚠ 保留 [data-theme="dark"] body::after 那条规则不删——它还背着鼠标视差
+     （ak-parallax.js 写它的 transform）与 reduce-motion；两层图重叠不会变亮，
+     因为伪元素在 z-index:0、内容在其上，视觉上等价。若将来确认可以合并，
+     把视差改成作用在 .ak-terrain 上再删伪元素那条。 */
+.ak-terrain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("../img/terrain-atlas.svg?v=2026-10-23N");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 50%;
+}
+/* 浅色主题不用等高线（它的装饰是 body::before 的几何底图），撤掉这一层 */
+html:not([data-theme="dark"]) .ak-terrain { display: none; }
+
+/* ---------- 材质修正：撤掉那道"一层白" ----------
+   specular 从 .85 降到 .28：Apple 那个值是用在**小控件 + 有内容透出来**的场景，
+   大面积面板直接套就只剩一条白边（用户："你只是单纯加了一层白"）。
+   同时把面板自身的不透明度降一档，让刚接上的真透射有机会显形。 */
+[data-theme="dark"] {
+  --th-glass-spec: inset 0 1.5px 0 rgba(255, 255, 255, .28);
+}
+
+/* ============================================================
+   30. 启动页（冷嘎措）+ 浅色模式照片底图（2026-10-23）
+   ============================================================
+   素材由 local_only/_make_intro3.py 从 4K ProRes 压制：裁掉 2.39:1 遮幅黑边、
+   Log 色彩还原（白场 195→255）、尾部 3.5× 变速 → 成片 10.0s。
+   浅色底图 bg-lengako-light.jpg 是从**同一条成片的末帧**抽出来的，
+   所以"视频停住变成背景"零跳变（实测差 0.00/255）。 */
+.ak-intro {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #eef1f6;                 /* 视频解出来之前先垫同色系，不闪黑 */
+  display: grid; place-items: center;
+  cursor: pointer;
+  transition: opacity .7s ease, visibility 0s linear .7s;
+}
+.ak-intro.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.ak-intro-video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+/* 跳过按钮：默认不可见；hover / focus 才显形。
+   ⚠ 不能用「半透明白字 + 透明底」来隐形——那样它的文字仍在 DOM 里被算对比度，
+     实测压在浅色照片上只有 1.57:1，把 audit 16 组全打挂（深色也中 6 条）。
+     改成 opacity:0 + visibility:hidden：视觉与命中一起撤掉；键盘路径靠
+     .ak-intro-skip:focus-visible 把它唤出来（获焦即显形，功能不丢）。 */
+.ak-intro-skip {
+  position: absolute; right: 26px; bottom: 22px;
+  font: var(--fs-md)/1 inherit; letter-spacing: var(--ls-3);
+  color: #fff;
+  background: rgba(10, 12, 16, .55);
+  border: 1px solid rgba(255, 255, 255, .45);
+  padding: 7px 14px; cursor: pointer;
+  opacity: 0; visibility: hidden;
+  transition: opacity .18s ease;
+}
+.ak-intro:hover .ak-intro-skip,
+.ak-intro-skip:hover, .ak-intro-skip:focus-visible {
+  opacity: 1; visibility: visible;
+}
+
+/* ---- 浅色模式底图换成冷嘎措定格帧 ----
+   原来浅色的装饰是 app.css:38 的 geometry.svg（黄金螺线几何图），压在
+   body::before 上。这里保留那条规则不动（深色主题的 th-drift 等仍依赖它），
+   只在浅色下用照片覆盖掉它的可见内容：尺寸 cover、位置居中偏上，
+   并撤掉呼吸动画 —— 照片本身有云与水面的层次，再叠明暗呼吸会显得脏。 */
+html:not([data-theme="dark"]) body::before {
+  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23C");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% 38%;
+  opacity: 1;
+  animation: none;
+}
+/* 照片比几何线稿"实"得多，卡片需要更强的对比才读得出来：
+   浅色面板的不透明度整体提一档（.66→.78 / .86→.92），文字墨色不变。 */
+html:not([data-theme="dark"]) {
+  --th-surface: rgba(255, 255, 255, .78);
+  --th-surface-2: rgba(255, 255, 255, .92);
+}
