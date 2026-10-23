@@ -166,20 +166,29 @@
 
     function begin() {
       if (state) dismiss();           // 正在放就先收掉，重新来
-      show();
-      start();
-      /* 片源：普通路径用当前主题（data-theme 已由 <head> 内联脚本或 theme.js 设好） */
-      prepare().then(function (ok) {
-        if (!ok) return;
-        /* 解码完可能已经把当前帧画上去了，但从头播更稳 */
+      /* ⚠ 顺序很重要：**先把源解出来，再 show()**。
+         早先写成 show() → start() → prepare()：start() 里那次 play() 发生在
+         src 还没设的时候，真浏览器上会先黑一帧、甚至触发一次 error 事件，
+         而 error 是绑着 dismiss 的 —— 结果就是"入场动画一闪即没"。
+         现在 prepare 最多等 0.9s，等不到也照样 show() 放行（宁可有画面没首帧，
+         也不能不出场）。 */
+      var go = function () {
+        show();
+        start();
+      };
+      prepare().then(function () {
         try { video.currentTime = 0; } catch (e) { /* 忽略 */ }
-        var p = video.play && video.play();
-        if (p && p.catch) p.catch(function () {});
-      });
+        go();
+      }, go);
     }
 
     /* 这些监听绑一次就够：dismiss() 自己判断有没有在放 */
-    video.addEventListener('error', dismiss);
+    /* 只有真的设过源之后的 error 才算"片子坏了"。
+       begin() 早期若在无源状态下被触发过一次 error 就把入场收掉，
+       表现就是"入场动画不见了" —— 这里加一道守卫。 */
+    video.addEventListener('error', function () {
+      if (video.getAttribute('src')) dismiss();
+    });
     video.addEventListener('ended', dismiss);
     layer.addEventListener('click', dismiss);
     if (skip) {
