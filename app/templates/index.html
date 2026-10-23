@@ -9,6 +9,13 @@
      才 video.play()，那时才开始加载。preload="none" 同理。 #}
   <video class="ak-intro-video" id="akIntroVideo" muted playsinline preload="none"
          src="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"></video>
+  {# 开屏文案：慢慢浮现 → 完全显示后停 2s → 淡出，正好接上视频 8.4s 的镜头加速。
+     文案对仗："今天，你穿得舒服吗？" 是直给的提问；"冷暖自知" 出自禅宗，
+     意为体感只有自己知道 —— 正对上本项目「按个人历史校准目标热阻」的内核。 #}
+  <div class="ak-intro-text" aria-hidden="true">
+    <p class="ak-intro-q">今天，你穿得舒服吗？</p>
+    <p class="ak-intro-sub">冷 暖 自 知</p>
+  </div>
   <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
 </div>
 {% endblock %}

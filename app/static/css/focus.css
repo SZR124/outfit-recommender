@@ -1297,3 +1297,68 @@ html:not([data-theme="dark"]) details.raw > summary {
     0 0 8px rgba(255, 255, 255, .85),
     0 0 16px rgba(255, 255, 255, .55);
 }
+
+/* ============================================================
+   35. 开屏文案（2026-10-23）
+   ============================================================
+   用户：「入场动画加个文字…慢慢浮现，再完全显示后停留 1、2 秒就可以加速镜头」。
+   时间轴按成片的实际节奏排（local_only/_make_intro3.py：0–8.4s 原速走完
+   「湖面→雪山」，8.4s 起 3.5× 加速收尾，全长 10.0s）：
+        2.6s  主句开始浮现（3.0s 淡入，位移 14→0）
+        5.6s  主句完全显示
+        3.6s  副句开始浮现（2.4s）→ 6.0s 完全显示
+        5.6–8.5s  完全显示的停留窗口 2.9s
+        8.5s  整块开始淡出（1.0s），9.5s 收完
+   ⚠ 淡出的起点定在 **8.5s**、也就是镜头加速（8.4s）之后 —— 用户：
+     「加速镜头后文字就可以自然消失了」。第一版把淡出写在前头（7.6s 起），
+     文字先暗、镜头才加速，次序反了。现在文字完整停留到镜头开始加速，
+     再随着加速段（8.4→10.0s）一起淡出，收完时离开最后一帧，
+     所以不会有一行字被定格进页面底图。
+
+   ⚠ 用纯 CSS 动画而不是 JS 计时：跳过开屏时整层 `display:none`，
+     动画自然一起停，不需要额外清理；也不需要跟着视频的 pause/seek 同步。
+   ⚠ 文字用白色 + 深色投影，而不是加一层暗底：底片在 2.6s 是暗水面、
+     6s 是亮云层，单一底色罩不住两种；投影两头都成立，且不遮照片。 */
+.ak-intro-text {
+  /* 位置：46% 时正压在雪山最亮处（实拍 t=6.5s 白字被雪/云冲淡），
+     下移到 72% 落在水面上 —— 水纹是中性偏暗的底，白字两头（早期全水、
+     后期雪山+水）都读得出，而且不挡「湖面→雪山」这个镜头主体。 */
+  position: absolute;
+  left: 0; right: 0;
+  top: 72%;
+  transform: translateY(-50%);
+  text-align: center;
+  pointer-events: none;
+  animation: ak-intro-text-out 1s ease-out 8.5s both;
+}
+.ak-intro-q {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.5;
+  letter-spacing: .06em;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .72), 0 0 34px rgba(0, 0, 0, .5);
+  animation: ak-intro-fade-up 3s ease-out 2.6s both;
+}
+.ak-intro-sub {
+  margin: 14px 0 0;
+  font-size: 14px;
+  letter-spacing: .42em;
+  text-indent: .42em;                      /* 宽字距末字会吃掉一点右距，补回来居中 */
+  color: rgba(255, 255, 255, .94);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
+  animation: ak-intro-fade-up 2.4s ease-out 3.6s both;
+}
+@keyframes ak-intro-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ak-intro-text-out {
+  from { opacity: 1; }
+  to   { opacity: 0; transform: translateY(-50%) translateY(-10px); }
+}
+/* 窄屏：主句降一档，避免长句折行后压到副句 */
+@media (max-width: 620px) {
+  .ak-intro-q { font-size: 22px; letter-spacing: .04em; }
+  .ak-intro-sub { font-size: 12px; letter-spacing: .3em; text-indent: .3em; }
+}
