@@ -1160,7 +1160,7 @@ html:not([data-theme="dark"]) .ak-terrain { display: none; }
    只在浅色下用照片覆盖掉它的可见内容：尺寸 cover、位置居中偏上，
    并撤掉呼吸动画 —— 照片本身有云与水面的层次，再叠明暗呼吸会显得脏。 */
 html:not([data-theme="dark"]) body::before {
-  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23N");
+  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23Q");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 38%;
@@ -1261,4 +1261,39 @@ html::-webkit-scrollbar { width: 0; height: 0; }   /* Chromium / Edge */
    两行版权与数据来源，读得清比退得远更重要。 */
 html:not([data-theme="dark"]) .foot {
   color: var(--th-ink);
+}
+
+/* ============================================================
+   34. 原图直出：压在照片上的文字改用「深墨 + 浅光晕」（2026-10-23）
+   ============================================================
+   用户：「我的意思是不要膜了，直接原图吧」→ 底图换回未经提亮的原始帧
+   （只做过裁黑边 / Log 还原 / 补饱和，没有压平曲线、没有白色隔膜）。
+   实测代价：页脚区亮度从 171 回落到 131.8，副栏右侧那道暗山体也从 168 回到 84。
+
+   于是有一批**直接压在照片上、没有卡片托底**的字开始读不清：
+     · .foot（页脚两行版权 / 数据来源）
+     · .ak-fold-wide > summary（副栏的「求解详情」「算法运行信息」折叠行；
+       它们按 ak-layout.css:594 的定义就是"无框无底透明"）
+   这些位置不能靠"再盖一层膜"救（用户明确不要），所以改用**浅色光晕**：
+   深墨 + 一圈 8px 的半透明白晕。原理是给字形周围造一个局部高亮衬底，
+   照片原样保留，而文字在云上、山上、水上都能读。
+
+   ⚠ 光晕用多层 text-shadow 叠出来（2px/8px 两档），比单层更像自然的高光扩散；
+     不能用 -webkit-text-stroke 描边——那会把中文笔画糊成块。
+   ⚠ 只在浅色主题加：深色主题这些字压在近黑地形上，白字本来就不需要光晕。 */
+/* 覆盖范围用「实测清单」定的，不靠猜：把页面上所有 summary / 分节标签扫一遍，
+   只保留"往上找不到任何带底色祖先"的那些（= 真的压在照片上的字）：
+       span.sect-label  「00 今天搭配」   @(104,282)  color 已是 --th-ink
+       summary          「求解详情」      @(1015,309) color --th-ink-3  ✗
+       summary          「算法运行信息」  @(1015,731) color --th-ink-3  ✗
+   后两个是 details.raw 的标题（app.css 里 details.raw[open] > summary::before
+   那条的同一族），按 ak-layout 的定义就是无框无底，所以直接搂成一组。 */
+html:not([data-theme="dark"]) .foot,
+html:not([data-theme="dark"]) .sect-label,
+html:not([data-theme="dark"]) details.raw > summary {
+  color: var(--th-ink);
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, .95),
+    0 0 8px rgba(255, 255, 255, .85),
+    0 0 16px rgba(255, 255, 255, .55);
 }
