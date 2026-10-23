@@ -1023,6 +1023,12 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
      lift     —— 落影：把卡从地面上抬起来（深色纯黑、浅色冷紫，避免彩色发脏）。
 
    作用面：主卡 .hero / 面板 .panel / 副栏折叠 details.ak-fold / 提示条 .note。
+   ⚠ **必须排除 .ak-fold-wide**：ak-layout.css:594 明确把这类折叠块定义成
+     「一行小字 + ◦ 前缀，无框、无底、透明，直接压在页面底纹上」（补充模板、
+     求解详情、算法运行信息都是它）。本节第一版写成 details.ak-fold 全中，
+     给它们挂上了 inset 镜面亮线 + 落影 —— 画面上就是一行小字外面凭空多了个
+     圆角框，和同屏的「重置衣柜」（button.ak-danger-row，shadow:none）并排看
+     非常突兀（用户：「补充模板不用边框啊，和重置衣柜一样就好」）。
    ⚠ 搭配卡 .outfit 不在这里——它在 #outfitArea.outfit-panel 里被 app.css:3338
      收成 background:none（凭证行样式），由外层 .hero 承担玻璃。
    ⚠ 与第 17 节的短投影+内斜面共存：第 17 节管"卡与底的层次"，本节的 specular
@@ -1031,7 +1037,7 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
    ⚠ 无障碍兜底见第 29 节（prefers-reduced-transparency）。 */
 .hero,
 .panel,
-details.ak-fold,
+details.ak-fold:not(.ak-fold-wide),
 .note {
   box-shadow:
     var(--th-glass-spec),
@@ -1161,3 +1167,21 @@ html:not([data-theme="dark"]) {
   --th-surface: rgba(255, 255, 255, .78);
   --th-surface-2: rgba(255, 255, 255, .92);
 }
+
+/* .ak-fold-wide 显式清零：它不是卡片，是一行小字（见 ak-layout.css:594 的定义）。
+   第 17 节那组"短投影 + 内斜面"当初也是按卡片写的，同样会漏到它身上；
+   这里一次性钉死，谁再往 details.ak-fold 上加材质都不会影响这几个折叠行。 */
+details.ak-fold-wide,
+details.ak-fold-wide > summary {
+  box-shadow: none !important;
+  border: 0 !important;
+  background: none !important;
+  border-radius: 0 !important;
+}
+
+/* 字色也对齐到与「重置衣柜」同档：
+   ak-layout.css:611 给 .ak-fold-wide > summary 定的是 --th-ink-3（第三级墨），
+   而 .ak-danger-row 用的是 --th-ink-1（正文墨）。两行并排时一行淡、一行实，
+   看着像两种不同性质的条目 —— 用户「和重置衣柜一样就好」。
+   这里只把「补充模板」这一行的字色提到正文墨；hover 仍走已有的紫色反馈。 */
+details.ak-fold-tpl > summary { color: var(--th-ink) !important; }
