@@ -940,10 +940,14 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
      仍归 app.css 的层身份规则所有，两层各管各的，谁也不用 !important 压谁。
    ⚠ 鞋履 min-width 14px：占比常只有 3~4%，不给下限会缩成一条缝。
    ⚠ 只作用深色；浅色主题维持现状（一个字节不动）。 */
-[data-theme="dark"] #outfitArea.outfit-panel .clo-bar { height: 18px; }
+/* ⚠ 2026-10-23 高度改回 12px：上一版按参考图把深色抬到 18px，结果深色 19px /
+   浅色 13px 两套粗细 —— 用户要求「轴按照白色模式的粗细」，故跟随 app.css:3666
+   的基础值 12px（渲染含边框 ≈13px），两主题一致。斜纹纹理保留：1px 亮芯 + 4px
+   间距在 12px 上仍然成立。分格缝同步从 2px 退回 1px（对齐浅色的 0.93px）。 */
+[data-theme="dark"] #outfitArea.outfit-panel .clo-bar { height: 12px; }
 
 [data-theme="dark"] #outfitArea.outfit-panel .clo-seg {
-  border-right: 2px solid var(--th-bg);          /* 硬分格缝 */
+  border-right: 1px solid var(--th-bg);           /* 与浅色同宽的分格缝 */
 }
 [data-theme="dark"] #outfitArea.outfit-panel .clo-seg:last-of-type { border-right: 0; }
 
@@ -983,22 +987,23 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
 }
 
 /* 刻度轴与条的间距随高度补偿（原 20px 配 8px 条，现条 18px） */
-[data-theme="dark"] #outfitArea.outfit-panel .clo-axis { padding-bottom: 30px; }
+/* 条高回到 12px 后不再需要额外补偿，撤掉这条（原为 18px 条加的） */
+/* [data-theme="dark"] #outfitArea.outfit-panel .clo-axis { padding-bottom: 30px; } */
 
 /* ============================================================
-   27. 主卡名称抬一档：20 → 24px（2026-10-23）
+   27. 主卡名称抬一档：20 → 24px（2026-10-23，两主题统一）
    ============================================================
-   用户：「薄夹克＋卫衣＋长袖T恤…这个字可以放大点」。
-   生效点在 app.css:3601（#outfitArea.outfit-panel .outfit-head .outfit-name，
-   --fs-xl=20px；focus.css 第 2 节的 .outfit .outfit-name 权重更低、管不到它）。
-   抬到 --fs-2xl(24px)，仍在九档字阶上、不与右侧 32px 的 clo 大读数抢层级。
-   ⚠ 只作用深色；≤620px 窄屏维持原降档逻辑（app.css:3745），这里同步给深色
-     提到 --fs-xl(20px)，长中文标题在窄屏不至于占太多行。 */
-[data-theme="dark"] #outfitArea.outfit-panel .outfit-head .outfit-name {
+   用户：「薄夹克＋卫衣＋长袖T恤…这个字可以放大点」+ 后续「主卡统一一下，
+   字的大小按照黑暗模式」。生效点在 app.css:3601（--fs-xl=20px）。
+   ⚠ 2026-10-23 改：原来带 [data-theme="dark"] 前缀，导致深色 24 / 浅色 20
+     两套字号——正是"主卡不统一"的一半原因。现在去掉前缀，两主题共用 24px。
+   仍在九档字阶上，不与右侧 32px 的 clo 大读数抢层级。
+   ≤620px 窄屏降一档（长中文标题不占太多行），同样两主题一致。 */
+#outfitArea.outfit-panel .outfit-head .outfit-name {
   font-size: var(--fs-2xl);
 }
 @media (max-width: 620px) {
-  [data-theme="dark"] #outfitArea.outfit-panel .outfit-head .outfit-name {
+  #outfitArea.outfit-panel .outfit-head .outfit-name {
     font-size: var(--fs-xl);
   }
 }
