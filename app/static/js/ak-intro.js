@@ -93,6 +93,12 @@
     var done = false;
 
     function dismiss() {
+    /* 通知背景循环层：片头放完了，可以起播（见 js/ak-bg-loop.js）。
+       循环段首帧 == 片头加速段末帧，所以此刻接手是连续的。
+       detail.skipped 区分"看完了"和"被跳过"，目前两者都起播。 */
+    try {
+      document.dispatchEvent(new CustomEvent('ak:intro-end', { detail: { skipped: false } }));
+    } catch (e) {}
       if (done) return;
       done = true;
       layer.classList.add('is-done');

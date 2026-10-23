@@ -1335,7 +1335,7 @@ html:not([data-theme="dark"]) details.raw > summary {
   transform: translateY(-50%);
   text-align: center;
   pointer-events: none;
-  animation: ak-intro-text-out 1s ease-out 4.9s both;
+  animation: ak-intro-text-out 1s ease-out 5.6s both;
 }
 .ak-intro-q {
   margin: 0;
@@ -1407,15 +1407,15 @@ html:not([data-theme="dark"]) details.raw > summary {
 [data-theme="dark"] .ak-intro-text-dark { display: block; }
 
 [data-theme="dark"] .ak-intro-q {
-  animation: ak-intro-fade-up 3.9s cubic-bezier(.22,.61,.36,1) .6s both;
+  animation: ak-intro-fade-up 4.4s cubic-bezier(.22,.61,.36,1) .6s both;
   /* 深色底本来就是暗水面，白字本身就够亮；这里不再叠重影，只留一圈柔光护边 */
   text-shadow: 0 2px 14px rgba(0, 0, 0, .55), 0 0 42px rgba(255, 240, 200, .18);
 }
 [data-theme="dark"] .ak-intro-sub {
-  animation: ak-intro-fade-up 2.9s cubic-bezier(.22,.61,.36,1) 1.3s both;
+  animation: ak-intro-fade-up 3.4s cubic-bezier(.22,.61,.36,1) 1.3s both;
 }
 [data-theme="dark"] .ak-intro-text {
-  animation: ak-intro-text-out 1s ease-out 6.6s both;
+  animation: ak-intro-text-out 1s ease-out 7.6s both;
 }
 
 /* ============================================================
@@ -1496,3 +1496,46 @@ body .item-meta {
 }
 /* ⚠ 天气文字（"阵雨"）虽然也是 .readout，但它是汉字且模板里显式写了
    font-family: var(--th-display) —— 内联样式优先，不受上面影响，正确。 */
+
+/* ============================================================
+   39. 背景循环视频：片头定格 → 之后一直动（2026-10-23）
+   ============================================================
+   用户：「可不可以加速到末尾前几秒，然后最后几秒一直在网页循环播放，
+   让网页看着也更灵动」。
+   ⇒ 片头压到"构图定型前"为止（加速倍率 2.0×，不再是 3.2/2.6×），
+     之后接一段**镜像循环**的尾段（正放+倒放，接缝两端同帧，天然无缝）。
+     循环段的起始帧 == 片头加速段的结束帧，所以交接处画面连续。
+
+   结构统一：以前两套主题的底图挂在不同地方（浅色 body::before 的照片、
+   深色 .ak-terrain 的等高线），要在上面盖视频就得两处都改。现在把
+   **.ak-terrain 提为两套主题共用的唯一底层**：
+       · 背景色（CSS）：各主题的静帧 —— 视频没起来/减少动效时的兜底
+       · <video class="ak-terrain-video">：循环段，起来了才淡入
+   于是 body::before / body::after 的底图在浅色下也一并撤掉，只剩它们
+   还背着的视差与漂移动画（骨架不动）。
+
+   ⚠ 视频必须 muted + playsinline 才能自动播放；preload="none" 交给 JS
+     按主题设 src，避免两条片子都去下载。
+   ⚠ prefers-reduced-motion 下完全不碰视频（见 ak-bg-loop.js）。 */
+html:not([data-theme="dark"]) .ak-terrain { display: block; }
+html:not([data-theme="dark"]) .ak-terrain {
+  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23Y");
+}
+html:not([data-theme="dark"]) body::before,
+html:not([data-theme="dark"]) body::after {
+  background-image: none !important;
+}
+
+.ak-terrain-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+.ak-terrain-video.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ak-terrain-video { display: none; }
+}
