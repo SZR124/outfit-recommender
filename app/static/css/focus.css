@@ -1521,3 +1521,103 @@ html:not([data-theme="dark"]) body::after {
 [data-theme="dark"] body::after {
   animation: none !important;
 }
+
+/* ============================================================
+   43. 衣柜：五张品类卡竖向叠成一摞（2026-10-25，按用户手绘稿）
+   ============================================================
+   手绘稿：内层 / 中层 / 外层 / 下层 / 鞋层 五张卡**竖着叠成一摞**，
+   每张交替向左右探出一点、带轻微旋转，像一叠实体卡片；
+   鼠标移到哪一张，那一张就展开露出里面的衣服，其他保持叠着。
+
+   实现要点：
+   · 因为不再有"一次只看一层"的分段控件，模板里的 .layer-switch 已删除，
+     五个 .layer-panel 同时存在于 #layerStage 里（ak-wardrobe.js 的 layerTabs
+     找不到 #layerSwitch 会自然早退，标题行也不会被藏起来）。
+   · **收起的只是每张卡的"内容"（.list）**，标题行永远可见：这样五张卡的标题
+     自然叠成一条竖向的牌摞，不需要负外距硬叠。
+   · 展开用 max-height 过渡（内容高度未知，只能这么写）；折叠时 overflow:hidden。
+   · ⚠ 打开「改」的浮层是绝对定位，若被 overflow:hidden 裁掉就废了 ——
+     所以 :has(details[open]) 时把 overflow 放开、max-height 取消。
+   · 交替偏移与轻旋用 nth-child(odd/even)，展开的那张摆正并抬到最上层。 */
+#layerStage { display: flex; flex-direction: column; }
+
+#layerStage .layer-panel {
+  position: relative;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-md);
+  background: var(--th-solid);
+  overflow: hidden;
+  box-shadow: 0 14px 28px -22px rgba(16, 18, 24, .6);
+  transition:
+    transform .5s cubic-bezier(.34, 1.56, .64, 1),
+    margin .5s cubic-bezier(.34, 1.56, .64, 1),
+    box-shadow .35s ease,
+    border-color .35s ease;
+}
+/* 叠放：后一张压住前一张的底边一点点，交替左右探出 + 轻旋（手绘稿的错位感） */
+#layerStage .layer-panel + .layer-panel { margin-top: -10px !important; }
+#layerStage .layer-panel:nth-child(odd) { transform: rotate(-0.45deg) translateX(-5px); }
+#layerStage .layer-panel:nth-child(even) { transform: rotate(0.35deg) translateX(6px); }
+
+/* 标题行：永远可见，做成"牌面" */
+#layerStage .layer-panel > div:first-child {
+  padding: 14px 16px !important;
+  margin: 0 !important;
+  border-bottom: 0;
+}
+#layerStage .layer-panel .tech { font-size: 15px; letter-spacing: var(--ls-3); }
+
+/* 内容：默认叠成一摞。
+   每张卡用负外距压住前一张（只露 ~23px 的姓名行），并按 --i 轻微缩小，
+   用"缩放 + 位移"表现前后关系；悬停这摞时全部分开。 */
+#layerStage .layer-panel .list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px 12px 10px;
+  transition: padding .4s ease;
+}
+#layerStage .layer-panel .list li {
+  transition:
+    margin-top .5s cubic-bezier(.34, 1.56, .64, 1),
+    transform .5s cubic-bezier(.34, 1.56, .64, 1),
+    box-shadow .3s ease,
+    border-color .3s ease;
+  /* 紧凑堆叠：每张只露一条**细边**（13px），够看出"下面还有几张"，不抢视觉。
+     用户：「直接堆叠就好，不用露出特别多」。 */
+  margin-top: -94px;
+  transform-origin: 50% 0;
+}
+#layerStage .layer-panel .list li:first-child { margin-top: 0; }
+/* 摞起来时给下缘一点投影，边与边分得开 */
+#layerStage .layer-panel .list li { box-shadow: 0 8px 18px -16px rgba(16, 18, 24, .55); }
+/* 旧的滚动叠放会加 .is-covered{opacity:.94}，在这摞里会让下面的字透上来 */
+#layerStage .layer-panel .list li.is-covered { opacity: 1; }
+/* 展开：鼠标所在的那一张（或键盘焦点进入） */
+#layerStage .layer-panel:hover,
+#layerStage .layer-panel:has(:focus-visible),
+#layerStage .layer-panel:has(details[open]) {
+  transform: none;
+  z-index: 5;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
+  border-color: var(--th-line-3);
+  box-shadow: 0 22px 44px -28px rgba(16, 18, 24, .7);
+}
+#layerStage .layer-panel:hover .list li,
+#layerStage .layer-panel:has(:focus-visible) .list li,
+#layerStage .layer-panel:has(details[open]) .list li {
+  margin-top: 8px;
+  transform: none;
+}
+#layerStage .layer-panel .list li:first-child { margin-top: 0 !important; }
+/* 打开「改」时不能被裁切 */
+#layerStage .layer-panel:has(details[open]) { overflow: visible; }
+#layerStage .layer-panel:has(details[open]) .list { overflow: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  #layerStage .layer-panel,
+  #layerStage .layer-panel .list { transition: none; }
+}

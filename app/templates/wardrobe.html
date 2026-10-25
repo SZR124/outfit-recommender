@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}我的衣柜 · 智能着装推荐{% endblock %}
 
 {% block content %}
@@ -161,32 +161,6 @@
         </div>
       </div>
     {% else %}
-      {# 分层切换：把「内层/中层/外层/下装/鞋履」做成一条滑动分段，只显示选中的那一层，
-         切换时内容区横向滑走再滑入（见 js/ak-wardrobe.js 与 app.css 的「衣柜分层切换」）。
-         没有脚本时这条**不显示**（.layer-switch 默认 display:none，is-js 才放出来），
-         下面是原来「每层一块」的样子，一层不少——分段是增强，不是依赖。 #}
-      <div class="layer-switch" id="layerSwitch">
-        {# seg-scroll 不能少：轨道是 nowrap 的，没有滚动容器时它的最小内容宽
-           会把整个网格（连同左栏）撑到比视口还宽——390px 下实测撑到 458px。 #}
-        <div class="seg seg-scroll seg-slide" id="layerSeg" role="tablist" aria-label="按层查看衣柜">
-          <span class="seg-glider" aria-hidden="true"></span>
-          {# 第一项要选中：不能直接用 loop.first——空层不渲染，
-             前面几层为空时「第一项」并不是循环的第一轮 #}
-          {% set nav = namespace(first=true) %}
-          {% for layer, items in grouped.items() %}
-            {% if items %}
-            <button type="button" class="layer-tab {{ 'on' if nav.first }}"
-                    role="tab" data-layer="{{ layer }}"
-                    id="tab-{{ layer }}" aria-controls="panel-{{ layer }}"
-                    aria-selected="{{ 'true' if nav.first else 'false' }}"
-                    tabindex="{{ '0' if nav.first else '-1' }}">
-              {{ LAYER_LABELS[layer] }}<span class="n">{{ items|length }}</span>
-            </button>
-            {% set nav.first = false %}
-            {% endif %}
-          {% endfor %}
-        </div>
-      </div>
 
       <div id="layerStage">
       {% for layer, items in grouped.items() %}
