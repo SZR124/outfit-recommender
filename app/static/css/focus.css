@@ -1541,33 +1541,38 @@ html:not([data-theme="dark"]) body::after {
    · 交替偏移与轻旋用 nth-child(odd/even)，展开的那张摆正并抬到最上层。 */
 #layerStage { display: flex; flex-direction: column; }
 
+/* ⚠ 叠的是**衣服卡**，不是品类。所以品类面板本身必须彻底"隐形"。
+   注意：.layer-panel 同时带 .panel 类，而第 28 节把玻璃材质的投影打给了
+   .hero/.panel/details.ak-fold/.note —— 那个投影就是用户看到的"类别外框"，
+   它把五个品类框成五个大盒子，摞起来当然不自然。这里显式清零。 */
+#layerStage .layer-panel,
+#layerStage .layer-panel.panel {
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 0 !important;
+}
 #layerStage .layer-panel {
   position: relative;
-  margin: 0 !important;
+  margin: 0 0 20px !important;
+  /* 负外距会把"布局高度"吃掉 (n-1)×94px，导致下一摞的标题压进这一摞。
+     用件数（模板写入的 --n）补回来，布局高度才等于看到的摞高。 */
+  padding-bottom: calc((var(--n, 1) - 1) * 94px) !important;
   padding: 0 !important;
-  border: 1px solid var(--th-line);
-  border-radius: var(--th-r-md);
-  background: var(--th-solid);
-  overflow: hidden;
-  box-shadow: 0 14px 28px -22px rgba(16, 18, 24, .6);
-  transition:
-    transform .5s cubic-bezier(.34, 1.56, .64, 1),
-    margin .5s cubic-bezier(.34, 1.56, .64, 1),
-    box-shadow .35s ease,
-    border-color .35s ease;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
 }
-/* 叠放：后一张压住前一张的底边一点点，交替左右探出 + 轻旋（手绘稿的错位感） */
-#layerStage .layer-panel + .layer-panel { margin-top: -10px !important; }
-#layerStage .layer-panel:nth-child(odd) { transform: rotate(-0.45deg) translateX(-5px); }
-#layerStage .layer-panel:nth-child(even) { transform: rotate(0.35deg) translateX(6px); }
-
-/* 标题行：永远可见，做成"牌面" */
+/* 品类小标题：一行文字 + 件数，不占版面 */
 #layerStage .layer-panel > div:first-child {
-  padding: 14px 16px !important;
+  padding: 0 4px 8px !important;
   margin: 0 !important;
-  border-bottom: 0;
+  border: 0;
+  opacity: .9;
 }
-#layerStage .layer-panel .tech { font-size: 15px; letter-spacing: var(--ls-3); }
+#layerStage .layer-panel .tech { font-size: 14px; letter-spacing: var(--ls-3); }
 
 /* 内容：默认叠成一摞。
    每张卡用负外距压住前一张（只露 ~23px 的姓名行），并按 --i 轻微缩小，
@@ -1576,47 +1581,61 @@ html:not([data-theme="dark"]) body::after {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding: 8px 12px 10px;
+  padding: 8px 12px 12px;
   transition: padding .4s ease;
 }
+
+/* ---------------- 收起：纵深堆叠 ----------------
+   每张卡压住前一张（margin-top 负值 → 只露一条细边），
+   再按"深度 --d"（模板里的 loop.revindex0：最上面那张为 0）做两件事：
+     · 位移：越深越往上挪一点，让细边层层露出来
+     · 缩放：越深越小（0.6% 一档）—— 这就是"通过缩放和位移表现前后关系"
+   弹性：margin-top 与 transform 都走 back-out 曲线，收起时会轻微过冲。 */
 #layerStage .layer-panel .list li {
   transition:
     margin-top .5s cubic-bezier(.34, 1.56, .64, 1),
     transform .5s cubic-bezier(.34, 1.56, .64, 1),
     box-shadow .3s ease,
     border-color .3s ease;
-  /* 紧凑堆叠：每张只露一条**细边**（13px），够看出"下面还有几张"，不抢视觉。
-     用户：「直接堆叠就好，不用露出特别多」。 */
-  margin-top: -94px;
-  transform-origin: 50% 0;
+  margin-top: -94px;                                  /* 卡高约 107px → 露 13px */
+  transform:
+    translateY(calc(var(--d, 0) * -3px))
+    scale(calc(1 - var(--d, 0) * 0.006));
+  transform-origin: 50% 100%;
+  box-shadow: 0 8px 18px -16px rgba(16, 18, 24, .55);
 }
 #layerStage .layer-panel .list li:first-child { margin-top: 0; }
-/* 摞起来时给下缘一点投影，边与边分得开 */
-#layerStage .layer-panel .list li { box-shadow: 0 8px 18px -16px rgba(16, 18, 24, .55); }
 /* 旧的滚动叠放会加 .is-covered{opacity:.94}，在这摞里会让下面的字透上来 */
 #layerStage .layer-panel .list li.is-covered { opacity: 1; }
-/* 展开：鼠标所在的那一张（或键盘焦点进入） */
+
+/* ---------------- 展开：按顺序错位排开 ----------------
+   不是排成一条直线：奇偶左右交替错位 + 轻微反向旋转，读起来像"扇面摊开"。 */
 #layerStage .layer-panel:hover,
 #layerStage .layer-panel:has(:focus-visible),
-#layerStage .layer-panel:has(details[open]) {
-  transform: none;
-  z-index: 5;
-  margin-top: 6px !important;
-  margin-bottom: 6px !important;
-  border-color: var(--th-line-3);
-  box-shadow: 0 22px 44px -28px rgba(16, 18, 24, .7);
-}
+#layerStage .layer-panel:has(details[open]) { z-index: 5; }
+
 #layerStage .layer-panel:hover .list li,
 #layerStage .layer-panel:has(:focus-visible) .list li,
 #layerStage .layer-panel:has(details[open]) .list li {
-  margin-top: 8px;
+  margin-top: 10px;
+}
+#layerStage .layer-panel:hover .list li:nth-child(odd),
+#layerStage .layer-panel:has(:focus-visible) .list li:nth-child(odd),
+#layerStage .layer-panel:has(details[open]) .list li:nth-child(odd) {
+  transform: translateX(-10px) rotate(-0.35deg);
+}
+#layerStage .layer-panel:hover .list li:nth-child(even),
+#layerStage .layer-panel:has(:focus-visible) .list li:nth-child(even),
+#layerStage .layer-panel:has(details[open]) .list li:nth-child(even) {
+  transform: translateX(10px) rotate(0.35deg);
+}
+/* 第一张不参与错位（它是这摞的门面），保证展开时起点稳定 */
+#layerStage .layer-panel:hover .list li:first-child,
+#layerStage .layer-panel:has(:focus-visible) .list li:first-child,
+#layerStage .layer-panel:has(details[open]) .list li:first-child {
+  margin-top: 0;
   transform: none;
 }
-#layerStage .layer-panel .list li:first-child { margin-top: 0 !important; }
-/* 打开「改」时不能被裁切 */
-#layerStage .layer-panel:has(details[open]) { overflow: visible; }
-#layerStage .layer-panel:has(details[open]) .list { overflow: visible; }
-
 @media (prefers-reduced-motion: reduce) {
   #layerStage .layer-panel,
   #layerStage .layer-panel .list { transition: none; }

@@ -167,7 +167,7 @@
         {% if items %}
         <div class="panel pad-sm layer-panel" data-layer="{{ layer }}"
              id="panel-{{ layer }}" role="tabpanel"
-             aria-labelledby="tab-{{ layer }}" style="margin-bottom:14px">
+             aria-labelledby="tab-{{ layer }}" style="--n: {{ items|length }}">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
             <span class="tech">{{ LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
