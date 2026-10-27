@@ -1541,42 +1541,52 @@ html:not([data-theme="dark"]) body::after {
    · 交替偏移与轻旋用 nth-child(odd/even)，展开的那张摆正并抬到最上层。 */
 #layerStage { display: flex; flex-direction: column; }
 
-/* ⚠ 叠的是**衣服卡**，不是品类。所以品类面板本身必须彻底"隐形"。
-   注意：.layer-panel 同时带 .panel 类，而第 28 节把玻璃材质的投影打给了
-   .hero/.panel/details.ak-fold/.note —— 那个投影就是用户看到的"类别外框"，
-   它把五个品类框成五个大盒子，摞起来当然不自然。这里显式清零。 */
+/* ============================================================
+   衣柜叠放卡片 — 品类容器透明 + 每张衣物卡自己的暗色玻璃
+   ============================================================ */
+
+/* ⚠ 品类容器必须透明：如果它有底色，五张卡叠在一起就像五块砖头。
+   让每张衣物卡（.list li）有自己的玻璃材质，背景从缝隙透出来才有层次。 */
 #layerStage .layer-panel,
 #layerStage .layer-panel.panel {
   box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
+  background: transparent !important;
   backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 0 !important;
+  border: 0 !important;
 }
 #layerStage .layer-panel {
   position: relative;
   margin: 0 0 20px !important;
-  /* 负外距会把"布局高度"吃掉 (n-1)×94px，导致下一摞的标题压进这一摞。
-     用件数（模板写入的 --n）补回来，布局高度才等于看到的摞高。 */
   padding-bottom: calc((var(--n, 1) - 1) * 94px) !important;
   padding: 0 !important;
-  border: 0;
-  background: none;
-  box-shadow: none;
   overflow: visible;
   transform: none;
 }
-/* 品类小标题：一行文字 + 件数，不占版面 */
+
+/* 品类小标题 */
 #layerStage .layer-panel > div:first-child {
-  padding: 0 4px 8px !important;
+  padding: 10px 14px 6px !important;
   margin: 0 !important;
   border: 0;
-  opacity: .9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-#layerStage .layer-panel .tech { font-size: 14px; letter-spacing: var(--ls-3); }
 
-/* 内容：默认叠成一摞。
-   每张卡用负外距压住前一张（只露 ~23px 的姓名行），并按 --i 轻微缩小，
-   用"缩放 + 位移"表现前后关系；悬停这摞时全部分开。 */
+#layerStage .layer-panel .tech { font-size: 14px; letter-spacing: var(--ls-3); color: var(--th-ink-2) !important; font-weight: 600; }
+#layerStage .layer-panel > div:first-child .tiny { color: var(--th-ink-2) !important; font-weight: 600; }
+
+/* ---- 分类标签前的小圆点用层身份色 ---- */
+/* 内层=蓝 中层=青 外层=橙 下装=绿 鞋履=品红 */
+[data-layer="inner"]  > div:first-child > .tech::before { border-color: var(--th-lyr-2); background: var(--th-lyr-2); }
+[data-layer="mid"]    > div:first-child > .tech::before { border-color: var(--th-lyr-3); background: var(--th-lyr-3); }
+[data-layer="outer"]  > div:first-child > .tech::before { border-color: var(--th-lyr-1); background: var(--th-lyr-1); }
+[data-layer="bottom"] > div:first-child > .tech::before { border-color: var(--th-lyr-4); background: var(--th-lyr-4); }
+[data-layer="footwear"] > div:first-child > .tech::before { border-color: var(--th-lyr-5); background: var(--th-lyr-5); }
+
+/* 内容容器 */
 #layerStage .layer-panel .list {
   display: flex;
   flex-direction: column;
@@ -1585,31 +1595,70 @@ html:not([data-theme="dark"]) body::after {
   transition: padding .4s ease;
 }
 
-/* ---------------- 收起：纵深堆叠 ----------------
-   每张卡压住前一张（margin-top 负值 → 只露一条细边），
-   再按"深度 --d"（模板里的 loop.revindex0：最上面那张为 0）做两件事：
-     · 位移：越深越往上挪一点，让细边层层露出来
-     · 缩放：越深越小（0.6% 一档）—— 这就是"通过缩放和位移表现前后关系"
-   弹性：margin-top 与 transform 都走 back-out 曲线，收起时会轻微过冲。 */
+/* ---------------- 收起：纵深堆叠 + 每张卡暗色玻璃 ----------------
+   每张卡（li）有自己的半透明玻璃材质，背景从缝隙透出来。
+   负外距让后一张卡压在前面那张上（只露 ~13px 的细边）。 */
 #layerStage .layer-panel .list li {
   transition:
     margin-top .5s cubic-bezier(.34, 1.56, .64, 1),
     transform .5s cubic-bezier(.34, 1.56, .64, 1),
     box-shadow .3s ease,
-    border-color .3s ease;
-  margin-top: -94px;                                  /* 卡高约 107px → 露 13px */
-  transform:
-    translateY(calc(var(--d, 0) * -3px))
-    scale(calc(1 - var(--d, 0) * 0.006));
+    border-color .3s ease,
+    background-color .3s ease,
+    backdrop-filter .3s ease;
+  margin-top: -84px;   /* 卡片高约 92px ⇒ 每张露 8px 细边：看得出下面还有，又不抢视觉 */
+  /* ⚠ 收起态**不做缩放/位移**：按深度 scale + translateY 会让露出的边比主卡窄、
+     还被上移，看起来像几块错开的板子（用户截图反馈"视觉效果不对"）。
+     层叠感交给"同宽、完全对齐、只露 8px"＋每张的上缘发丝线。 */
+  transform: none;
   transform-origin: 50% 100%;
-  box-shadow: 0 8px 18px -16px rgba(16, 18, 24, .55);
+  /* 浅色默认：白色玻璃（半透明 + 模糊，背景从缝隙透出来） */
+  background: rgba(255, 255, 255, .82) !important;
+  backdrop-filter: blur(8px) saturate(1.05);
+  -webkit-backdrop-filter: blur(8px) saturate(1.05);
+  border: 1px solid rgba(28, 32, 48, .07) !important;
+  border-radius: var(--th-r-md, 10px) !important;
+  /* 顶部 1px 高光 + 内阴影：玻璃质感的关键 */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 4px 12px rgba(20, 22, 30, .07) !important;
+}
+/* ⚠ 深色：暗色玻璃。这条**必须**带主题前缀 —— 之前写成无前缀的
+   `background: rgba(20,22,30,.75)`，于是浅色模式也被刷成黑卡、字全糊了。 */
+[data-theme="dark"] #layerStage .layer-panel .list li {
+  background: rgba(20, 22, 30, .75) !important;
+  border-color: rgba(255, 255, 255, .06) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 4px 12px rgba(0, 0, 0, .2) !important;
 }
 #layerStage .layer-panel .list li:first-child { margin-top: 0; }
-/* 旧的滚动叠放会加 .is-covered{opacity:.94}，在这摞里会让下面的字透上来 */
 #layerStage .layer-panel .list li.is-covered { opacity: 1; }
 
-/* ---------------- 展开：按顺序错位排开 ----------------
-   不是排成一条直线：奇偶左右交替错位 + 轻微反向旋转，读起来像"扇面摊开"。 */
+/* ---------------- 悬停：轻微抬升 + 投影加深 + 玻璃更实 ----------------
+   ⚠ 这里只写浅色；深色版本在文件末尾（[data-theme="dark"] 开头那两条）。 */
+#layerStage .layer-panel .list li:hover {
+  transform: translateY(-2px) !important;
+  background: rgba(255, 255, 255, .9) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 8px 24px -8px rgba(20, 22, 30, .16) !important;
+}
+
+/* ---------------- 展开"改"面板时卡片微放大 + 投影加深 ----------------
+   ⚠ 同样只写浅色；深色版本在文件末尾。 */
+#layerStage .layer-panel .list li:has(details[open]) {
+  transform: scale(1.01) !important;
+  background: rgba(255, 255, 255, .95) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 12px 32px -10px rgba(20, 22, 30, .22) !important;
+}
+#layerStage .layer-panel .list li:has(details[open]):hover {
+  transform: scale(1.01) translateY(-2px) !important;
+}
+
+/* ---------------- 展开：按顺序错位排开 ---------------- */
 #layerStage .layer-panel:hover,
 #layerStage .layer-panel:has(:focus-visible),
 #layerStage .layer-panel:has(details[open]) { z-index: 5; }
@@ -1629,14 +1678,53 @@ html:not([data-theme="dark"]) body::after {
 #layerStage .layer-panel:has(details[open]) .list li:nth-child(even) {
   transform: translateX(10px) rotate(0.35deg);
 }
-/* 第一张不参与错位（它是这摞的门面），保证展开时起点稳定 */
 #layerStage .layer-panel:hover .list li:first-child,
 #layerStage .layer-panel:has(:focus-visible) .list li:first-child,
 #layerStage .layer-panel:has(details[open]) .list li:first-child {
   margin-top: 0;
   transform: none;
 }
+
 @media (prefers-reduced-motion: reduce) {
   #layerStage .layer-panel,
   #layerStage .layer-panel .list { transition: none; }
+}
+
+/* ---------------- 危险操作按钮：移除 hover 红色发光 ---------------- */
+.btn-danger {
+  transition: color var(--th-t), box-shadow var(--th-t), background-color var(--th-t);
+}
+
+.btn-danger:hover {
+  color: #e8505a !important;
+  background: rgba(176, 72, 95, .12) !important;
+  box-shadow: 0 0 12px rgba(176, 72, 95, .35), 0 0 4px rgba(176, 72, 95, .5) !important;
+}
+
+.btn-danger:active {
+  background: rgba(176, 72, 95, .2) !important;
+  box-shadow: 0 0 16px rgba(176, 72, 95, .5) !important;
+}
+
+[data-theme="dark"] .btn-danger { color: var(--th-ink-3) !important; }
+[data-theme="dark"] .btn-danger:hover {
+  color: #f0a0a8 !important;
+  background: rgba(240, 160, 168, .1) !important;
+  box-shadow: 0 0 14px rgba(240, 160, 168, .3) !important;
+}
+
+/* 深色模式：悬停 + 展开 */
+[data-theme="dark"] #layerStage .layer-panel .list li:hover {
+  background: rgba(25, 27, 35, .75) !important;
+  transform: translateY(-2px) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .1),
+    0 8px 24px -8px rgba(0, 0, 0, .6) !important;
+}
+[data-theme="dark"] #layerStage .layer-panel .list li:has(details[open]) {
+  background: rgba(25, 27, 35, .8) !important;
+  transform: scale(1.01) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .15),
+    0 12px 32px -10px rgba(0, 0, 0, .7) !important;
 }

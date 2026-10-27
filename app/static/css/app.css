@@ -685,6 +685,7 @@ h1, h2, h3, h4 {
 }
 
 /* ---------------- 按钮 ---------------- */
+/* Apple / Linear 风格：Pill 形状 + 主色强调 + 单层 soft shadow */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -698,9 +699,10 @@ h1, h2, h3, h4 {
   color: var(--th-ink);
   background: rgba(255, 255, 255, .72);
   border: 1px solid var(--th-line-2);
-  border-radius: var(--th-r-sm);
+  border-radius: 9999px;  /* Pill 形状（Apple 签名） */
   cursor: pointer;
-  transition: all var(--th-t);
+  /* 只过渡具体属性，不用 transition: all */
+  transition: background-color var(--th-t), border-color var(--th-t), box-shadow var(--th-t);
   white-space: nowrap;
   text-decoration: none;
 }
@@ -711,16 +713,24 @@ h1, h2, h3, h4 {
   box-shadow: var(--th-elev-1);
 }
 
+.btn:active {
+  transform: translateY(1px);
+  transition-duration: 0.1s;
+}
+
 .btn-primary {
   background: var(--th-violet);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 2px 6px rgba(106, 90, 224, .2), 0 10px 16px rgba(106, 90, 224, .22);
+  /* Apple 级 soft shadow：单层，柔和 */
+  box-shadow: 0 2px 8px rgba(106, 90, 224, .2);
 }
+
 .btn-primary:hover {
   color: #fff;
-  filter: brightness(1.07);
-  box-shadow: 0 4px 10px rgba(106, 90, 224, .24), 0 14px 16px rgba(106, 90, 224, .3);
+  /* 只提亮，不加大阴影 */
+  box-shadow: 0 4px 12px rgba(106, 90, 224, .25);
+  background: var(--th-blue);
 }
 
 .btn-ghost { background: rgba(255, 255, 255, .5); }
@@ -1753,12 +1763,14 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
 
 /* ---------------- 列表：操作按钮的渐进披露 ----------------
    26 行衣物、每行三个按钮，整页会像一排按钮墙。
-   在「有真实悬停能力」的设备上默认压暗，悬停或键盘聚焦时提亮；
+   在「有真实悬停能力」的设备上默认半透明，悬停或键盘聚焦时提亮；
    触屏不做这个处理——手指点之前不该是灰的。
+   默认 opacity 取 .7 而非 .5：.5 的对比度在照片底图上完全不可读，
+   但 .7 仍能在不抢注意力时让操作按钮可见。
    :focus-within 是必要的：否则键盘 Tab 到按钮时它还是暗的。 */
 @media (hover: hover) and (pointer: fine) {
   .list li .item-actions,
-  .list li .nick-edit { opacity: .5; transition: opacity var(--th-t); }
+  .list li .nick-edit { opacity: .7; transition: opacity var(--th-t); }
   .list li:hover .item-actions,
   .list li:hover .nick-edit,
   .list li:focus-within .item-actions,
@@ -2022,7 +2034,7 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   font-family: var(--th-mono);
   font-size: var(--fs-sm);
   letter-spacing: var(--ls-3);
-  color: var(--th-ink-3);
+  color: var(--th-ink-2);
   margin-top: 4px;
 }
 
@@ -2039,7 +2051,7 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
 }
 .tag-ac { color: var(--th-violet); border-color: rgba(106, 90, 224, .35); background: rgba(106, 90, 224, .07); }
 .tag-cy { color: #2c6b55; border-color: rgba(63, 158, 124, .3); background: rgba(63, 158, 124, .07); }
-.tag-off { color: var(--th-ink-4); }
+.tag-off { color: var(--th-ink-2) !important; font-weight: 600; }
 
 /* ---------------- 空状态 ---------------- */
 .empty { text-align: center; padding: 64px 24px; color: var(--th-ink-3); }
@@ -2096,14 +2108,26 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
 
 /* 双栏下（>1024px）左栏是「添加衣物 + 模板 + 危险操作」，比右侧的衣物列表
    短得多：滚到中段时左边就是一大片空白，页面看着"瘸"。
-   让左栏跟随滚动（顶栏高 60px，留 24px 呼吸），既补上留白，
+   让左栏跟随滚动（顶栏高 60px，留 16px 呼吸），既补上留白，
    也让「加一件衣服」始终在手边。align-self 必须写 start，
    否则 grid 的默认 stretch 会让它占满整列、sticky 失效。 */
 @media (min-width: 1025px) {
   .split-wide > div:first-child {
     position: sticky;
-    top: 84px;
+    top: 60px;
     align-self: start;
+  }
+}
+
+/* 衣柜页整体上移：减少 top padding，让内容更贴近顶部 */
+#main {
+  padding-top: 12px !important;
+}
+
+/* 移动端（<=1024px）：内容从顶部开始 */
+@media (max-width: 1024px) {
+  #main {
+    padding-top: 8px !important;
   }
 }
 

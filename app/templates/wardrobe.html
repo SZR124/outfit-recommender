@@ -151,7 +151,7 @@
   </div>
 
   {# ==================== 右：清单 ==================== #}
-  <div>
+  <div style="--wardrobe-count: {{ total }}">
     {% if total == 0 %}
       <div class="panel pad">
         <div class="empty">
@@ -165,13 +165,16 @@
       <div id="layerStage">
       {% for layer, items in grouped.items() %}
         {% if items %}
-        <div class="panel pad-sm layer-panel" data-layer="{{ layer }}"
-             id="panel-{{ layer }}" role="tabpanel"
-             aria-labelledby="tab-{{ layer }}" style="--n: {{ items|length }}">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+          {# 品类 = 一行小字标签 + 一摞衣服卡（样式见 focus.css 第 43 节）。 #}
+
+          <div class="panel pad-sm layer-panel" data-layer="{{ layer }}"
+               id="panel-{{ layer }}" role="tabpanel" aria-labelledby="tab-{{ layer }}" style="--n: {{ items|length }}">
+
+
+            <div>
             <span class="tech">{{ LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
-          </div>
+            </div>
           <ul class="list">
             {% for it in items %}
             {# --i / --d 给 CSS 用：i = 从前往后的序号，d = 从后往前的序号。
@@ -281,13 +284,13 @@
                       data-confirm-danger
                       data-confirm="将把「{{ it.name }}」移出衣柜。">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button class="btn btn-quiet btn-xs" style="color:var(--ak-accent-red)">移除</button>
+                  <button class="btn btn-quiet btn-xs btn-danger">移除</button>
                 </form>
               </div>
             </li>
             {% endfor %}
           </ul>
-        </div>
+          </div>
         {% endif %}
       {% endfor %}
       </div>{# /#layerStage #}
