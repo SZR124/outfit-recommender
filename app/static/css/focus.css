@@ -1905,3 +1905,51 @@ body:has(#layerStage) #main {
 body:has(#outfitArea) #main {
   padding-top: 38px;
 }
+
+
+/* ============================================================
+   今日天气：建议文案另起一行（2026-11-06）
+   ------------------------------------------------------------
+   用户：「你可以让建议直接另起一行啊」。
+
+   原来 .hero-cmp 是 flex-wrap: wrap，四个东西挤一行：
+   温区 278 + 徽标 79 + 文案 428 = 809px（容器内宽 828），
+   delta（61+gap）放不下 → 被挤到第二行，卡片底部多出一条只有 "-2.1℃" 的空带。
+
+   改成两行网格：
+     第 1 行：温区读数 │ 偏冷/偏热徽标 │ …… │ delta（右对齐）
+     第 2 行：建议文案（跨满整行）
+   建议长句独占一行，读起来像一句完整的话，delta 也不会再孤零零掉下去。 */
+.weather-panel .hero-cmp {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+
+.weather-panel .hero-cmp .weather-span {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.weather-panel .hero-cmp .hero-cmp-badge {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.weather-panel .hero-cmp .hero-cmp-delta {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.weather-panel .hero-cmp .hero-cmp-text {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* 没有对比结论（cmp-none）时第 2 行可能为空，别留空隙 */
+.weather-panel .hero-cmp.cmp-none .hero-cmp-text {
+  display: none;
+}
