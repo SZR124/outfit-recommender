@@ -2015,3 +2015,88 @@ html:not([data-theme="dark"]) .foot {
 .foot-icp a {
   text-shadow: none;
 }
+
+
+/* ============================================================
+   今日天气：改回同一行（2026-11-06 三改）
+   ------------------------------------------------------------
+   用户：「还有这里还是换到同一行吧」。
+
+   上一版改成两行网格（建议独占一行），现在按要求改回来：
+   温区 / 徽标 / 建议 / delta 都在一行，只有放不下时建议才折行。
+   为避免"建议很长时 delta 被挤到第二行、底部留一条空带"，
+   delta 改为**绝对定位钉在行尾**，容器右侧留出它的宽度；
+   建议折行时 delta 仍停在第一行。
+
+   ⚠ delta 的 top 用 2px 对齐第一行（实测徽标 32px 高、delta 28px 行高，
+     视觉基线差约 2px）。 */
+.weather-panel .hero-cmp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  position: relative;
+  padding-right: 96px;
+}
+
+.weather-panel .hero-cmp .weather-span,
+.weather-panel .hero-cmp .hero-cmp-badge,
+.weather-panel .hero-cmp .hero-cmp-text {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+.weather-panel .hero-cmp .hero-cmp-text {
+  display: inline;
+  min-width: 0;
+}
+
+.weather-panel .hero-cmp .hero-cmp-delta {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  margin: 0;
+}
+
+/* cmp-none 时仍然显示文案（上一版把它隐藏了，这里恢复） */
+.weather-panel .hero-cmp.cmp-none .hero-cmp-text {
+  display: inline;
+}
+
+
+/* ============================================================
+   今日天气：彻底回到默认 flex 单行（2026-11-06 四改）
+   ------------------------------------------------------------
+   用户：「只改① 天气那行改回同一行」。
+
+   前面我加过两版覆盖（两行网格 / 绝对定位 delta），都不用了：
+   这里把 .hero-cmp 恢复成 app.css 的默认排法 ——
+   flex + wrap + gap 12、delta 用 margin-left:auto 顶到行尾。
+   短建议（如「按昨天的穿法即可，无需增减」）时四件东西自然在同一行，
+   且 delta 与其它项垂直居中对齐（不会像绝对定位那样偏高）。 */
+.weather-panel .hero-cmp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  position: static;
+  padding-right: 0;
+}
+
+.weather-panel .hero-cmp .weather-span,
+.weather-panel .hero-cmp .hero-cmp-badge,
+.weather-panel .hero-cmp .hero-cmp-text {
+  grid-column: auto;
+  grid-row: auto;
+  display: inline;
+  min-width: 0;
+}
+
+.weather-panel .hero-cmp .hero-cmp-delta {
+  position: static;
+  top: auto;
+  right: auto;
+  margin: 0 0 0 auto;
+}
