@@ -10,6 +10,8 @@ from app.models import User
 
 bp = Blueprint("auth", __name__)
 
+MAX_USERNAME_LEN = 64
+
 
 @bp.route("/register", methods=["GET", "POST"])
 def register():
@@ -21,6 +23,8 @@ def register():
         error = None
         if not username or len(username) < 3:
             error = "用户名至少 3 个字符"
+        elif len(username) > MAX_USERNAME_LEN:
+            error = f"用户名最多 {MAX_USERNAME_LEN} 个字符"
         elif len(password) < 6:
             error = "密码至少 6 位"
         elif password != password2:

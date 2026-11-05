@@ -188,7 +188,7 @@
     {# ---- 位置：可点击切换 ---- #}
     <div class="loc-wrap">
       <button type="button" class="loc-toggle" id="locToggle" aria-expanded="false"
-              title="点击切换城市">
+              aria-controls="locPanel" title="点击切换城市">
         <span class="loc-pin"></span>
         <span class="loc-name">
           {% if loc and loc.name %}{{ loc.name }}
@@ -206,7 +206,14 @@
         <span class="loc-caret">▾</span>
       </button>
 
-      <div class="loc-panel" id="locPanel" hidden>
+      <div class="loc-panel" id="locPanel" role="dialog"
+           aria-label="选择城市" hidden>
+        <div class="loc-sheet-head">
+          <span class="loc-sheet-grip" aria-hidden="true"></span>
+          <span class="loc-sheet-title">选择城市</span>
+          <button type="button" class="btn btn-xs btn-quiet loc-sheet-close"
+                  id="locCloseBtn" aria-label="关闭城市选择">关闭</button>
+        </div>
         <div class="loc-sec">
           <div class="loc-sec-title">快捷选择</div>
           <div class="loc-quick">
@@ -221,7 +228,8 @@
           <div class="loc-search">
             <input type="text" id="locInput" class="loc-input"
                    placeholder="输入城市名，如 杭州" autocomplete="off"
-                   aria-label="搜索城市">
+                   aria-label="搜索城市" aria-controls="locResults"
+                   aria-autocomplete="list">
           </div>
           <div class="loc-kbd">按 <kbd>↑</kbd><kbd>↓</kbd> 选择，<kbd>Enter</kbd> 确认</div>
           <div class="loc-results" id="locResults" role="listbox" aria-live="polite" aria-label="位置检索结果"></div>
@@ -285,7 +293,7 @@
 <div class="sect sect-hero">
   <span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span>{{ day_label }}搭配</span>
   {% set ns.no = ns.no + 1 %}
-  <span class="tiny dim mono" style="flex:none">
+  <span class="tiny dim mono">
     基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件
   </span>
   {% if r.candidates and r.candidates | length > 1 %}

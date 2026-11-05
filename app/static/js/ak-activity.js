@@ -517,6 +517,11 @@
     var rulerPrev = rulerPositions();      // 换之前的指针位置（FLIP 用）
     var cloPrev = cloPositions();          // 换之前的目标竖标位置（FLIP 用）
     var countPrev = countSnapshot();       // 换之前的读数值（滚动用）
+    var focused = document.activeElement;
+    var focusValue = focused && focused.matches &&
+                     focused.matches('a[role="radio"]')
+      ? focused.getAttribute('data-value')
+      : null;
     shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
     shell.innerHTML = freshShell.innerHTML;
     /* 入场方向交给 focus.css：fwd 从右边进来、back 从左边（与 app.css 里
@@ -533,6 +538,18 @@
        早恢复会被它接着覆盖掉），所以放在回调里。 */
     rerunScripts(function () {
       applyState(st);
+      /* 换掉 .th-in 时旧焦点节点会被移除。若用户刚才在日期 / 活动单选组里，
+         把焦点交还给新 DOM 中同一档位，避免键盘用户突然回到页面顶部。 */
+      if (focusValue !== null) {
+        var restored = document.querySelector(
+          '.th-in a[role="radio"][aria-checked="true"][data-value="' +
+          focusValue.replace(/"/g, '\\"') + '"]'
+        );
+        if (restored) {
+          try { restored.focus({ preventScroll: true }); }
+          catch (err) { restored.focus(); }
+        }
+      }
       releaseRulers(pinned);               // 指针滑到新坐标
       releaseCloTargets(cloPinned);        // 目标竖标滑到新坐标
       releaseCounts(countPinned);          // 读数滚动到新值
@@ -591,6 +608,41 @@
       live.place(live.currentIndex(), false);
       live.reveal(false);
     }, { passive: true });
+
+    /* 这些链接视觉上是单选组，但原生 <a> 不会自动获得 radio 的
+       方向键行为。补上 ←/→/↑/↓ + Home/End，并让焦点跟着选中项走。
+       钩子装在 window 上只执行一次；换内容后通过事件委托认领新节点。 */
+    window.addEventListener('keydown', function (e) {
+      var a = e.target && e.target.closest
+        ? e.target.closest('a[role="radio"]')
+        : null;
+      if (!a || e.altKey || e.ctrlKey || e.metaKey) return;
+
+      var group = a.closest('[role="radiogroup"]');
+      if (!group) return;
+      var items = Array.prototype.slice.call(
+        group.querySelectorAll('a[role="radio"]')
+      );
+      if (items.length < 2) return;
+
+      var keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+                  'Home', 'End'];
+      if (keys.indexOf(e.key) < 0) return;
+
+      var cur = items.indexOf(a);
+      var next = cur;
+      if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = items.length - 1;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        next = (cur - 1 + items.length) % items.length;
+      } else {
+        next = (cur + 1) % items.length;
+      }
+
+      e.preventDefault();
+      items[next].focus();
+      items[next].click();
+    });
   }
   window.__akActivityLive = { place: place, reveal: reveal, currentIndex: currentIndex };
 
@@ -630,9 +682,13 @@
 
     var dir = idx > cur ? 'fwd' : 'back';
 
-    // 高亮跟着走：文字色立即变，底块由滑块滑过去（滑块只属于分段控件）
-    arr[cur].classList.remove('on');
-    a.classList.add('on');
+    // 高亮与 ARIA 状态一起走。视觉滑块只属于活动控件，daynav 只换文字色。
+    arr.forEach(function (item) {
+      var on = item === a;
+      item.classList.toggle('on', on);
+      item.setAttribute('aria-checked', on ? 'true' : 'false');
+      item.setAttribute('tabindex', on ? '0' : '-1');
+    });
     if (seg && seg.contains(a)) {
       place(idx, true);
       reveal(true);                             // 选中的滚进视野，否则滑块滑到看不见处

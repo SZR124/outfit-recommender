@@ -203,7 +203,6 @@ class TestConvergence(_Base):
         导致推荐结果失真且误差高于不做校准。
         """
         uid = self.make_user("conv_long")
-        pmv_worn = pmv_iso7730(TA, TR, VEL, RH, MET, CLO_WORN)
         votes = []
         for _ in range(200):
             with session_scope() as s:

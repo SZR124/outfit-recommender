@@ -151,7 +151,7 @@ class TestFeedbackAuthorization(unittest.TestCase):
             alice_id = s.query(User).filter_by(username=ALICE).one().id
             rec = Recommendation(
                 user_id=alice_id, ta=15.0, target_clo=1.0,
-                candidates=[{"items": []}],
+                candidates=[{"items": []}, {"items": []}, {"items": []}],
             )
             s.add(rec)
             s.flush()
@@ -216,6 +216,46 @@ class TestFeedbackAuthorization(unittest.TestCase):
         keys = self._param_keys(ALICE)
         self.assertNotIn("EVIL_SCOPE_KEY", keys, "未白名单的 key 不得入库")
         self.assertIn("neck", keys, "合法部位应照常生效")
+
+    def test_out_of_range_choice_is_not_recorded(self):
+        """越界候选下标不得污染偏好样本，其他反馈仍应记录。"""
+        for bad_index in (-1, 99):
+            self.alice.post("/recommend/feedback", data={
+                "rec_id": self.alice_rec_id,
+                "chose_index": bad_index,
+                "tsv": "ok",
+                "wore_recommended": "yes",
+            }, follow_redirects=True)
+
+        with session_scope() as s:
+            alice_id = s.query(User).filter_by(username=ALICE).one().id
+            latest = (
+                s.query(Feedback)
+                .filter_by(user_id=alice_id)
+                .order_by(Feedback.id.desc())
+                .first()
+            )
+            self.assertIsNone(latest.chosen_index)
+            self.assertEqual(latest.tsv, 0)
+
+    def test_feedback_note_is_bounded(self):
+        """旧页面或手工请求提交超长备注时，只保留约定的上限。"""
+        self.alice.post("/recommend/feedback", data={
+            "rec_id": self.alice_rec_id,
+            "tsv": "ok",
+            "wore_recommended": "yes",
+            "note": "x" * 900,
+        }, follow_redirects=True)
+
+        with session_scope() as s:
+            alice_id = s.query(User).filter_by(username=ALICE).one().id
+            latest = (
+                s.query(Feedback)
+                .filter_by(user_id=alice_id)
+                .order_by(Feedback.id.desc())
+                .first()
+            )
+            self.assertEqual(len(latest.note), 500)
 
 
 if __name__ == "__main__":

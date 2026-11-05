@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from sqlalchemy.orm import joinedload
 
 from app.db import session_scope
 from app.models import (
@@ -215,6 +216,9 @@ def index():
     with session_scope() as s:
         items = (
             s.query(WardrobeItem)
+            # 列表渲染每件都要读 category.name / clo / 属性；预先加载可把
+            # 每件一次的懒查询收成一次 JOIN，衣柜越大收益越明显。
+            .options(joinedload(WardrobeItem.category))
             .filter_by(user_id=user.id)
             .join(GarmentCategory)
             .order_by(GarmentCategory.sort_order)
@@ -227,16 +231,20 @@ def index():
         for it in sorted(items, key=lambda x: x.id):
             by_cat.setdefault(it.category_id, []).append(it)
 
-        def anchor_of(category_id: int, exclude_id: int | None = None):
-            """最早录入的启用单品即基准；它自己不作为自己的参照件。"""
-            for sib in by_cat.get(category_id, []):
-                if sib.active:
-                    return None if sib.id == exclude_id else sib
-            return None
+        # active 与显示名都和类别有关、与具体衣物无关，先按类别算一次。
+        # 原实现每件衣物都重新扫一遍同类清单，复杂度是 O(n²)。
+        active_by_cat = {
+            cid: [x for x in siblings if x.active]
+            for cid, siblings in by_cat.items()
+        }
+        labels_by_cat = {
+            cid: _option_labels(actives)
+            for cid, actives in active_by_cat.items()
+        }
 
         for it in items:
-            actives = [x for x in by_cat.get(it.category_id, []) if x.active]
-            labels = _option_labels(actives)
+            actives = active_by_cat.get(it.category_id, [])
+            labels = labels_by_cat.get(it.category_id, {})
             anchor_id, anchor_clo = _resolve_anchor(it, actives)
             grouped[it.category.layer].append(
                 {
@@ -373,8 +381,15 @@ def apply_template(key: str):
             .filter_by(user_id=user.id)
             .all()
         }
+        wanted_names = [name for name in tpl["items"] if name]
+        categories_by_name = {
+            cat.name: cat
+            for cat in s.query(GarmentCategory)
+            .filter(GarmentCategory.name.in_(wanted_names))
+            .all()
+        }
         for name in tpl["items"]:
-            cat = s.query(GarmentCategory).filter_by(name=name).one_or_none()
+            cat = categories_by_name.get(name)
             if cat is None or cat.id in existing_ids:
                 continue
             s.add(WardrobeItem(user_id=user.id, category_id=cat.id, active=True))
@@ -486,7 +501,6 @@ def set_tier(item_id: int):
             it.clo_override = None
         else:
             it.clo_override = clo_tiers.clo_for(name, tier, anchor_clo)
-        new_clo = it.effective_clo
         ref = _anchor_nickname(anc)
 
     # 提示只提「跟哪件比」，不报 clo 数值——用户看不懂 0.几

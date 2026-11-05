@@ -1009,6 +1009,114 @@ html:not([data-theme="dark"]) .outfit-first:has(input:checked) {
 }
 
 /* ============================================================
+   27b. 衣柜操作区：把「添加 / 补充模板 / 重置」收进一块安静托底
+   ============================================================
+   FOLD-PLAIN 的初衷是让次级操作不要像三张厚卡片。但在浅色照片底上，
+   裸行文字会直接压到雪山高光，桌面与手机都出现「几乎看不见」的情况。
+   这里不恢复三张独立框，而是把它们收进**一个**低对比面板：
+     · 添加表单去掉自己的第二层边框与底色；
+     · 补充模板、重置衣柜只用发丝线分行；
+     · 手机折叠后仍保留稳定的浅色托底，不再跟着背景亮度变化。
+   右侧衣物清单和推荐页的其它折叠块完全不受影响。 */
+.wardrobe-controls {
+  background: var(--th-solid);
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-md);
+  box-shadow: var(--th-elev-2);
+  padding: 0 18px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.wardrobe-controls > .panel.pad-sm {
+  margin: 0 !important;
+  padding: 18px 0 20px !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.wardrobe-controls form > .field {
+  margin-bottom: 16px;
+}
+
+.wardrobe-controls form > .field .label {
+  margin-bottom: 8px;
+}
+
+.wardrobe-controls .btn-primary {
+  margin-top: 2px;
+  box-shadow: 0 2px 4px rgba(106, 90, 224, .14);
+}
+
+.wardrobe-controls .btn-primary:hover,
+.wardrobe-controls .btn-primary:active {
+  transform: none;
+}
+
+.wardrobe-controls .btn-primary:hover {
+  box-shadow: var(--th-elev-1);
+}
+
+.wardrobe-controls .btn-primary:active {
+  box-shadow: none;
+}
+
+.wardrobe-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--th-line);
+}
+
+.wardrobe-secondary-actions > .ak-fold-wide,
+.wardrobe-secondary-actions > form {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+}
+
+.wardrobe-secondary-actions > .ak-fold-wide[open] {
+  flex-basis: 100%;
+}
+
+.wardrobe-secondary-actions > .ak-fold-wide > summary {
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px !important;
+  border: 1px solid var(--th-line) !important;
+  border-radius: var(--th-r-sm);
+  background: var(--th-bg-2) !important;
+}
+
+.wardrobe-secondary-actions > .ak-fold-wide > summary:hover {
+  border-color: var(--th-line-3) !important;
+  background: var(--th-surface-2) !important;
+}
+
+.wardrobe-secondary-actions .ak-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--th-line);
+  border-radius: var(--th-r-sm);
+  background: var(--th-bg-2);
+  text-align: center;
+}
+
+.wardrobe-secondary-actions .ak-danger-row:hover {
+  border-color: rgba(192, 87, 110, .32);
+  background: rgba(192, 87, 110, .06);
+}
+
+/* ============================================================
    28. 卡片材质统一：液态玻璃（深浅同一配方，2026-10-23）
    ============================================================
    用户：「把深色模式和浅色模式的卡片统一」+ 前面确认走 Apple 那档（G2 正统）。
@@ -1523,208 +1631,60 @@ html:not([data-theme="dark"]) body::after {
 }
 
 /* ============================================================
-   43. 衣柜：五张品类卡竖向叠成一摞（2026-10-25，按用户手绘稿）
+   42. 窄屏搭配头重排：先读档位与总量，再让标题占满整行
    ============================================================
-   手绘稿：内层 / 中层 / 外层 / 下层 / 鞋层 五张卡**竖着叠成一摞**，
-   每张交替向左右探出一点、带轻微旋转，像一叠实体卡片；
-   鼠标移到哪一张，那一张就展开露出里面的衣服，其他保持叠着。
+   390px 实测原布局把「01 + 标题 + 1.15 clo」挤在同一条 flex 行里，
+   标题内容区只剩约 152px，五件衣物的长名称被折成四行（约 96px 高）。
+   这里只改 ≤620px：
+     · 第一行：序号 + 合计热阻
+     · 第二行：搭配名称，横跨卡片全宽
+   卡片信息一个不少，标题通常减少 1~2 行，主读数也不必缩到难以扫读。
+   桌面布局完全不动。 */
+@media (max-width: 620px) {
+  #outfitArea.outfit-panel .outfit-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 10px;
+    margin-bottom: 12px;
+  }
 
-   实现要点：
-   · 因为不再有"一次只看一层"的分段控件，模板里的 .layer-switch 已删除，
-     五个 .layer-panel 同时存在于 #layerStage 里（ak-wardrobe.js 的 layerTabs
-     找不到 #layerSwitch 会自然早退，标题行也不会被藏起来）。
-   · **收起的只是每张卡的"内容"（.list）**，标题行永远可见：这样五张卡的标题
-     自然叠成一条竖向的牌摞，不需要负外距硬叠。
-   · 展开用 max-height 过渡（内容高度未知，只能这么写）；折叠时 overflow:hidden。
-   · ⚠ 打开「改」的浮层是绝对定位，若被 overflow:hidden 裁掉就废了 ——
-     所以 :has(details[open]) 时把 overflow 放开、max-height 取消。
-   · 交替偏移与轻旋用 nth-child(odd/even)，展开的那张摆正并抬到最上层。 */
-#layerStage { display: flex; flex-direction: column; }
+  #outfitArea.outfit-panel .outfit-head .outfit-idx {
+    grid-column: 1;
+    grid-row: 1;
+  }
 
-/* ============================================================
-   衣柜叠放卡片 — 品类容器透明 + 每张衣物卡自己的暗色玻璃
-   ============================================================ */
+  #outfitArea.outfit-panel .outfit-head .outfit-total {
+    grid-column: 3;
+    grid-row: 1;
+  }
 
-/* ⚠ 品类容器必须透明：如果它有底色，五张卡叠在一起就像五块砖头。
-   让每张衣物卡（.list li）有自己的玻璃材质，背景从缝隙透出来才有层次。 */
-#layerStage .layer-panel,
-#layerStage .layer-panel.panel {
-  box-shadow: none !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border-radius: 0 !important;
-  border: 0 !important;
-}
-#layerStage .layer-panel {
-  position: relative;
-  margin: 0 0 20px !important;
-  padding-bottom: calc((var(--n, 1) - 1) * 94px) !important;
-  padding: 0 !important;
-  overflow: visible;
-  transform: none;
-}
+  #outfitArea.outfit-panel .outfit-head .outfit-name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    line-height: 1.45;
+    letter-spacing: var(--ls-1);
+  }
 
-/* 品类小标题 */
-#layerStage .layer-panel > div:first-child {
-  padding: 10px 14px 6px !important;
-  margin: 0 !important;
-  border: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
+  /* 分节头改成「标题 + 方案切换」一行、「衣柜来源」第二行。
+     原布局四块依次换行，390px 下分节头总高约 101px；这里通常收在 70px 内。 */
+  .sect-hero {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
 
-#layerStage .layer-panel .tech { font-size: 14px; letter-spacing: var(--ls-3); color: var(--th-ink-2) !important; font-weight: 600; }
-#layerStage .layer-panel > div:first-child .tiny { color: var(--th-ink-2) !important; font-weight: 600; }
+  .sect-hero .sect-label {
+    flex: 1 1 120px;
+  }
 
-/* ---- 分类标签前的小圆点用层身份色 ---- */
-/* 内层=蓝 中层=青 外层=橙 下装=绿 鞋履=品红 */
-[data-layer="inner"]  > div:first-child > .tech::before { border-color: var(--th-lyr-2); background: var(--th-lyr-2); }
-[data-layer="mid"]    > div:first-child > .tech::before { border-color: var(--th-lyr-3); background: var(--th-lyr-3); }
-[data-layer="outer"]  > div:first-child > .tech::before { border-color: var(--th-lyr-1); background: var(--th-lyr-1); }
-[data-layer="bottom"] > div:first-child > .tech::before { border-color: var(--th-lyr-4); background: var(--th-lyr-4); }
-[data-layer="footwear"] > div:first-child > .tech::before { border-color: var(--th-lyr-5); background: var(--th-lyr-5); }
+  .sect-hero .alt-switch {
+    order: 2;
+    margin-left: auto;
+  }
 
-/* 内容容器 */
-#layerStage .layer-panel .list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 8px 12px 12px;
-  transition: padding .4s ease;
-}
-
-/* ---------------- 收起：纵深堆叠 + 每张卡暗色玻璃 ----------------
-   每张卡（li）有自己的半透明玻璃材质，背景从缝隙透出来。
-   负外距让后一张卡压在前面那张上（只露 ~13px 的细边）。 */
-#layerStage .layer-panel .list li {
-  transition:
-    margin-top .5s cubic-bezier(.34, 1.56, .64, 1),
-    transform .5s cubic-bezier(.34, 1.56, .64, 1),
-    box-shadow .3s ease,
-    border-color .3s ease,
-    background-color .3s ease,
-    backdrop-filter .3s ease;
-  margin-top: -84px;   /* 卡片高约 92px ⇒ 每张露 8px 细边：看得出下面还有，又不抢视觉 */
-  /* ⚠ 收起态**不做缩放/位移**：按深度 scale + translateY 会让露出的边比主卡窄、
-     还被上移，看起来像几块错开的板子（用户截图反馈"视觉效果不对"）。
-     层叠感交给"同宽、完全对齐、只露 8px"＋每张的上缘发丝线。 */
-  transform: none;
-  transform-origin: 50% 100%;
-  /* 浅色默认：白色玻璃（半透明 + 模糊，背景从缝隙透出来） */
-  background: rgba(255, 255, 255, .82) !important;
-  backdrop-filter: blur(8px) saturate(1.05);
-  -webkit-backdrop-filter: blur(8px) saturate(1.05);
-  border: 1px solid rgba(28, 32, 48, .07) !important;
-  border-radius: var(--th-r-md, 10px) !important;
-  /* 顶部 1px 高光 + 内阴影：玻璃质感的关键 */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .9),
-    0 4px 12px rgba(20, 22, 30, .07) !important;
-}
-/* ⚠ 深色：暗色玻璃。这条**必须**带主题前缀 —— 之前写成无前缀的
-   `background: rgba(20,22,30,.75)`，于是浅色模式也被刷成黑卡、字全糊了。 */
-[data-theme="dark"] #layerStage .layer-panel .list li {
-  background: rgba(20, 22, 30, .75) !important;
-  border-color: rgba(255, 255, 255, .06) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .08),
-    0 4px 12px rgba(0, 0, 0, .2) !important;
-}
-#layerStage .layer-panel .list li:first-child { margin-top: 0; }
-#layerStage .layer-panel .list li.is-covered { opacity: 1; }
-
-/* ---------------- 悬停：轻微抬升 + 投影加深 + 玻璃更实 ----------------
-   ⚠ 这里只写浅色；深色版本在文件末尾（[data-theme="dark"] 开头那两条）。 */
-#layerStage .layer-panel .list li:hover {
-  transform: translateY(-2px) !important;
-  background: rgba(255, 255, 255, .9) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 8px 24px -8px rgba(20, 22, 30, .16) !important;
-}
-
-/* ---------------- 展开"改"面板时卡片微放大 + 投影加深 ----------------
-   ⚠ 同样只写浅色；深色版本在文件末尾。 */
-#layerStage .layer-panel .list li:has(details[open]) {
-  transform: scale(1.01) !important;
-  background: rgba(255, 255, 255, .95) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 12px 32px -10px rgba(20, 22, 30, .22) !important;
-}
-#layerStage .layer-panel .list li:has(details[open]):hover {
-  transform: scale(1.01) translateY(-2px) !important;
-}
-
-/* ---------------- 展开：按顺序错位排开 ---------------- */
-#layerStage .layer-panel:hover,
-#layerStage .layer-panel:has(:focus-visible),
-#layerStage .layer-panel:has(details[open]) { z-index: 5; }
-
-#layerStage .layer-panel:hover .list li,
-#layerStage .layer-panel:has(:focus-visible) .list li,
-#layerStage .layer-panel:has(details[open]) .list li {
-  margin-top: 10px;
-}
-#layerStage .layer-panel:hover .list li:nth-child(odd),
-#layerStage .layer-panel:has(:focus-visible) .list li:nth-child(odd),
-#layerStage .layer-panel:has(details[open]) .list li:nth-child(odd) {
-  transform: translateX(-10px) rotate(-0.35deg);
-}
-#layerStage .layer-panel:hover .list li:nth-child(even),
-#layerStage .layer-panel:has(:focus-visible) .list li:nth-child(even),
-#layerStage .layer-panel:has(details[open]) .list li:nth-child(even) {
-  transform: translateX(10px) rotate(0.35deg);
-}
-#layerStage .layer-panel:hover .list li:first-child,
-#layerStage .layer-panel:has(:focus-visible) .list li:first-child,
-#layerStage .layer-panel:has(details[open]) .list li:first-child {
-  margin-top: 0;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #layerStage .layer-panel,
-  #layerStage .layer-panel .list { transition: none; }
-}
-
-/* ---------------- 危险操作按钮：移除 hover 红色发光 ---------------- */
-.btn-danger {
-  transition: color var(--th-t), box-shadow var(--th-t), background-color var(--th-t);
-}
-
-.btn-danger:hover {
-  color: #e8505a !important;
-  background: rgba(176, 72, 95, .12) !important;
-  box-shadow: 0 0 12px rgba(176, 72, 95, .35), 0 0 4px rgba(176, 72, 95, .5) !important;
-}
-
-.btn-danger:active {
-  background: rgba(176, 72, 95, .2) !important;
-  box-shadow: 0 0 16px rgba(176, 72, 95, .5) !important;
-}
-
-[data-theme="dark"] .btn-danger { color: var(--th-ink-3) !important; }
-[data-theme="dark"] .btn-danger:hover {
-  color: #f0a0a8 !important;
-  background: rgba(240, 160, 168, .1) !important;
-  box-shadow: 0 0 14px rgba(240, 160, 168, .3) !important;
-}
-
-/* 深色模式：悬停 + 展开 */
-[data-theme="dark"] #layerStage .layer-panel .list li:hover {
-  background: rgba(25, 27, 35, .75) !important;
-  transform: translateY(-2px) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .1),
-    0 8px 24px -8px rgba(0, 0, 0, .6) !important;
-}
-[data-theme="dark"] #layerStage .layer-panel .list li:has(details[open]) {
-  background: rgba(25, 27, 35, .8) !important;
-  transform: scale(1.01) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .15),
-    0 12px 32px -10px rgba(0, 0, 0, .7) !important;
+  .sect-hero > .tiny {
+    order: 3;
+    flex: 1 0 calc(100% - 24px) !important;
+    margin-left: 24px;
+  }
 }

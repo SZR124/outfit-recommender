@@ -202,15 +202,16 @@ def healthz():
         with session_scope() as s:
             s.execute(text("SELECT 1"))
         checks["database"] = {"ok": True}
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
+        current_app.logger.exception("健康检查：数据库不可用")
         ok = False
-        checks["database"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        checks["database"] = {"ok": False, "note": "数据库检查失败"}
 
     # ---- 机器学习模型 ----
     c = get_corrector()
     checks["ml_model"] = {
         "ok": c.available,
-        "note": "已加载" if c.available else (c.reason or "不可用"),
+        "note": "已加载" if c.available else "模型未加载",
     }
 
     # ---- 服装知识库 ----
@@ -218,8 +219,9 @@ def healthz():
         import config as cfg
 
         checks["garment_csv"] = {"ok": cfg.BaseConfig.GARMENT_CSV.exists()}
-    except Exception as exc:  # noqa: BLE001
-        checks["garment_csv"] = {"ok": False, "error": str(exc)}
+    except Exception:  # noqa: BLE001
+        current_app.logger.exception("健康检查：服装字典读取失败")
+        checks["garment_csv"] = {"ok": False, "note": "服装字典检查失败"}
 
     degraded = ok and not c.available
     return {

@@ -25,10 +25,7 @@ if str(ROOT) not in sys.path:
 from app.services.matcher import (  # noqa: E402
     ATTRIBUTE_MAX_TA,
     CLO_FILL_WINDOW,
-    CLO_TOLERANCE_ABS,
-    MIN_LAYER_DIFF,
     OutfitCandidate,
-    ScoringWeights,
     WearContext,
     _pick_diverse,
     _suitability_penalty,

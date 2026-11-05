@@ -28,7 +28,7 @@ os.environ["DATABASE_URL"] = "sqlite:///" + _TMP_DB.as_posix()
 
 from app import create_app  # noqa: E402
 from app.db import session_scope  # noqa: E402
-from app.models import Recommendation, User, WardrobeItem  # noqa: E402
+from app.models import Recommendation, User  # noqa: E402
 from app.services.pipeline import _recent_outfit_keys, build_recommendation  # noqa: E402
 from app.services.weather import Weather  # noqa: E402
 

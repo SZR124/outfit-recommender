@@ -18,6 +18,10 @@ from app.services.weather import WeatherError, get_weather_cached
 
 bp = Blueprint("recommend", __name__)
 
+# 备注虽然已从界面移除，接口仍可能收到旧页面或手工构造的长文本。
+# 截断而不是拒绝，保证旧表单可用，同时避免异常大的内容写入数据库。
+MAX_FEEDBACK_NOTE_LEN = 500
+
 
 @bp.route("/")
 def index():
@@ -65,6 +69,14 @@ def feedback():
             if rec_id
             else None
         )
+
+        # 偏好信号必须指向这条推荐里真实存在的候选。旧页面、手工请求或
+        # 篡改表单都可能送来负数 / 越界下标；若原样入库，会污染实验五
+        # 所需的 chosen_index 样本。非法值退化为“未选择”，但反馈本身仍保留。
+        candidate_count = len(rec.candidates or []) if rec is not None else 0
+        if chose_index is not None and not (0 <= chose_index < candidate_count):
+            chose_index = None
+
         ta = rec.ta if rec else 20.0
         activity = (rec.activity if rec else None) or "sitting"
 
@@ -98,7 +110,10 @@ def feedback():
                 wore_recommended=wore if tsv is not None else None,
                 chosen_index=chose_index,
                 local_parts=local_parts or None,
-                note=(request.form.get("note") or "").strip() or None,
+                note=(
+                    (request.form.get("note") or "").strip()[:MAX_FEEDBACK_NOTE_LEN]
+                    or None
+                ),
             )
         )
 

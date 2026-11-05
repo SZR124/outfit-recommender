@@ -3,26 +3,24 @@
 
 {% block h1 %}请求已失效 · 智能着装推荐{% endblock %}
 {% block content %}
-<div style="max-width:520px; margin:72px auto 0; text-align:center">
-  <div class="panel pad">
-    <div style="font-family:var(--th-mono); font-size:68px; line-height:1.1;
-                margin:16px 0 4px; color:var(--th-gold); letter-spacing:.04em">
-      400
-    </div>
-    <h2 style="font-size:22px; margin:0 0 10px">这次提交没能通过校验</h2>
-    <p class="muted small" style="margin:0 0 8px">
+<div class="state-shell">
+  <section class="panel state-card">
+    <span class="state-kicker">请求状态</span>
+    <div class="state-code is-warning" aria-hidden="true">400</div>
+    <h2 class="state-title">这次提交没能通过校验</h2>
+    <p class="state-lead">
       页面可能开得太久，或者是从旧标签页提交的。回到页面重新操作一次通常就好。
     </p>
     {% if reason %}
-    <p class="tiny dim" style="margin:0 0 22px">（{{ reason }}）</p>
+    <p class="state-meta">{{ reason }}</p>
     {% else %}
-    <div style="height:14px"></div>
+    <div class="state-meta" aria-hidden="true"></div>
     {% endif %}
 
-    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">
+    <div class="state-actions">
       <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-sm">回到首页</a>
       <button type="button" class="btn btn-ghost btn-sm" onclick="location.reload()">刷新重试</button>
     </div>
-  </div>
+  </section>
 </div>
 {% endblock %}

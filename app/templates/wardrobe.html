@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}我的衣柜 · 智能着装推荐{% endblock %}
 
 {% block content %}
@@ -42,6 +42,7 @@
 
   {# ==================== 左：添加 ==================== #}
   <div>
+    <div class="wardrobe-controls">
     <div class="panel pad-sm" style="margin-bottom:14px">
       <div class="tech" style="margin-bottom:16px">添加衣物</div>
       <form method="post" action="{{ url_for('wardrobe.add') }}">
@@ -106,6 +107,7 @@
       </form>
     </div>
 
+    <div class="wardrobe-secondary-actions">
     {# 与推荐页「求解详情 / 算法运行信息」同一套格式：折叠行 ◦ + 名称，展开后是
        raw-body 框里的「左标签 / 右数值」表格 + 一句说明。
        这里的数值本身就是动作（+ 26 件），行仍然是表格行，点击面在右格。 #}
@@ -148,10 +150,12 @@
       <button type="submit" class="ak-danger-row">重置衣柜</button>
     </form>
     {% endif %}
+    </div>{# /.wardrobe-secondary-actions #}
+    </div>{# /.wardrobe-controls #}
   </div>
 
   {# ==================== 右：清单 ==================== #}
-  <div style="--wardrobe-count: {{ total }}">
+  <div>
     {% if total == 0 %}
       <div class="panel pad">
         <div class="empty">
@@ -161,20 +165,43 @@
         </div>
       </div>
     {% else %}
+      {# 分层切换：把「内层/中层/外层/下装/鞋履」做成一条滑动分段，只显示选中的那一层，
+         切换时内容区横向滑走再滑入（见 js/ak-wardrobe.js 与 app.css 的「衣柜分层切换」）。
+         没有脚本时这条**不显示**（.layer-switch 默认 display:none，is-js 才放出来），
+         下面是原来「每层一块」的样子，一层不少——分段是增强，不是依赖。 #}
+      <div class="layer-switch" id="layerSwitch">
+        {# seg-scroll 不能少：轨道是 nowrap 的，没有滚动容器时它的最小内容宽
+           会把整个网格（连同左栏）撑到比视口还宽——390px 下实测撑到 458px。 #}
+        <div class="seg seg-scroll seg-slide" id="layerSeg" role="tablist" aria-label="按层查看衣柜">
+          <span class="seg-glider" aria-hidden="true"></span>
+          {# 第一项要选中：不能直接用 loop.first——空层不渲染，
+             前面几层为空时「第一项」并不是循环的第一轮 #}
+          {% set nav = namespace(first=true) %}
+          {% for layer, items in grouped.items() %}
+            {% if items %}
+            <button type="button" class="layer-tab {{ 'on' if nav.first }}"
+                    role="tab" data-layer="{{ layer }}"
+                    id="tab-{{ layer }}" aria-controls="panel-{{ layer }}"
+                    aria-selected="{{ 'true' if nav.first else 'false' }}"
+                    tabindex="{{ '0' if nav.first else '-1' }}">
+              {{ LAYER_LABELS[layer] }}<span class="n">{{ items|length }}</span>
+            </button>
+            {% set nav.first = false %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
 
       <div id="layerStage">
       {% for layer, items in grouped.items() %}
         {% if items %}
-          {# 品类 = 一行小字标签 + 一摞衣服卡（样式见 focus.css 第 43 节）。 #}
-
-          <div class="panel pad-sm layer-panel" data-layer="{{ layer }}"
-               id="panel-{{ layer }}" role="tabpanel" aria-labelledby="tab-{{ layer }}" style="--n: {{ items|length }}">
-
-
-            <div>
+        <div class="panel pad-sm layer-panel" data-layer="{{ layer }}"
+             id="panel-{{ layer }}" role="tabpanel"
+             aria-labelledby="tab-{{ layer }}" style="margin-bottom:14px">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
             <span class="tech">{{ LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
-            </div>
+          </div>
           <ul class="list">
             {% for it in items %}
             {# --i / --d 给 CSS 用：i = 从前往后的序号，d = 从后往前的序号。
@@ -284,13 +311,13 @@
                       data-confirm-danger
                       data-confirm="将把「{{ it.name }}」移出衣柜。">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button class="btn btn-quiet btn-xs btn-danger">移除</button>
+                  <button class="btn btn-quiet btn-xs" style="color:var(--ak-accent-red)">移除</button>
                 </form>
               </div>
             </li>
             {% endfor %}
           </ul>
-          </div>
+        </div>
         {% endif %}
       {% endfor %}
       </div>{# /#layerStage #}

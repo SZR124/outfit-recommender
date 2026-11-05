@@ -3,19 +3,22 @@
 
 {% block h1 %}注册 · 智能着装推荐{% endblock %}
 {% block content %}
-<div style="max-width:400px; margin:48px auto 0">
-  <div class="panel pad">
-    <h2 style="font-size:24px; margin:14px 0 6px">创建账号</h2>
-    <p class="muted small" style="margin:0 0 26px">
-      注册后可录入衣柜并获得个性化推荐。整个流程约需 3 分钟。
-    </p>
+<div class="auth-shell">
+  <section class="panel auth-card" aria-labelledby="registerTitle">
+    <div class="auth-heading">
+      <span class="tech">创建账号</span>
+      <h2 class="auth-title" id="registerTitle">建立你的着装档案</h2>
+      <p class="auth-lead">
+        注册后可录入衣柜并获得个性化推荐。整个流程约需 3 分钟。
+      </p>
+    </div>
 
-    <form method="post">
+    <form method="post" class="auth-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label class="label" for="username">用户名</label>
         {# 2026-10-23 a11y：hint 与输入框建立 aria-describedby 关联，聚焦时读屏会念出长度要求 #}
-        <input type="text" name="username" class="input" minlength="3" required autofocus autocomplete="username" id="username" aria-describedby="username-hint">
+        <input type="text" name="username" class="input" minlength="3" maxlength="64" required autofocus autocomplete="username" id="username" aria-describedby="username-hint">
         <div class="hint" id="username-hint">至少 3 个字符</div>
       </div>
       <div class="field">
@@ -31,9 +34,9 @@
     </form>
 
     <hr class="hr">
-    <div class="tiny dim" style="text-align:center">
+    <div class="auth-switch">
       已有账号？<a href="{{ url_for('auth.login') }}">去登录</a>
     </div>
-  </div>
+  </section>
 </div>
 {% endblock %}

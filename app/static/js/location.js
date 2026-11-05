@@ -34,6 +34,7 @@
   var geoHint = document.getElementById('locGeoHint');
   var statusEl = document.getElementById('locStatus');
   var resetBtn = document.getElementById('locResetBtn');
+  var closeBtn = document.getElementById('locCloseBtn');
 
   var DEBOUNCE_MS = 280;
   var timer = null;
@@ -50,6 +51,7 @@
     var t = document.getElementById('locToggle');
     if (!p) return;
     p.hidden = false;
+    document.body.classList.add('loc-open');
     if (t) t.setAttribute('aria-expanded', 'true');
     setTimeout(function () {
       var inp = document.getElementById('locInput');
@@ -57,11 +59,13 @@
     }, 30);
   }
 
-  function closePanel() {
+  function closePanel(returnFocus) {
     var p = document.getElementById('locPanel');
     var t = document.getElementById('locToggle');
     if (p) p.hidden = true;
+    document.body.classList.remove('loc-open');
     if (t) t.setAttribute('aria-expanded', 'false');
+    if (returnFocus && t) t.focus({ preventScroll: true });
   }
 
   /* 2026-10-23：对外暴露语义化入口，供 ak-activity.js 换内容后恢复面板状态。
@@ -86,11 +90,12 @@
       if (!p || !t || p.hidden) return;
       if (p.contains(e.target) || t.contains(e.target)) return;
       p.hidden = true;
+      document.body.classList.remove('loc-open');
       t.setAttribute('aria-expanded', 'false');
     });
     document.addEventListener('keydown', function (e) {
       var p = document.getElementById('locPanel');
-      if (e.key === 'Escape' && p && !p.hidden) closePanel();
+      if (e.key === 'Escape' && p && !p.hidden) closePanel(true);
     });
   }
 
@@ -182,6 +187,7 @@
   /* ---------------- 结果渲染 ---------------- */
   function clearResults() {
     if (results) results.innerHTML = '';
+    if (input) input.removeAttribute('aria-activedescendant');
     activeIndex = -1;
     currentResults = [];
   }
@@ -224,6 +230,9 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'loc-item';
+      b.id = 'loc-option-' + i;
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', 'false');
       b.dataset.index = String(i);
 
       var main = document.createElement('span');
@@ -250,10 +259,15 @@
 
   function setActive(i) {
     var items = results.querySelectorAll('.loc-item');
-    items.forEach(function (el) { el.classList.remove('is-active'); });
+    items.forEach(function (el) {
+      el.classList.remove('is-active');
+      el.setAttribute('aria-selected', 'false');
+    });
     activeIndex = i;
     if (i >= 0 && items[i]) {
       items[i].classList.add('is-active');
+      items[i].setAttribute('aria-selected', 'true');
+      if (input) input.setAttribute('aria-activedescendant', items[i].id);
       items[i].scrollIntoView({ block: 'nearest' });
     }
   }
@@ -325,6 +339,10 @@
         }
       }
     });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function () { closePanel(true); });
   }
 
   /* ---------------- 快捷城市 ---------------- */

@@ -36,7 +36,6 @@ _TMP_DIR = Path(tempfile.mkdtemp(prefix="outfit-tests-"))
 _TMP_DB = _TMP_DIR / "test.db"
 os.environ["DATABASE_URL"] = "sqlite:///" + _TMP_DB.as_posix()
 
-import config  # noqa: E402
 from app.db import engine  # noqa: E402
 
 _URL = str(engine.url)

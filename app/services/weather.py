@@ -304,7 +304,7 @@ class DayComparison:
             "colder": f"可在{b}的基础上加一件薄层，或把外套换成稍厚的一件",
             "same": f"按{b}的穿法即可，无需增减",
             "warmer": f"可比{b}少穿一层，或把中层换成薄款",
-            "much-warmer": f"建议减掉一层中层，内层可换短袖或薄长袖",
+            "much-warmer": "建议减掉一层中层，内层可换短袖或薄长袖",
         }[self.level]
 
     @property
