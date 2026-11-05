@@ -1866,3 +1866,30 @@ body:has(#layerStage) #main {
 #layerStage .layer-panel .list li {
   bottom: auto !important;
 }
+
+
+/* ============================================================
+   衣柜卡片：去掉那圈"亮边"（2026-11-06 三修）
+   ------------------------------------------------------------
+   用户：「这里很明显和底图直接隔了一层」。
+
+   沿卡片右边沿做水平像素扫描（深色，y=中线）：
+       x≤1332  卡内 (12,15,17)
+       x=1333  (30,32,35)     ← 1px 发丝白边
+       x≥1334  背景 (19~23)
+   那圈亮线就是 `border: 1px solid rgba(255,255,255,.07)`：
+   在近似黑的卡面与背景之间，7% 白叠出来是 30+ 的灰，
+   1px 在 2x 屏上又是 2 个物理像素 —— 看着就像在卡和底图之间夹了一层描边板。
+   顶部那条 `inset 0 1px 0 rgba(255,255,255,.10)` 同理。
+
+   改法：深色下**不要描边、不要内高光**，只留两层柔和投影做分离。
+   卡片本身是 rgba(10,12,15,.95) 的近实底，靠圆角 + 投影已经能立住。 */
+[data-theme="dark"] #layerStage .layer-panel .list li,
+[data-theme="dark"] .wardrobe-controls,
+[data-theme="dark"] .wardrobe-secondary-actions .raw-body,
+[data-theme="dark"] .wardrobe-secondary-actions .ak-danger-row {
+  border-color: transparent !important;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, .38),
+    0 10px 18px -12px rgba(0, 0, 0, .6) !important;
+}
