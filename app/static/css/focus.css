@@ -1690,15 +1690,18 @@ html:not([data-theme="dark"]) body::after {
 }
 
 /* ============================================================
-   备案号页脚 & 衣柜分段滑块（2026-11-05）
+   备案号页脚 & 衣柜列表/分段控件（2026-11-05 修订）
    ------------------------------------------------------------
-   ① 备案号：中国大陆站点必须在页脚公示 ICP 备案号，并链到工信部备案系统。
-      低调处理：与页脚同色系、小一档、悬停才出下划线。
-   ② 衣柜分段控件的滑块（.seg-glider）原来是一块
-      `rgba(13,14,16,.78)` 底 + `rgba(255,245,0,.45)` 描边的实心方块，
-      压在浅玻璃轨道上像贴了一块外来板子（用户截图：黄框黑块）。
-      改成与轨道同质的"淡色药丸"：主色 12% 填充 + 32% 主色发丝环，不再有边框。
-      --th-violet 在浅色是紫、深色别名到信号黄，两套主题都成立。 */
+   ① 备案号：页脚公示 ICP，链到工信部备案系统；低调处理。
+   ② 衣柜卡片之间的玻璃感——其实卡片是实底 rgb(35,38,42)，
+      你看到的是**卡片之间 8px 的缝**透出后面的亮海平线，而卡片圆角是 0，
+      所以那条缝成了横贯整行的亮带。
+      ⇒ 缝缩到 4px + 卡片圆角 3px + 清单底下垫一层很淡的深色托盘，
+        缝就变成暗色接缝而不是亮玻璃条。
+   ③ 分段滑块：前两版分别是黄框黑块和淡色方块，都不好看。
+      这一版改成**下划线**（和活动状态那条 .seg-slide 同一套语言）：
+      只保留 2px 主色横条，无填充无描边无圆角。JS 只写 width/transform，
+      不会覆盖这里的 height/bottom。 */
 .foot-icp {
   margin-top: 8px;
   font-size: 12px;
@@ -1719,6 +1722,24 @@ html:not([data-theme="dark"]) body::after {
   border-bottom-color: currentColor;
 }
 
+/* ---- 衣柜清单：暗色托盘 + 窄缝 + 小圆角 ---- */
+#layerStage .layer-panel .list {
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 4px;
+  /* 浅色是默认态（html 上没有 data-theme="light"），所以浅色写默认、深色单独覆盖 */
+  background: color-mix(in srgb, var(--th-ink) 5%, transparent);
+}
+
+[data-theme="dark"] #layerStage .layer-panel .list {
+  background: color-mix(in srgb, #000 24%, transparent);
+}
+
+#layerStage .layer-panel .list li {
+  border-radius: 3px !important;
+}
+
+/* ---- 衣柜分段控件：下划线滑块 ---- */
 #layerSeg {
   border-radius: 3px !important;
 }
@@ -1728,12 +1749,51 @@ html:not([data-theme="dark"]) body::after {
 }
 
 #layerSeg .seg-glider {
+  top: auto !important;
+  bottom: 2px !important;
+  height: 2px !important;
   border: 0 !important;
-  border-radius: 2px !important;
-  background: color-mix(in srgb, var(--th-violet) 12%, transparent) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-violet) 32%, transparent) !important;
+  border-radius: 1px !important;
+  background: var(--th-violet) !important;
+  box-shadow: none !important;
 }
 
 #layerSeg .layer-tab.on {
   color: var(--th-violet);
+}
+
+/* ============================================================
+   衣柜卡片的两处真 bug（2026-11-05 二修）
+   ------------------------------------------------------------
+   用户：「卡片底部和有层玻璃一样」→ 不是样式改的：
+   把 5dfd593（服务器版）的 app.css/focus.css 换到同一份 DOM 上跑，
+   现象一模一样。真因在 app.css 那套"粘性叠放"里：
+
+   ① `.is-covered { opacity: .94 }`
+      卡片是**实底**（--th-solid #23262a），但 .94 的不透明度让整张卡
+      透出后面的亮底图 —— 视觉上就是"卡片上盖了一层玻璃"。
+      而且脚本在静止状态就把后面好几张标了 is-covered（实测 scrollTop=0 时
+      已有 3 张），于是半张列表都是雾的。
+      ⇒ 深色实底卡不做透明度变化（1 就是 1）。
+
+   ② 底部叠放用了 `bottom: calc(min(var(--d),1) * 12px)`
+      --d 是"从后往前第几张"，凡是 --d ≥ 1 的卡全都吃 12px，
+      结果最后几张**同时**钉在同一个位置（实测第 5、6、7 张 top 都是 581.1，
+      完全重合），看起来像一张卡被切了一条边。
+      原意只是"倒数第二张露出 12px 边"，所以改成按位置精确指定。
+   ============================================================ */
+#layerStage .layer-panel .list li.is-covered {
+  opacity: 1 !important;
+}
+
+#layerStage .layer-panel .list li {
+  bottom: auto !important;
+}
+
+/* 底部粘性叠放整个去掉（2026-11-05 三修）：
+   原设计是"倒数第二张露 12px 边"，但没滚动时它会被顶到清单底边，
+   看起来就是一张卡被切掉一截（用户截图里 短袖T恤 就是这种）。
+   往上滚时"新卡盖住旧卡"的效果由 top: i*4px 保留，足够。 */
+#layerStage .layer-panel .list li:nth-last-child(2) {
+  bottom: auto !important;
 }
