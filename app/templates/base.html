@@ -1,4 +1,4 @@
-﻿{# ============================================================
+{# ============================================================
    基础布局
    样式基于 arknights-ui-style 设计系统：
      ak-base.css   —— 基础令牌、噪点、菱形状态点、六边形等
@@ -22,6 +22,13 @@
 <link href="{{ url_for('static', filename='css/ak-layout.css', v=config.ASSET_V) }}" rel="stylesheet">
 <link href="{{ url_for('static', filename='css/mobile.css', v=config.ASSET_V) }}" rel="stylesheet">
 <link href="{{ url_for('static', filename='css/focus.css', v=config.ASSET_V) }}" rel="stylesheet">
+
+  {# 关键资源预加载：字体（首屏文字全靠它）与当前主题的底图（LCP 元素）。
+     字体必须带 crossorigin，否则会重复下载一次。 #}
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}">
+  <link rel="preload" as="image"
+        href="{{ url_for('static', filename='img/bg-lengako-light.jpg', v=config.ASSET_V) }}">
 
   {# 主题：必须在样式表之前、且在首次绘制前同步执行，否则深色用户会先看到一帧白屏。
      两档：浅色（默认）/ 深色 dark。
@@ -191,6 +198,10 @@
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
     气象数据 Open-Meteo ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2 ｜ REDACTED
+    {# 备案号：大陆站点需公示并链到工信部备案系统（样式见 focus.css「备案号页脚」） #}
+    <div class="foot-icp">
+      <a href="https://REDACTED/" target="_blank" rel="noopener noreferrer">REDACTED</a>
+    </div>
   </div>
 </div>
 
@@ -417,27 +428,27 @@ document.addEventListener('click', function (e) {
 {% block scripts %}{% endblock %}
 {# 启动页：放在 theme.js 之前，让它先决定开屏层去留（减弱动效下直接收走） #}
 {% block ak_intro_script %}{% endblock %}
-<script src="{{ url_for('static', filename='js/theme.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/location.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/pending.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/ak-layout.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/ak-activity.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/ak-confirm-drag.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/ak-wardrobe.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/theme.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/location.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/pending.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-layout.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-activity.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-confirm-drag.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-wardrobe.js', v=config.ASSET_V) }}"></script>
 {# 必须排在 ak-layout.js / ak-wardrobe.js 之后：这两者会在 DOMContentLoaded 里
    现造折叠块，收起逻辑要绑到它们造出来的节点上 #}
-<script src="{{ url_for('static', filename='js/ak-collapse.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-collapse.js', v=config.ASSET_V) }}"></script>
 {# 分段控件的「按住拖动」：要等 ak-activity.js / ak-wardrobe.js 给槽加上 .is-js #}
-<script src="{{ url_for('static', filename='js/ak-seg-drag.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-seg-drag.js', v=config.ASSET_V) }}"></script>
 {# 提示条自动收起（服务端 flash 没有计时器，见 js/ak-flash.js） #}
-<script src="{{ url_for('static', filename='js/ak-flash.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-flash.js', v=config.ASSET_V) }}"></script>
 {# 规格书主题的方案切换（只在日报分支存在 #recSegs 时生效；换内容后需要重跑，
    已加入 ak-activity.js 的 RERUN 名单） #}
-<script src="{{ url_for('static', filename='js/ak-scheme.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-scheme.js', v=config.ASSET_V) }}"></script>
 
 {# 背景鼠标视差：一次性安装、不进 ak-activity.js 的 RERUN 列表——
    它把 ±3px 写到 <html> 的 CSS 变量上，换内容不影响；触屏/减弱动效下不装。 #}
-<script src="{{ url_for('static', filename='js/ak-parallax.js', v=config.ASSET_V) }}"></script>
+<script defer src="{{ url_for('static', filename='js/ak-parallax.js', v=config.ASSET_V) }}"></script>
 </body>
 </html>

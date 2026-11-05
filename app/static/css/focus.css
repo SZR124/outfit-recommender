@@ -1688,3 +1688,52 @@ html:not([data-theme="dark"]) body::after {
     margin-left: 24px;
   }
 }
+
+/* ============================================================
+   备案号页脚 & 衣柜分段滑块（2026-11-05）
+   ------------------------------------------------------------
+   ① 备案号：中国大陆站点必须在页脚公示 ICP 备案号，并链到工信部备案系统。
+      低调处理：与页脚同色系、小一档、悬停才出下划线。
+   ② 衣柜分段控件的滑块（.seg-glider）原来是一块
+      `rgba(13,14,16,.78)` 底 + `rgba(255,245,0,.45)` 描边的实心方块，
+      压在浅玻璃轨道上像贴了一块外来板子（用户截图：黄框黑块）。
+      改成与轨道同质的"淡色药丸"：主色 12% 填充 + 32% 主色发丝环，不再有边框。
+      --th-violet 在浅色是紫、深色别名到信号黄，两套主题都成立。 */
+.foot-icp {
+  margin-top: 8px;
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+
+.foot-icp a {
+  color: inherit;
+  opacity: .72;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: opacity .16s ease, border-color .16s ease;
+}
+
+.foot-icp a:hover,
+.foot-icp a:focus-visible {
+  opacity: 1;
+  border-bottom-color: currentColor;
+}
+
+#layerSeg {
+  border-radius: 3px !important;
+}
+
+#layerSeg .layer-tab {
+  border-radius: 2px;
+}
+
+#layerSeg .seg-glider {
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: color-mix(in srgb, var(--th-violet) 12%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-violet) 32%, transparent) !important;
+}
+
+#layerSeg .layer-tab.on {
+  color: var(--th-violet);
+}
