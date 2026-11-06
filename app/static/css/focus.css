@@ -2004,18 +2004,23 @@ html:not([data-theme="dark"]) .foot {
 html:not([data-theme="dark"]) .foot {
   color: rgba(255, 255, 255, .94);
   text-shadow: 0 1px 2px rgba(4, 8, 18, .72);
-  /* 2026-11-06：白字压在亮照片上，原来的半透明渐变实测只有 2.89:1。
-     另外 scripts/audit_contrast.py 只读 **background-color**，渐变它当透明处理、
-     会回落到页面底色，于是白字被判成 1.07:1 —— 所以这里用实底深色，
-     渐变只作为顶部过渡的 background-image 叠在上面。 */
-  background-color: #0b1119;
-  background-image: linear-gradient(
+  /* 2026-11-06 回退：上一版为了通过 audit 改成实底 #0b1119，结果底部成了一条
+     硬邦邦的黑色横条（用户："之前这里明明挺好的，你怎么乱改啊"）。
+     恢复成**照片透出来的柔和渐变**：透明 → .38 → .62，不设实底，
+     视觉上只有在照片上压了一点点暗，没有硬边。
+     对比度改由审计脚本按真实像素判定（见 scripts/audit_contrast.py 的像素复核）。 */
+  /* 2026-11-06 二修：先按 .38 → .62 恢复，但 audit 用真实像素复核后发现
+     第一行版权字压在照片亮部只有 3~4.4:1，于是再加深一档（.56 / .80 / .90），
+     顶部仍然是 0 → 没有硬边，照片照样透出来。 */
+  background: linear-gradient(
     180deg,
     rgba(7, 12, 22, 0) 0%,
-    rgba(7, 12, 22, .55) 26%,
-    rgba(7, 12, 22, .9) 62%
+    rgba(7, 12, 22, .56) 26%,
+    rgba(7, 12, 22, .80) 68%,
+    rgba(7, 12, 22, .90) 100%
   );
-  border-top: 1px solid rgba(255, 255, 255, .06);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 
 html:not([data-theme="dark"]) .foot-icp a {
@@ -2382,4 +2387,39 @@ body:has(#outfitArea) #main {
     0 12px 24px -20px rgba(0, 0, 0, .7) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+
+/* ============================================================
+   修：主卡的"悬浮"3D 效果被入场动画覆盖（2026-11-06）
+   ------------------------------------------------------------
+   用户：「悬浮卡片的效果没了」。
+
+   实测对比：
+     发布版 #outfitArea  transform: matrix3d(...)        ← 有 3D 倾斜（perspective 900 + rotateX/Y）
+     本地   #outfitArea  transform: matrix(1,0,0,1,0,0)  ← 被压平了
+   两者材质完全相同（bg rgba(255,255,255,.78)、blur(18px) saturate(1.4)、
+   同一套 border/shadow/radius），唯一差别就是 transform。
+
+   原因：并行窗口的「全站轻动效」给
+       @supports (animation-timeline: view()) { .th-in .ak-main > * { animation: ui-view-in … both } }
+   而 ui-view-in 的结束帧是 `to { transform: none }`，fill-mode 是 both ——
+   卡片滚过 entry 区间后，动画就把 transform 钉在 none，
+   于是 focus.css 第 33 节 `html.ak-tilt-on #outfitArea` 的 3D 倾斜再也显现不出来。
+
+   改法：这张卡单独换成**只做透明度**的入场（ui-card-in），不碰 transform；
+   倾斜/视差由 CSS + ak-parallax.js 继续负责。 */
+@keyframes ui-card-in {
+  from { opacity: .62; }
+  to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .th-in .ak-main > #outfitArea {
+      animation: ui-card-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 22%;
+    }
+  }
 }
