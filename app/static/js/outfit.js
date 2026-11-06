@@ -139,6 +139,24 @@
     }
 
     syncSwitcher(true);
+
+    /* 切换后把主卡带回视野：用户可能已经在页面下方才点 01/02/03，
+       内容虽然换了但看不到，就会觉得"点了没反应"（本条来自实际反馈）。
+       只在主卡被顶栏挡住、或整块在视口外时才滚。 */
+    var pr = primary.getBoundingClientRect();
+    var bar = document.querySelector('.topbar');
+    var barH = bar ? bar.getBoundingClientRect().height : 0;
+    var hidden = pr.top < barH + 8 || pr.bottom > window.innerHeight + 1;
+    if (hidden) {
+      var reduce = window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var target = Math.max(0, pr.top + window.scrollY - barH - 12);
+      try {
+        window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+      } catch (err) {
+        window.scrollTo(0, target);
+      }
+    }
   });
 
   /* 首屏定位滑块（不动），字体加载完再量一次（标签宽度会变） */

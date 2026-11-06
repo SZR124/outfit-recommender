@@ -1410,6 +1410,19 @@ html:not([data-theme="dark"]) details.raw > summary {
     0 0 16px rgba(255, 255, 255, .55);
 }
 
+/* 分节头的副标签（「基于你的衣柜 · 33 件」/ 衣柜页的「共 N 件」）
+   和 .sect-label 一样直接压在照片上，但它更小、颜色是 --th-ink-3，
+   在亮云上比标题更难读。这里单独给一条**更紧**的光晕：
+   沿用上面那组的思路，但不套 16px 外圈——小字中文加那么大的白晕
+   会糊成一团（页脚那次反馈就是这么来的）；同时把字色提到 --th-ink-2，
+   光晕只负责在照片亮部把字形边缘托出来。 */
+html:not([data-theme="dark"]) .sect > .tiny {
+  color: var(--th-ink-2);
+  text-shadow:
+    0 0 2px rgba(255, 255, 255, .95),
+    0 0 6px rgba(255, 255, 255, .78);
+}
+
 /* ============================================================
    35. 开屏文案（2026-10-23）
    ============================================================
@@ -2085,9 +2098,11 @@ html:not([data-theme="dark"]) .foot-icp a {
 
    前面我加过两版覆盖（两行网格 / 绝对定位 delta），都不用了：
    这里把 .hero-cmp 恢复成 app.css 的默认排法 ——
-   flex + wrap + gap 12、delta 用 margin-left:auto 顶到行尾。
+   flex + wrap + gap 12。
    短建议（如「按昨天的穿法即可，无需增减」）时四件东西自然在同一行，
-   且 delta 与其它项垂直居中对齐（不会像绝对定位那样偏高）。 */
+   且 delta 与其它项垂直居中对齐（不会像绝对定位那样偏高）。
+   （2026-11-06BC：delta 原先由 margin-left:auto 顶到行尾；现在紧跟徽标，
+     差值才能读成「相对昨天冷多少」，而不是一个孤零零的数字。） */
 .weather-panel .hero-cmp {
   display: flex;
   flex-wrap: wrap;
@@ -2111,7 +2126,7 @@ html:not([data-theme="dark"]) .foot-icp a {
   position: static;
   top: auto;
   right: auto;
-  margin: 0 0 0 auto;
+  margin: 0;
 }
 
 

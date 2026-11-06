@@ -15,7 +15,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label class="label" for="username">用户名</label>
-        <input type="text" name="username" class="input" required autofocus autocomplete="username" id="username">
+        <input type="text" name="username" class="input" maxlength="64"
+               required autofocus autocomplete="username" id="username">
       </div>
       <div class="field">
         <label class="label" for="password">密码</label>

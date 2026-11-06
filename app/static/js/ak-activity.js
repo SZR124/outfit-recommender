@@ -155,11 +155,36 @@
   }
   reveal(false);
 
+  /* ---------------- 横向滚动的可滚提示 ----------------
+     滚条被隐藏了（app.css .seg-scroll::-webkit-scrollbar），窄屏下
+     四个档位只露出三个半，右边还有内容是看不出来的。这里只把
+     「此刻还能往哪边滚」写成两个类，样式全部交给 app.css：
+       can-scroll-back → 左侧 28px 渐隐
+       can-scroll-fwd  → 右侧渐隐 + 父行右缘的 › 角标
+     滚到尽头时对应的类自动摘掉，提示跟着消失——不会一直挂在那里。 */
+  function updateScrollHint() {
+    if (!seg) return;
+    var max = seg.scrollWidth - seg.clientWidth;
+    var scrollable = max > 1;
+    seg.classList.toggle('can-scroll-back', scrollable && seg.scrollLeft > 1);
+    seg.classList.toggle('can-scroll-fwd',
+                        scrollable && seg.scrollLeft < max - 1);
+  }
+  /* 监听器绑在槽自己身上。本文件每次换内容都会重跑：如果槽被整棵换掉，
+     新节点各绑一次、旧节点随 DOM 销毁，不会累积；__akScrollHint 防的是
+     「槽没被换掉、脚本却重跑」的重复绑定。 */
+  if (seg && !seg.__akScrollHint) {
+    seg.__akScrollHint = true;
+    seg.addEventListener('scroll', updateScrollHint, { passive: true });
+  }
+  updateScrollHint();
+
   // 字体加载完成前后标签宽度会变，滑块会偏一点，再量一次
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () {
       place(currentIndex(), false);
       reveal(false);
+      updateScrollHint();        // 字体到位后槽宽可能变了，重算可滚方向
     }).catch(function () {});
   }
 
@@ -522,6 +547,11 @@
                      focused.matches('a[role="radio"]')
       ? focused.getAttribute('data-value')
       : null;
+    /* location.js 在窄屏会把城市面板临时挂到 body，以避开 backdrop-filter
+       形成的 fixed 包含块。换内容前必须清掉旧面板，否则新模板里会再出现
+       一个同名 id，后续定位与焦点都会落到旧节点上。 */
+    var staleLocPanel = document.querySelector('body > #locPanel');
+    if (staleLocPanel) staleLocPanel.remove();
     shell.removeAttribute('data-layout');  // 让 ak-layout.js 对新区块重做两栏变换
     shell.innerHTML = freshShell.innerHTML;
     /* 入场方向交给 focus.css：fwd 从右边进来、back 从左边（与 app.css 里
@@ -607,6 +637,7 @@
       if (!live) return;
       live.place(live.currentIndex(), false);
       live.reveal(false);
+      live.updateScrollHint();
     }, { passive: true });
 
     /* 这些链接视觉上是单选组，但原生 <a> 不会自动获得 radio 的
@@ -644,7 +675,9 @@
       items[next].click();
     });
   }
-  window.__akActivityLive = { place: place, reveal: reveal, currentIndex: currentIndex };
+  window.__akActivityLive = { place: place, reveal: reveal,
+                              currentIndex: currentIndex,
+                              updateScrollHint: updateScrollHint };
 
   /* 预热：把这 6 个脚本的源码取进内存，换内容时才能同步执行。
      必须等 DOMContentLoaded 之后再取：本文件执行时，排在它**后面**的
@@ -664,7 +697,7 @@
   }
 
   /* ---------------- 点选 ---------------- */
-  document.addEventListener('click', function (e) {
+  function handleSwapClick(e) {
     var a = e.target.closest ? e.target.closest('a') : null;
     if (!a || links.indexOf(a) < 0) return;
     // 中键 / Ctrl+点击等「新标签页打开」的意图交给浏览器自己处理
@@ -692,6 +725,7 @@
     if (seg && seg.contains(a)) {
       place(idx, true);
       reveal(true);                             // 选中的滚进视野，否则滑块滑到看不见处
+      updateScrollHint();                       // 平滑滚动过程中由 scroll 事件续算
     }
 
     /* 不再把内容区滑走（`.ak-swap.is-out-*`）：那一步会在等服务端的那段时间里
@@ -717,5 +751,16 @@
       return;
     }
     setTimeout(function () { swapTo(href, dir, a.getAttribute('data-param')); }, DUR);
-  });
+  }
+
+  /* 本文件每次换内容都会重跑；document 监听器不会随节点消失。
+     只安装一次，并始终把事件交给最新一轮的处理器，避免切换次数越多、
+     残留闭包越多。 */
+  if (!window.__akSwapClickHook) {
+    window.__akSwapClickHook = true;
+    document.addEventListener('click', function (e) {
+      if (window.__akSwapClickHandler) window.__akSwapClickHandler(e);
+    });
+  }
+  window.__akSwapClickHandler = handleSwapClick;
 })();

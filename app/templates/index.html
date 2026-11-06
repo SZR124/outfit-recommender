@@ -60,7 +60,7 @@
      朴素卡面——无描边标题 / 读数牌 / 仪表等任何装饰（2026-10-05BU 回归朴素版）。 #}
   <div class="outfit-head">
     <span class="outfit-idx">{{ '%02d'|format(idx + 1) }}</span>
-    <h3 class="outfit-name">{{ c.describe }}</h3>
+    <h2 class="outfit-name">{{ c.describe }}</h2>
     <span class="outfit-total"><span class="readout outfit-total-v" data-count-key="clo-{{ idx }}" data-count="{{ c.total_clo }}" data-dec="2">{{ c.total_clo }}</span><span class="unit">clo</span></span>
   </div>
 
@@ -404,8 +404,11 @@
 
     {# ---- 温区 + 与前一日的对比（2026-10-04BA 合并成一行） ----
        原先温区自占一条带、对比又占一条带（各带自己的上内距 + 上分隔线），
-       现在并成同一行：行首是等宽的温区读数，其后接对比结论，delta 由
-       .hero-cmp-delta 的 margin-left:auto 顶到行尾。信息不减，少一条带。
+       现在并成同一行：行首是等宽的温区读数，其后是对比徽标 + 差值 + 建议。
+       2026-11-06BC：差值紧跟徽标——原先由 margin-left:auto 顶到行尾，
+       中间隔着一整句建议，读起来对不上号；并补上「较昨天/较今天」，
+       单独一个 −4.2℃ 看不出在跟哪一天比（基准日随所选日期变，取
+       cmp.baseline_label，不能写死「昨天」）。
        容器仍叫 .hero-cmp（tests/smoke_test.py 按这个类名找它）。 #}
     <div class="hero-cmp {{ ('cmp-' + cmp.tone) if cmp else 'cmp-none' }}">
       {% if day_data.ta_span is not none %}
@@ -413,14 +416,14 @@
       {% endif %}
       {% if cmp %}
       <span class="hero-cmp-badge">{{ cmp.label }}</span>
+      <span class="hero-cmp-delta"><span class="hero-cmp-delta-from">较{{ cmp.baseline_label }}</span>{{ '%+.1f'|format(cmp.d_apparent) }}<span class="unit">℃</span></span>
       <span class="hero-cmp-text">{{ cmp.advice }}</span>
-      <span class="hero-cmp-delta">{{ '%+.1f'|format(cmp.d_apparent) }}<span class="unit">℃</span></span>
       {% else %}
       {# 首日（昨天）没有前一日可比，cmp 为空。渲染同结构的中性占位行，
          各日期等高、下方内容不跳（样式见 app.css 的 .cmp-none）。 #}
       <span class="hero-cmp-badge">对比基准</span>
-      <span class="hero-cmp-text">首日暂无前一日数据，从今天起可逐日对比</span>
       <span class="hero-cmp-delta">—</span>
+      <span class="hero-cmp-text">首日暂无前一日数据，从今天起可逐日对比</span>
       {% endif %}
     </div>
   </div>
@@ -530,7 +533,7 @@
   {% if r.is_guest %}
   <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 个性化</span>{% set ns.no = ns.no + 1 %}</div>
   <div class="panel pad">
-    <h3 style="font-size:21px; margin:0 0 8px">登录后，推荐会开始认识你</h3>
+    <h2 style="font-size:21px; margin:0 0 8px">登录后，推荐会开始认识你</h2>
     <p class="muted small" style="margin:0 0 20px">
       当前使用的是系统预置衣柜。登录并录入你自己的衣物后，系统会以你的衣柜为范围搜索搭配；
       每次穿着后的冷热反馈会逐步校准你的个人参数，让推荐越来越贴合你的体感。

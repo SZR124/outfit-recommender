@@ -305,6 +305,7 @@ def index():
         templates=TEMPLATES,
         total=sum(len(v) for v in grouped.values()),
         tier_anchor_data=tier_anchor_data,
+        max_nickname_len=MAX_NICKNAME_LEN,
     )
 
 

@@ -160,7 +160,14 @@ a:hover { color: var(--th-violet); }
 /* ---------------- 主题开关 ----------------
    月亮 = 当前浅色、点击可切到深色；太阳 = 当前深色、点击可切回浅色。
    两个图标都写在 HTML 里，用 CSS 控制显隐，避免脚本注入图标带来的闪烁。 */
-.theme-toggle { padding: 6px 10px; }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px 10px;
+}
 .theme-toggle .icon-sun { display: none; }
 [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 [data-theme="dark"] .theme-toggle .icon-sun { display: inline-block; }
@@ -507,7 +514,7 @@ a:hover { color: var(--th-violet); }
 
 /* （2026-10-04BA：原 .hero-span 独立温区行已并入下方的 .hero-cmp 行，删除该规则。） */
 
-/* ---------------- 与昨日的对比结论（2026-10-04BA 起，温区读数也并进这一行）---------------- */
+/* ---------------- 与前一日的对比结论（2026-10-04BA 起，温区读数也并进这一行）---------------- */
 .hero-cmp {
   display: flex;
   align-items: center;
@@ -534,14 +541,27 @@ a:hover { color: var(--th-violet); }
   color: var(--th-ink-2);
 }
 
+/* 2026-11-06BC：不再用 margin-left:auto 顶到行尾——差值紧跟在徽标后面，
+   它回答的就是「更冷/更暖多少」，离徽标太远就读不出这层从属关系。
+   「较昨天」三个字属于说明文字，不是读数：回到正文字体、降一级字号、
+   用中性弱墨色；数字本身仍保持 mono + 主题色。基准日由模板写成
+   「较{{ cmp.baseline_label }}」，切到明天时会自动变成「较今天」。 */
 .hero-cmp-delta {
-  margin-left: auto;
   font-family: var(--th-mono);
   font-size: var(--fs-lg);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--th-ink-3);
   white-space: nowrap;
+}
+
+.hero-cmp-delta-from {
+  margin-right: 6px;
+  font-family: var(--th-sans);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  letter-spacing: var(--ls-3);
+  color: var(--th-ink-3);
 }
 
 .cmp-cold .hero-cmp-badge {
@@ -566,7 +586,6 @@ a:hover { color: var(--th-violet); }
   .daynav-item { padding: 10px 14px 10px; }
   .daynav-label { font-size: var(--fs-md); }
   .daynav-date { font-size: var(--fs-xs); }
-  .hero-cmp-delta { margin-left: 0; }
 }
 
 /* ---------------- 排版 ---------------- */
@@ -966,6 +985,57 @@ select {
 
 .seg-scroll { overflow-x: auto; padding-bottom: 4px; }
 .seg-scroll::-webkit-scrollbar { height: 0; }
+
+/* ---------------- 横向滚动的可滚提示（2026-11-06BC） ----------------
+   窄屏下活动档位 / 衣柜分层装不进一行，槽会横滚（见 .seg-slide.is-js 的注释）。
+   但滚条被隐藏了，四个档位只露出三个半，用户看不出右边还有内容。
+   这里给「还能往哪边滚」一个视觉交代：可滚的一侧用 28px 渐隐收边，
+   右边再叠一个 › 角标；滚到尽头时对应提示自动收掉（类由
+   js/ak-activity.js 的 updateScrollHint 维护）。
+
+   为什么用 mask 而不是盖一层渐变底：
+   槽底是半透明白（压在照片上），盖一块实色渐变会把照片一起盖掉；
+   mask 只是让槽的边缘淡出，透出来的是原来的页面/照片，不引入新颜色。
+   ⚠ 只在有可滚方向时加 mask：无内容可滚时保持完全不遮，槽的圆角与
+     发丝边原样保留。 */
+.seg-scroll.can-scroll-back,
+.seg-scroll.can-scroll-fwd {
+  -webkit-mask-image: linear-gradient(to right,
+      transparent 0,
+      #000 var(--seg-fade-l, 0px),
+      #000 calc(100% - var(--seg-fade-r, 0px)),
+      transparent 100%);
+  mask-image: linear-gradient(to right,
+      transparent 0,
+      #000 var(--seg-fade-l, 0px),
+      #000 calc(100% - var(--seg-fade-r, 0px)),
+      transparent 100%);
+}
+.seg-scroll.can-scroll-back { --seg-fade-l: 28px; }
+.seg-scroll.can-scroll-fwd { --seg-fade-r: 28px; }
+
+/* › 角标必须挂在槽的**父行**上：槽自己会滚动，放在槽里的伪元素会跟着滚走。
+   父行加 position: relative 只在这种状态下才需要（没有可滚内容时不改布局）。
+   角标用两条 1.5px 边转 45° 画出来，不引入字体/图标依赖；
+   它正好落在渐隐区里，不会压住最后一个档位的字。 */
+.ctl-row:has(.seg-scroll.can-scroll-fwd),
+.layer-switch:has(.seg-scroll.can-scroll-fwd) {
+  position: relative;
+}
+.ctl-row:has(.seg-scroll.can-scroll-fwd)::after,
+.layer-switch:has(.seg-scroll.can-scroll-fwd)::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-top: 1.5px solid var(--th-ink-3);
+  border-right: 1.5px solid var(--th-ink-3);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 
 /* ---------------- 反馈里的选项组：等宽网格 ----------------
    穿着反馈在副栏里（300px 宽），而这组问题有 2 / 5 / 3 个选项。
@@ -1594,6 +1664,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
      ⚠️ 若改左栏内容、字号、卡片内边距，或面板结构变化，这个 457 与"实际高度"都要重新量。 */
   max-height: 457px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
   /* 滚动吸附（用户要求）：卡片滚到顶部就位。proximity = 靠近才吸，不强制每次都对位，
      手感比 mandatory 松。 */
   /* 2026-10-03 关掉（用户：我开始滑动的时候总是跳到下一个）。实测：清单滚到 97px 后再滚 180px，被吸到 292px（一张卡的边界）而不是 277px，就是滚一下就跳一张。想恢复改成 y proximity。 */
@@ -1627,8 +1699,10 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   border-bottom: 1px solid var(--th-line);
 }
 .list li:last-child { border-bottom: 0; }
-/* 停用的衣物整行压暗（原来是行内 style="opacity:.42"，启用的那些会留下空的 style=""） */
-.list li.is-off { opacity: .42; }
+/* 停用的衣物只把主名称降到次级墨色，不把整张卡或内容层做成半透明。
+   旧写法给 li 设 opacity:.42，会连卡片的实底一起淡化，背后的照片直接透进
+   卡面，叠放时两层文字还会互相穿透；改用 opacity 压内容也会继续拉低标签对比度。 */
+.layer-panel .list li.is-off .nick-view { color: var(--th-ink-3); }
 
 /* 一件一张卡片（原来是一排用发丝线分隔的行）。
    卡片之间留 8px 缝、卡内 12/14 内距；边框与底色沿用站内「发丝线 + 实底」那套，
@@ -1646,6 +1720,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   gap: 8px;
   padding: 2px 2px 2px 0;      /* 给焦点环留一点余地，别被裁掉 */
 }
+/* 拖动期间暂停状态过渡，避免每一帧都重绘边框/明暗；停止后再恢复。 */
+.layer-panel .list.is-scrolling li { transition: none !important; }
 .layer-panel .list li {
   padding: 12px 14px;
   border: 1px solid var(--th-line);
@@ -1663,7 +1739,8 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
   /* 底部叠放（用户选的 B + "不要露出那么多，能让人看出折了东西就行"）：
      只有倒数第二张被顶上来，露边从 48px（半张）收到 **12px** —— 就一条边，
      足以看出"下面还有一张"，不再抢占视觉。再往上不叠（--d 截到 1）。 */
-  bottom: calc(min(var(--d, 0), 1) * 12px);
+  /* 初始状态保持正常排布；列表开始滚动后由脚本打开上下双向折叠。 */
+  bottom: auto;
   /* 滚动吸附的对位点 = 每张卡的上边 */
   scroll-snap-align: start;
   scroll-margin-top: 2px;
@@ -1674,7 +1751,12 @@ details.raw[open] > summary::before { content: "◦ "; color: var(--th-violet); 
    压暗幅度 2026-10-03 从 .86 收到 **.94**：用户反馈底部那条 12px 露边"不透"、
    看不清是张卡 —— .86 叠在深底上把整条边压得几乎看不出内容。 */
 .layer-panel .list li.is-covered {
-  opacity: .94;
+  opacity: 1;
+}
+.layer-panel .list[data-ak-folding="on"] li:not(:last-child) {
+  /* 越靠近末尾的卡错得越少，露出 7px 一级的折角；
+     最多叠三层，既看得出底栈，又不会把一整摞卡挤在底边。 */
+  bottom: calc(min(var(--d, 0), 3) * 7px);
 }
 /* 钉在容器顶部的那张（脚本按滚动位置打 .is-stuck）。
    ⚠️ 方向：用户要的是"**新卡片往上滚、盖住上一张**"（用户："你的动画不像覆盖上去的，
@@ -2041,7 +2123,7 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
 }
 .tag-ac { color: var(--th-violet); border-color: rgba(106, 90, 224, .35); background: rgba(106, 90, 224, .07); }
 .tag-cy { color: #2c6b55; border-color: rgba(63, 158, 124, .3); background: rgba(63, 158, 124, .07); }
-.tag-off { color: var(--th-ink-4); }
+.tag-off { color: var(--th-ink-2); }
 
 /* ---------------- 空状态 ---------------- */
 .empty { text-align: center; padding: 64px 24px; color: var(--th-ink-3); }
@@ -2059,7 +2141,7 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   margin-top: 52px;
   padding: 30px 0 38px;
   border-top: 0;
-  background: linear-gradient(180deg, transparent 0, var(--th-bg) 42%);
+  background: none;
   font-size: var(--fs-md);
   letter-spacing: var(--ls-5);
   color: var(--th-ink-3);
@@ -2129,6 +2211,12 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
   font-size: var(--fs-md);
   text-align: center;
   color: var(--th-ink-3);
+}
+.auth-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 4px;
 }
 
 .auth-demo {
@@ -2540,6 +2628,8 @@ html:not([data-theme="dark"]) .layer-panel .list li.is-stuck {
     right: 0;
     bottom: 0;
     top: auto;
+    /* 底部导航是 z-index:90；抽屉必须盖住它，否则最下方的恢复操作被挡。 */
+    z-index: 110;
     width: auto;
     max-width: none;
     max-height: 72vh;
@@ -3065,8 +3155,16 @@ html[data-ak-kbd] .modal-box.is-slide .slide-ok-handle:focus-visible {
   /* 衣柜分层：五层在手机上收紧一点就都放得下，不必横滚
      （滑动分段一换行，滑块的一维定位就断了）。
      选择器要压过 .seg button——只写 .layer-tab 是压不过的（被打回默认 18px）。 */
-  .layer-switch .layer-tab { padding-left: 9px; padding-right: 9px; }
-  .layer-switch .layer-tab .n { margin-left: 5px; }
+  .layer-switch .layer-tab {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: var(--fs-sm) !important;
+    letter-spacing: 0 !important;
+  }
+  .layer-switch .layer-tab .n {
+    margin-left: 3px;
+    font-size: 10px;
+  }
   /* 只限高度还不够：320px 下「改」只有 38px 宽、主题开关 41px 宽。
      min-width 保证两个方向都够 44px（WCAG 2.5.5 的触控目标建议值）。 */
   .btn-xs,

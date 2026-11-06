@@ -14,7 +14,7 @@
 {% if total == 0 %}
 <div class="panel pad" style="margin-bottom:18px">
   <div class="tech">快速开始</div>
-  <h3 style="font-size:21px; margin:12px 0 8px">先用一套模板衣柜打底</h3>
+  <h2 style="font-size:21px; margin:12px 0 8px">先用一套模板衣柜打底</h2>
   <p class="muted small" style="margin:0 0 20px">
     从零录入比较费时。先用预置模板起步，之后按实际情况增删修改——
     改一套现成的，比从空开始建容易得多。
@@ -66,7 +66,9 @@
 
         <div class="field">
           <label class="label" for="nickname">备注名称 <span class="dim">可选</span></label>
-          <input type="text" name="nickname" class="input" placeholder="如：那件黑色羽绒服" id="nickname">
+          <input type="text" name="nickname" class="input"
+                 maxlength="{{ max_nickname_len }}"
+                 placeholder="如：那件黑色羽绒服" id="nickname">
         </div>
 
         <div class="field">
@@ -243,7 +245,7 @@
                         <div class="nick-row">
                           <input type="text" name="nickname" id="nick_{{ it.id }}"
                                  class="input nick-input"
-                                 value="{{ it.nickname }}" maxlength="16"
+                                 value="{{ it.nickname }}" maxlength="{{ max_nickname_len }}"
                                  placeholder="{{ it.category }}" autocomplete="off">
                           <button class="btn btn-ghost btn-xs">保存备注</button>
                         </div>

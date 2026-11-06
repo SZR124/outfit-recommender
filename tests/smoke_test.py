@@ -14,13 +14,24 @@
 
 from __future__ import annotations
 
+import atexit
+import os
 import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# 与 pytest 的 conftest 同样先隔离数据库，避免直接运行冒烟脚本时
+# 改写 data/outfit_rec.db 里的演示账号、位置和反馈。
+_TMP_DIR = Path(tempfile.mkdtemp(prefix="outfit-smoke-"))
+os.environ["DATABASE_URL"] = "sqlite:///" + (_TMP_DIR / "smoke.db").as_posix()
+atexit.register(shutil.rmtree, _TMP_DIR, ignore_errors=True)
+sys.stdout.reconfigure(encoding="utf-8")
 
 from app import create_app  # noqa: E402
 
@@ -93,7 +104,8 @@ def main() -> int:
         check("明天视图对比基准为今天", bool(mc) and "今天" in mc.group(1))
 
         y = client.get("/?day=yesterday").get_data(as_text=True)
-        check("昨天视图不显示对比（无更早数据）", "hero-cmp" not in y)
+        check("昨天视图显示对比基准占位",
+              "hero-cmp" in y and "cmp-none" in y and "对比基准" in y)
 
         bad = client.get("/?day=bogus").get_data(as_text=True)
         check("非法日期参数回落到今天", "今天搭配" in bad)
@@ -106,7 +118,7 @@ def main() -> int:
     check("首页含位置面板", "locPanel" in body)
     check("首页含快捷城市", "loc-chip" in body)
     check("首页含浏览器定位按钮", "locGeoBtn" in body)
-    check("搭配方案可折叠", 'class="more"' in body)
+    check("搭配方案切换器存在", "alt-switch" in body and "outfitRest" in body)
     check("首选方案直接展示", "outfit-first" in body)
 
     r = client.get("/location/hot")
@@ -155,11 +167,24 @@ def main() -> int:
     check("未登录访问衣柜被重定向",
           r.status_code == 302 and "/auth/login" in r.headers.get("Location", ""))
 
-    r = client.post("/auth/login", data={"username": "demo", "password": "demo123"},
+    smoke_user = "smoke_user"
+    smoke_pwd = "smoke123456"
+    r = client.post(
+        "/auth/register",
+        data={"username": smoke_user, "password": smoke_pwd, "password2": smoke_pwd},
+        follow_redirects=False,
+    )
+    check("测试账号注册成功", r.status_code == 302, f"status={r.status_code}")
+    client.get("/auth/logout")
+
+    r = client.post("/auth/login", data={"username": smoke_user, "password": smoke_pwd},
                     follow_redirects=True)
     body = r.get_data(as_text=True)
-    check("演示账号登录成功", r.status_code == 200)
-    check("导航显示用户名", "demo" in body)
+    check("测试账号登录成功", r.status_code == 200 and "用户名或密码错误" not in body)
+    check("导航显示用户名", smoke_user in body)
+
+    # 冒烟测试自带完整衣柜，后续检查不依赖开发库残留数据。
+    client.post("/wardrobe/apply-template/full", follow_redirects=True)
 
     # ---------------- 登录后 ----------------
     print("\n[4] 登录后的个性化推荐")

@@ -41,16 +41,43 @@
   var inflight = null;
   var activeIndex = -1;
   var currentResults = [];
+  var mobileQuery = '(max-width: 620px)';
 
   /* ---------------- 面板开合 ----------------
      2026-10-10L：节点一律**现取**，不闭包。本文件在 ak-activity.js 的 RERUN 名单里，
      而面板就长在 .th-in 里面 —— 换一次内容，这一整棵都会被换新。原来「切地区必整页
      重载」，重载后天然是新节点；现在切地区也走换内容管线、不再重载，就必须自己认。 */
+  function isMobileSheet() {
+    return !!(window.matchMedia && window.matchMedia(mobileQuery).matches);
+  }
+
+  /* .hero 有 backdrop-filter，它会让内部 position:fixed 相对 .hero 定位，
+     而不是相对视口——底部抽屉会被推出一大截。窄屏打开时临时挂到 body，
+     关闭后再放回 .loc-wrap；换内容时 ak-activity.js 会先移除这个临时节点。 */
+  function syncPanelHost(p) {
+    if (!p || p.hidden) return;
+    if (isMobileSheet()) {
+      p.setAttribute('aria-modal', 'true');
+      if (p.parentNode !== document.body) {
+        p.__akLocHome = p.parentNode;
+        document.body.appendChild(p);
+      }
+      return;
+    }
+    p.removeAttribute('aria-modal');
+    var home = p.__akLocHome;
+    if (p.parentNode === document.body && home && document.documentElement.contains(home)) {
+      home.appendChild(p);
+      delete p.__akLocHome;
+    }
+  }
+
   function openPanel() {
     var p = document.getElementById('locPanel');
     var t = document.getElementById('locToggle');
     if (!p) return;
     p.hidden = false;
+    syncPanelHost(p);
     document.body.classList.add('loc-open');
     if (t) t.setAttribute('aria-expanded', 'true');
     setTimeout(function () {
@@ -62,7 +89,16 @@
   function closePanel(returnFocus) {
     var p = document.getElementById('locPanel');
     var t = document.getElementById('locToggle');
-    if (p) p.hidden = true;
+    if (p) {
+      p.hidden = true;
+      p.removeAttribute('aria-modal');
+      var home = p.__akLocHome;
+      if (p.parentNode === document.body) {
+        if (home && document.documentElement.contains(home)) home.appendChild(p);
+        else p.remove();
+      }
+      delete p.__akLocHome;
+    }
     document.body.classList.remove('loc-open');
     if (t) t.setAttribute('aria-expanded', 'false');
     if (returnFocus && t) t.focus({ preventScroll: true });
@@ -89,14 +125,37 @@
       var t = document.getElementById('locToggle');
       if (!p || !t || p.hidden) return;
       if (p.contains(e.target) || t.contains(e.target)) return;
-      p.hidden = true;
-      document.body.classList.remove('loc-open');
-      t.setAttribute('aria-expanded', 'false');
+      closePanel();
     });
     document.addEventListener('keydown', function (e) {
       var p = document.getElementById('locPanel');
       if (e.key === 'Escape' && p && !p.hidden) closePanel(true);
+      if (e.key !== 'Tab' || !p || p.hidden || !isMobileSheet()) return;
+
+      var focusables = Array.prototype.filter.call(
+        p.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+          'textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        ),
+        function (el) { return el.getClientRects().length > 0; }
+      );
+      if (!focusables.length) {
+        e.preventDefault();
+        return;
+      }
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !p.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     });
+    window.addEventListener('resize', function () {
+      syncPanelHost(document.getElementById('locPanel'));
+    }, { passive: true });
   }
 
   /* ---------------- 状态提示 ---------------- */

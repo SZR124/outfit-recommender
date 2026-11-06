@@ -12,40 +12,49 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f7fc">
+  <meta name="description" content="基于 PMV 热舒适模型与个人衣柜的智能着装推荐系统。">
+  <link rel="icon" type="image/svg+xml"
+        href="{{ url_for('static', filename='img/favicon.svg', v=config.ASSET_V) }}">
   {# CSRF 令牌：fetch 请求从这读取后放进 X-CSRFToken 头；
      普通表单则由各自的隐藏字段携带（见各模板的 <form> 内） #}
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
+
+  {# 主题必须在样式表之前、且在首次绘制前同步确定，否则深色用户会先看到一帧白屏。
+     底图预加载也在这里按主题选择，避免深色页面同时下载浅色大图。 #}
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        if (localStorage.getItem('theme') === 'dark') theme = 'dark';
+      } catch (e) { /* 隐私模式下读不到就按浅色渲染 */ }
+
+      if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta && theme === 'dark') meta.setAttribute('content', '#15171c');
+
+      try {
+        var preload = document.createElement('link');
+        preload.rel = 'preload';
+        preload.as = 'image';
+        preload.href = theme === 'dark'
+          ? "{{ url_for('static', filename='img/bg-sayram-dark.jpg', v='2026-10-23Y') }}"
+          : "{{ url_for('static', filename='img/bg-lengako-light.jpg', v='2026-10-23Y') }}";
+        document.head.appendChild(preload);
+      } catch (e) { /* 预加载失败不影响后续 CSS 自行加载底图 */ }
+    })();
+  </script>
+
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}">
   <link href="{{ url_for('static', filename='css/ak-base.css', v=config.ASSET_V) }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/ak-theme.css', v=config.ASSET_V) }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/app.css', v=config.ASSET_V) }}" rel="stylesheet">
-<link href="{{ url_for('static', filename='css/ak-layout.css', v=config.ASSET_V) }}" rel="stylesheet">
-<link href="{{ url_for('static', filename='css/mobile.css', v=config.ASSET_V) }}" rel="stylesheet">
-<link href="{{ url_for('static', filename='css/focus.css', v=config.ASSET_V) }}" rel="stylesheet">
-
-  {# 关键资源预加载：字体（首屏文字全靠它）与当前主题的底图（LCP 元素）。
-     字体必须带 crossorigin，否则会重复下载一次。 #}
-  <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}">
-  <link rel="preload" as="image"
-        href="{{ url_for('static', filename='img/bg-lengako-light.jpg', v=config.ASSET_V) }}">
-
-  {# 主题：必须在样式表之前、且在首次绘制前同步执行，否则深色用户会先看到一帧白屏。
-     两档：浅色（默认）/ 深色 dark。
-     只做一件事：把 localStorage 里的选择打到 <html data-theme>。
-     写在 <head> 里（不 defer）是刻意的，逻辑本身在 js/theme.js。 #}
-  <script>
-    (function () {
-      try {
-        var theme = localStorage.getItem('theme');
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (theme === 'dark') {
-          document.documentElement.setAttribute('data-theme', 'dark');
-          if (meta) meta.setAttribute('content', '#15171c');
-        }
-      } catch (e) { /* 隐私模式下读不到就按浅色渲染 */ }
-    })();
-  </script>
+  <link href="{{ url_for('static', filename='css/ak-layout.css', v=config.ASSET_V) }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/mobile.css', v=config.ASSET_V) }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/focus.css', v=config.ASSET_V) }}" rel="stylesheet">
 
   {# 内容区切换的方向：上一页点「活动状态」时把方向写进 sessionStorage，
       这里在**首次绘制前**打到 <html data-navdir>，内容区的横向滑入才知道
@@ -100,7 +109,7 @@
 <a class="skip-link" href="#main">跳到主要内容</a>
 
 
-<div class="topbar">
+<header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="{{ url_for('main.index') }}">
       <span class="brand-mark"></span>
@@ -144,7 +153,7 @@
       {% endif %}
     </div>
   </div>
-</div>
+</header>
 
 {# 手机端底部导航。
    窄屏（≤620px）时顶栏的 .nav 会被隐藏（见 app.css），若没有这个替代入口，
@@ -194,7 +203,7 @@
   {% block content %}{% endblock %}
 </main>
 
-<div class="foot">
+<footer class="foot">
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
     气象数据 Open-Meteo ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2 ｜ REDACTED
@@ -203,7 +212,7 @@
       <a href="https://REDACTED/" target="_blank" rel="noopener noreferrer">REDACTED</a>
     </div>
   </div>
-</div>
+</footer>
 
 {# ============================================================
    确认弹窗
