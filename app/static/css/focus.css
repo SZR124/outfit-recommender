@@ -2292,40 +2292,33 @@ body:has(#outfitArea) #main {
 
 
 /* ============================================================
-   修：底部折叠把卡片压扁（2026-11-06）
+   衣柜折叠：回滚到发布版行为（2026-11-06）
    ------------------------------------------------------------
-   用户：「衣柜下折叠不行」。
+   用户：「上下折叠都没了，你这一块之间回滚到发布版本吧」。
 
-   真因：app.css 里底部折叠写的是
-       .list[data-ak-folding="on"] li:not(:last-child) 的 bottom = calc(min(--d,0),3) × 7px，
-   也就是**除最后一张以外，所有卡片**都被加了 bottom 偏移；
-   而每张卡同时还有顶部折叠约束 `top: calc(var(--i) * 4px)`。
-   一张卡同时被 top 和 bottom 两个粘性约束夹住时，它的可活动区间被压缩，
-   滚动中就会"被压扁 / 下半截被切掉"（实测中层滚动时卡片塌到 75px）。
+   发布版（5dfd593 / 线上）就两条，写在 app.css 的基础规则里：
+       position: sticky;
+       top:    calc(var(--i, 0) * 4px)   —— 往上看时新卡盖住旧卡
+       bottom: calc(min(var(--d, 0), 1) * 12px)  —— 往下看时底部也叠一摞
+   （注：CSS 注释不嵌套，注释里不要再写注释的起止符号 —— 上一轮就是这么把规则写没的。）
 
-   改法：底部折叠只留**末尾两张**（再往前的卡不参与，否则四张卡压在底边会互相盖住、
-   看起来像被切）；这两张同时退出顶部折叠（top: auto），两个方向互不干扰：
-       倒数第 2 张 bottom 7px ／ 最后一张 0
-   顶部折叠也收敛到**最前面 3 张**：一屏十张卡时如果每张都钉在顶上，
-   六张会同时叠在 top 0~20px 之间、把下面的卡压出"切口"。 */
-.layer-panel .list[data-ak-folding="on"] li:not(:last-child) {
-  bottom: auto !important;
-}
+   后来 app.css 变成「默认 bottom:auto，滚动后由 [data-ak-folding="on"] 打开，
+   且偏移改成 min(--d,3)*7px」，我上一轮又加了"只让前 3 张 / 末 2 张参与"的限制，
+   两版叠加后折叠就看不出效果了。
 
-/* 顶部折叠：只有前三张参与（0 / 4 / 8px），其余卡片照常随滚动走 */
-.layer-panel .list[data-ak-folding="on"] li:nth-child(n+4) {
-  top: auto !important;
-}
-
-/* 底部折叠：只留末尾两张 */
-.layer-panel .list[data-ak-folding="on"] li:nth-last-child(2) {
-  top: auto !important;
-  bottom: 7px !important;
-}
-
+   这里按发布版压回来：**所有卡片都参与**，偏移回到 4px（上）/ 12px（下）。
+   ⚠ 必须 !important：app.css 里 baseline 是 bottom: auto，
+     折叠态是 li:not(:last-child) 的 bottom: calc(min(--d,3)*7px)，
+     两条都比本条更具体。 */
+.layer-panel .list li,
+.layer-panel .list[data-ak-folding="on"] li,
+.layer-panel .list[data-ak-folding="on"] li:not(:last-child),
+.layer-panel .list[data-ak-folding="on"] li:nth-child(n+4),
+.layer-panel .list[data-ak-folding="on"] li:nth-last-child(2),
 .layer-panel .list[data-ak-folding="on"] li:last-child {
-  top: auto !important;
-  bottom: 0 !important;
+  position: sticky;
+  top: calc(var(--i, 0) * 4px) !important;
+  bottom: calc(min(var(--d, 0), 1) * 12px) !important;
 }
 
 
