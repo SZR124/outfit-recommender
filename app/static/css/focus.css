@@ -2323,63 +2323,37 @@ body:has(#outfitArea) #main {
 
 
 /* ============================================================
-   深色卡片材质微调（2026-11-06）
+   深色衣柜卡片：平（2026-11-06 回退）
    ------------------------------------------------------------
-   用户：「深色页面也稍微优化一下卡片材质，让他顺眼点」。
+   用户：「颜色和效果好丑，刻意的追求立体导致很难看」。
+   上一版我加了顶部白色高光渐变、上缘内高光、双层投影和悬停抬升，
+   想做出"纸面感"，结果每张卡顶上都有一道亮带，反而像刻意堆立体。
 
-   现状：卡片是近乎纯黑的实底 rgba(10,12,15,.95) + 无边框 + 一层投影，
-   在深色底图上偏"闷"。但又不能回到半透明（会透出底图、被说成"隔了一层玻璃"）。
-   所以走**不做透明、只加纸面感**的路子：
-     · 底色抬一档到 #10141a（比纯黑轻一点，和页面底色分得开）；
-     · 顶部叠一条极淡的白色高光渐变（.045 → 0，42% 处收），读作受光面；
-     · 内缘 1px 的 .05 高光只在上缘（不是四边描边，避免之前那圈"亮边"）；
-     · 投影改成"贴地薄影 + 远处柔影"两层，靠近底边更实；
-     · 圆角 10 → 12px，边角更柔。
-   悬停只抬 1px、底色提亮到 #151a21，不位移布局。
-   左栏容器与两个次级操作卡同材质，保持一套。 */
-[data-theme="dark"] #layerStage .layer-panel .list li {
-  background-color: #10141a !important;
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, .045) 0%,
-    rgba(255, 255, 255, 0) 42%
-  ) !important;
-  border-radius: 12px !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .05),
-    0 1px 2px rgba(0, 0, 0, .38),
-    0 12px 24px -18px rgba(0, 0, 0, .72) !important;
-  transition:
-    background-color .18s ease,
-    transform .18s ease,
-    box-shadow .22s ease;
-}
-
-[data-theme="dark"] #layerStage .layer-panel .list li:hover {
-  background-color: #151a21 !important;
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .07),
-    0 2px 4px rgba(0, 0, 0, .4),
-    0 16px 30px -18px rgba(0, 0, 0, .8) !important;
-}
-
+   现在回到平的做法：实底 + 一层很轻的投影，**没有渐变、没有内高光、没有位移**：
+     · 底色 rgba(10, 12, 15, .95)：比纯黑轻一档，又不透明（不会透出底图）；
+     · 不画边框（之前那圈 1px 亮边被说过像"隔了一层"）；
+     · 投影只留一层极轻的，用来和底图分开；
+     · 悬停只把底色提亮 2%，不抬升、不加投影。
+   左栏容器与两个次级操作卡同材质。 */
+[data-theme="dark"] #layerStage .layer-panel .list li,
 [data-theme="dark"] .wardrobe-controls,
 [data-theme="dark"] .wardrobe-secondary-actions .raw-body,
 [data-theme="dark"] .wardrobe-secondary-actions .ak-danger-row {
-  background-color: #10141a !important;
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, .04) 0%,
-    rgba(255, 255, 255, 0) 40%
-  ) !important;
-  border-radius: 12px !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .05),
-    0 1px 2px rgba(0, 0, 0, .35),
-    0 12px 24px -20px rgba(0, 0, 0, .7) !important;
+  background-color: rgba(10, 12, 15, .95) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important;
+  transform: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  transition: background-color .16s ease;
+}
+
+[data-theme="dark"] #layerStage .layer-panel .list li:hover {
+  background-color: rgba(14, 16, 20, .96) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35) !important;
+  transform: none !important;
 }
 
 
