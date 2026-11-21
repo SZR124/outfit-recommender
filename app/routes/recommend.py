@@ -46,11 +46,11 @@ def feedback():
     user = current_user()
     rec_id = request.form.get("rec_id", type=int)
     tsv_raw = request.form.get("tsv")
-    wore = request.form.get("wore_recommended") == "yes"
+    wore = {"yes": True, "no": False}.get(request.form.get("wore_recommended"))
     # 只接受已知部位名。local_parts 会被当作 scope_key 写进 user_param 表，
     # 而 calibrator.get_param() 对缺失的 key 是**建行**而不是忽略，
     # 不过滤就等于允许客户端用任意字符串往参数表里灌行。
-    local_parts = [p for p in request.form.getlist("local_parts") if p in LOCAL_PARTS]
+    local_parts = list(dict.fromkeys(p for p in request.form.getlist("local_parts") if p in LOCAL_PARTS))
     chose_index = request.form.get("chose_index", type=int)
 
     from app.services.thermal import FEEDBACK_CHOICES
@@ -77,28 +77,28 @@ def feedback():
         if chose_index is not None and not (0 <= chose_index < candidate_count):
             chose_index = None
 
-        ta = rec.ta if rec else 20.0
-        activity = (rec.activity if rec else None) or "sitting"
-
-        outfit_items = _resolve_outfit_items(s, user.id, rec, chose_index)
-
-        summary = calibrator.apply_feedback(
-            s,
-            user_id=user.id,
-            tsv=tsv,
-            ta=ta,
-            outfit_items=outfit_items,
-            wore_recommended=wore if tsv is not None else None,
-            local_parts=local_parts,
-            met=met_of(activity),
-        )
-
-        if rec is not None and chose_index is not None:
+        outfit_items = []
+        if rec and chose_index is not None:
             rec.chosen_index = chose_index
+            if wore and tsv is not None:
+                outfit_items = _resolve_outfit_items(s, user.id, rec, chose_index)
 
-        for it in outfit_items:
-            if it is not None:
-                it.feedback_cnt = (it.feedback_cnt or 0) + 1
+        if outfit_items:
+            candidate = rec.candidates[chose_index]
+            summary = calibrator.apply_feedback(
+                s, user_id=user.id, tsv=tsv, ta=rec.ta, outfit_items=outfit_items,
+                wore_recommended=True, local_parts=local_parts,
+                met=met_of(rec.activity), vr=estimate_vr(rec.activity, rec.wind_speed or 0.0),
+                rh=rec.rh if rec.rh is not None else 60.0, clo_worn=candidate["total_clo"],
+            )
+            for it in outfit_items:
+                it.feedback_cnt += 1
+        else:
+            if rec:
+                calibrator.update_accessories(s, user.id, local_parts)
+            summary = {"skipped": "本次反馈仅作记录，未计入穿着校准。"}
+            if rec and local_parts:
+                summary["skipped"] = "已更新配件提示，本次反馈未计入穿着校准。"
 
         s.add(
             Feedback(
@@ -127,26 +127,19 @@ def feedback():
 
 def _resolve_outfit_items(session, user_id: int, rec, chose_index):
     """根据推荐记录与用户选择，取出当时穿着搭配对应的衣柜单品。"""
-    if rec is None or not rec.candidates:
+    candidate = rec.candidates[chose_index]
+    snapshot = candidate.get("items") or []
+    ids = {item.get("item_id") for item in snapshot}
+    if not ids or None in ids or candidate.get("total_clo") is None:
         return []
-
-    idx = chose_index if chose_index is not None else 0
-    if idx < 0 or idx >= len(rec.candidates):
-        idx = 0
-
-    item_ids = [
-        it.get("item_id")
-        for it in rec.candidates[idx].get("items", [])
-        if it.get("item_id") and it["item_id"] > 0
-    ]
-    if not item_ids:
-        return []
-
-    return (
+    items = (
         session.query(WardrobeItem)
-        .filter(WardrobeItem.user_id == user_id, WardrobeItem.id.in_(item_ids))
+        .filter(WardrobeItem.user_id == user_id, WardrobeItem.id.in_(ids))
         .all()
     )
+    # 旧推荐中部分衣物已删除时，不把整套搭配的反馈归到剩下的衣物上。
+    return items if len(items) == len(ids) else []
+
 
 
 @bp.route("/api/preview")

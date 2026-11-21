@@ -228,6 +228,8 @@ def build_recommendation(
     delta_detail: list[str] = []
     thresholds: dict[str, float] | None = None
 
+    target_for_combo = None
+    by_item = {}
     if is_guest:
         from app.services.guest import default_wardrobe
 
@@ -239,8 +241,13 @@ def build_recommendation(
             .all()
         )
         # 个性化修正：分层回退决定实际使用哪一级参数
-        delta, delta_full = calibrator.total_delta_for_outfit(session, user.id, items)
-        delta_detail = [d.describe() for d in delta_full]
+        global_param, by_item = calibrator.wardrobe_deltas(session, user.id, items)
+        delta = global_param.delta
+        if any(d.delta != delta for d in by_item.values()):
+            def target_for_combo(combo):
+                offset = max((by_item[it.id].delta for it in combo if it is not None), key=abs)
+                return resolve_target(target_ml, offset)
+
         thresholds = {
             k: calibrator.accessory_threshold(session, user.id, k)
             for k in calibrator.DEFAULT_ACCESSORY_THRESHOLDS
@@ -264,7 +271,14 @@ def build_recommendation(
         items, target_user, ctx, top_n=_cfg.TOP_N,
         clo_tolerance=_cfg.CLO_TOLERANCE,
         clo_tolerance_abs=_cfg.CLO_TOLERANCE_ABS,
+        target_for_combo=target_for_combo,
     )
+
+    if match.best and by_item:
+        details = [by_item[it.id] for it in match.best.layers.values() if it is not None]
+        delta = max((d.delta for d in details), key=abs)
+        delta_detail = list(dict.fromkeys(d.describe() for d in details))
+        target_user = match.best.target_clo
 
     # ---- 5. 配件提示（独立规则线，不计入热阻）----
     accessories = [

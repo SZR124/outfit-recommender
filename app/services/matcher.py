@@ -42,7 +42,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from itertools import product
-from typing import Iterable, Sequence
+from typing import Callable, Iterable, Sequence
 
 from app.models import (
     LAYER_BOTTOM,
@@ -83,12 +83,13 @@ class ScoringWeights:
     那样系统会在 -5℃ 只穿风衣、15℃ 还在穿靴子，正是本机制要防止的情况。
 
     标定结果：suitability 由 0.55 调至 0.20
-        clo 偏差  0.0896 → 0.0444（↓50%）
-        贴边度    0.928  → 1.007
-        多样性    1.966  → 2.115
-    即：在没有牺牲「该穿什么」的前提下，把热阻贴合度提升了一倍。
+    （2026-11-10 温区内贴合度惩罚封顶 0.5 后复测值）
+        clo 偏差  0.0849 → 0.0457（↓46%）
+        贴边度    0.8734 → 1.0096
+        多样性    2.0214 → 2.1325
+    即：在没有牺牲「该穿什么」的前提下，把热阻贴合度提升近一倍。
 
-    attribute 维持 0.15：搜索显示取 0.00 时 clo 偏差还要再低 0.0046，
+    attribute 维持 0.15：搜索显示取 0.00 时 clo 偏差还要再低 0.008，
     但差别可忽略，而保留一个小值可维持「雨天略偏好防水外层」的倾向。
     """
 
@@ -122,6 +123,8 @@ class OutfitCandidate:
     penalties: dict[str, float] = field(default_factory=dict)
     relaxed: int = 0                       # 该候选是在第几级放宽下产生的（0 表示无放宽）
 
+    target_clo: float | None = None
+
     @property
     def key(self) -> str:
         """稳定的组合标识，用于重复推荐检测。"""
@@ -147,6 +150,7 @@ class OutfitCandidate:
             "describe": self.describe(),
             "total_clo": round(self.total_clo, 3),
             "clo_dev": round(self.clo_dev, 4),
+            "target_clo": self.target_clo,
             "score": round(self.score, 5),
             "relaxed": self.relaxed,
             "items": [
@@ -427,6 +431,7 @@ def enumerate_outfits(
     weights: ScoringWeights | None = None,
     clo_tolerance: float = 0.35,
     clo_tolerance_abs: float = CLO_TOLERANCE_ABS,
+    target_for_combo: Callable[[tuple], float] | None = None,
 ) -> MatchResult:
     """
     在用户衣柜中搜索最优搭配（精确枚举）。
@@ -462,13 +467,16 @@ def enumerate_outfits(
         )
 
     # 构造各层的候选列表（中层与外层允许「不穿」）
-    layer_choices: list[tuple[str, list]] = []
-    for layer in LAYER_ORDER:
-        opts: list = list(grouped[layer])
-        if layer in OPTIONAL_LAYERS:
-            opts = opts + [None]
-        layer_choices.append((layer, opts))
-
+    all_choices = [
+        grouped[layer] + [None] if layer in OPTIONAL_LAYERS else grouped[layer]
+        for layer in LAYER_ORDER
+    ]
+    seasonal_choices = [
+        [it for it in opts if it is None or _temp_ok(it, ctx.ta)]
+        for opts in all_choices
+    ]
+    closest_shortfall = float("inf")
+    closest_total = closest_target = 0.0
     searched = 0
     feasible = 0
 
@@ -479,17 +487,13 @@ def enumerate_outfits(
         # 不足 top_n 时补齐（见 _pick_diverse 与 CLO_FILL_WINDOW 说明）
         filler: list[OutfitCandidate] = []
 
-        for combo in product(*[opts for _, opts in layer_choices]):
+        if level == 1 and not ATTRIBUTE_HARD_CONSTRAINT:
+            continue  # 本级只放宽属性，与刚刚失败的第 0 级完全相同
+        choices = seasonal_choices if level < 2 else all_choices
+        measure_gap = target_for_combo and (level < 2 or closest_shortfall == float("inf"))
+        for combo in product(*choices):
             searched += 1
-            layers = {layer: item for (layer, _), item in zip(layer_choices, combo)}
-
-            # ---- 第 1 级：温区硬约束 ----
-            if level < 2:
-                if any(
-                    item is not None and not _temp_ok(item, ctx.ta)
-                    for item in layers.values()
-                ):
-                    continue
+            layers = dict(zip(LAYER_ORDER, combo))
 
             # ---- 第 2 级：属性硬约束 ----
             # 默认不做硬约束，仅参与打分（见 ATTRIBUTE_HARD_CONSTRAINT 说明）
@@ -512,7 +516,13 @@ def enumerate_outfits(
             total_clo = sum(
                 float(item.effective_clo) for item in layers.values() if item is not None
             )
-            safe_target = max(target_clo, 1e-6)
+            candidate_target = target_for_combo(combo) if target_for_combo else target_clo
+            if measure_gap:
+                shortfall = candidate_target - total_clo
+                if shortfall < closest_shortfall:
+                    closest_shortfall = shortfall
+                    closest_total, closest_target = total_clo, candidate_target
+            safe_target = max(candidate_target, 1e-6)
             clo_dev_raw = abs(total_clo - safe_target)
 
             strict = level >= 2 or not (
@@ -525,7 +535,7 @@ def enumerate_outfits(
 
             feasible += 1
             score, clo_dev, penalties = score_outfit(
-                layers, total_clo, target_clo, ctx, weights
+                layers, total_clo, candidate_target, ctx, weights
             )
 
             # 重复推荐惩罚（已推荐过的组合降权，但不禁用）
@@ -544,6 +554,7 @@ def enumerate_outfits(
                     score=score,
                     penalties=penalties,
                     relaxed=level,
+                    target_clo=candidate_target,
                 )
             )
 
@@ -557,10 +568,18 @@ def enumerate_outfits(
             # 任务书对这种情况的要求是「保暖能力不足时应给出最接近方案」，
             # 因此目标不可达时改按「离目标最近」排序，其余项仅用于同偏差时
             # 决定次序。
-            max_clo, per_layer_max = _max_achievable_clo(grouped, ctx)
-            unreachable = target_clo > max_clo + CLO_TOLERANCE_ABS
+            if target_for_combo:
+                unreachable = closest_shortfall > CLO_TOLERANCE_ABS
+                hint = _gap_hint(closest_total, closest_target, description="缺口最小的可用搭配")
+            else:
+                max_clo, per_layer_max = _max_achievable_clo(grouped, ctx)
+                unreachable = target_clo > max_clo + CLO_TOLERANCE_ABS
+                hint = _gap_hint(max_clo, target_clo, per_layer_max)
             if unreachable:
-                order = lambda c: (round(c.clo_dev, 4), -c.score)  # noqa: E731
+                def order(c):
+                    deviation = abs(c.target_clo - c.total_clo) if target_for_combo else c.clo_dev
+                    return round(deviation, 4), -c.score
+
                 collected.sort(key=order)
                 filler.sort(key=order)
             else:
@@ -572,9 +591,9 @@ def enumerate_outfits(
             # 缺口提示依据「衣柜能否达到目标」，与最终选中哪套搭配无关
             return MatchResult(
                 candidates=top,
-                target_clo=target_clo,
+                target_clo=top[0].target_clo if top else target_clo,
                 all_layers_available=True,
-                gap_hint=_gap_hint(max_clo, target_clo, per_layer_max),
+                gap_hint=hint,
                 relaxation_level=level,
                 searched_combinations=searched,
                 feasible_combinations=feasible,
@@ -624,6 +643,7 @@ def _gap_hint(
     max_clo: float,
     target_clo: float,
     per_layer: dict[str, float] | None = None,
+    description: str = "当前衣柜能达到的最保暖组合",
 ) -> str | None:
     """
     生成衣柜缺口提示。
@@ -654,7 +674,7 @@ def _gap_hint(
         detail = f"（各层最厚：{parts}）"
 
     return (
-        f"当前衣柜能达到的最保暖组合约 {max_clo:.2f} clo，"
+        f"{description}约 {max_clo:.2f} clo，"
         f"低于目标 {target_clo:.2f} clo，缺口 {deficit:.2f} clo{detail}。{suggestion}。"
     )
 

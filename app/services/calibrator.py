@@ -219,45 +219,47 @@ def effective_delta(
 
     顺序：单品级（样本足够）→ 类别级（样本足够）→ 全局级。
     """
-    global_p = get_param(session, user_id, LEVEL_GLOBAL, "")
+    params = _thermal_params(session, user_id)
+    return _select_delta(params, layer, item_id)
 
-    # 第 1 级：单品级
-    if item_id is not None:
-        item_p = get_param(session, user_id, LEVEL_ITEM, str(item_id))
-        if item_p.sample_count >= _item_feedback_threshold():
-            return EffectiveDelta(item_p.delta, LEVEL_ITEM, str(item_id), item_p.sample_count)
 
-    # 第 2 级：类别级
-    if layer:
-        cat_p = get_param(session, user_id, LEVEL_CATEGORY, layer)
-        if cat_p.sample_count >= _category_feedback_threshold():
-            return EffectiveDelta(cat_p.delta, LEVEL_CATEGORY, layer, cat_p.sample_count)
+def _thermal_params(session, user_id):
+    rows = session.query(UserParam).filter(
+        UserParam.user_id == user_id,
+        UserParam.level.in_((LEVEL_GLOBAL, LEVEL_CATEGORY, LEVEL_ITEM)),
+    )
+    params = {}
+    for row in rows:
+        if abs(row.delta) > _delta_bound(row.level):
+            row.delta = _clamp_delta(row.delta, row.level)
+        params[row.level, row.scope_key] = EffectiveDelta(
+            row.delta, row.level, row.scope_key, row.sample_count
+        )
+    params.setdefault((LEVEL_GLOBAL, ""), EffectiveDelta(0.0, LEVEL_GLOBAL, "", 0))
+    return params
 
-    # 第 3 级：全局级
-    return EffectiveDelta(global_p.delta, LEVEL_GLOBAL, "", global_p.sample_count)
+
+def _select_delta(params, layer, item_id):
+    item = params.get((LEVEL_ITEM, str(item_id)))
+    if item and item.sample_count >= _item_feedback_threshold():
+        return item
+    category = params.get((LEVEL_CATEGORY, layer))
+    if category and category.sample_count >= _category_feedback_threshold():
+        return category
+    return params[LEVEL_GLOBAL, ""]
+
+
+def wardrobe_deltas(session, user_id, items):
+    """一次查询后解析单品回退层级，枚举候选时只做内存查找。"""
+    params = _thermal_params(session, user_id)
+    by_item = {it.id: _select_delta(params, it.category.layer, it.id) for it in items}
+    return params[LEVEL_GLOBAL, ""], by_item
 
 
 def total_delta_for_outfit(session, user_id: int, items: list) -> tuple[float, list[EffectiveDelta]]:
-    """
-    计算一套搭配应叠加的总热阻修正量。
-
-    注意：修正量按「搭配层级」叠加而非按件数叠加，因为分层参数描述的是
-    「这个人整体比别人怕冷多少」，若逐件叠加会随衣物数量放大误差。
-    因此取各层修正量中的最大值作为该搭配的修正量。
-    """
-    deltas: list[EffectiveDelta] = []
-    for it in items:
-        if it is None:
-            continue
-        layer = getattr(getattr(it, "category", None), "layer", None)
-        deltas.append(effective_delta(session, user_id, layer, getattr(it, "id", None)))
-
-    if not deltas:
-        return 0.0, []
-
-    # 取绝对值最大者作为整体修正量，避免重复累加
-    picked = max(deltas, key=lambda d: abs(d.delta))
-    return picked.delta, deltas
+    _, by_item = wardrobe_deltas(session, user_id, [it for it in items if it is not None])
+    details = list(by_item.values())
+    return max((d.delta for d in details), key=abs, default=0.0), details
 
 
 # ------------------------------------------------------------------
@@ -305,6 +307,24 @@ def tsv_to_clo_delta(
     return max(-MAX_STEP, min(MAX_STEP, delta))
 
 
+def update_accessories(session, user_id, local_parts):
+    updates = []
+    # ---- 局部热不适 → 配件触发阈值个性化 ----
+    for part in local_parts or ():
+        p = get_param(session, user_id, LEVEL_ACCESSORY, part)
+        p.sample_count += 1
+        lr = BASE_LEARNING_RATE / (p.sample_count ** 0.5)
+        # 出现局部不适，说明该部位的配件提示阈值应提前（提高温度阈值）。
+        # 该更新是单向加码，故在 LOCAL_PART_MAX 处饱和，防止长期累积后阈值失真。
+        before = p.delta
+        p.delta = min(p.delta + LOCAL_PART_STEP * lr, LOCAL_PART_MAX)
+        updates.append(
+            f"配件阈值[{part}] {before:+.2f}→{p.delta:+.2f}℃"
+        )
+
+    return updates
+
+
 def apply_feedback(
     session,
     user_id: int,
@@ -336,19 +356,7 @@ def apply_feedback(
     """
     summary: dict = {"updated": [], "skipped": None, "tsv": tsv}
 
-    # ---- 局部热不适 → 配件触发阈值个性化 ----
-    if local_parts:
-        for part in local_parts:
-            p = get_param(session, user_id, LEVEL_ACCESSORY, part)
-            p.sample_count += 1
-            lr = BASE_LEARNING_RATE / (p.sample_count ** 0.5)
-            # 出现局部不适，说明该部位的配件提示阈值应提前（提高温度阈值）。
-            # 该更新是单向加码，故在 LOCAL_PART_MAX 处饱和，防止长期累积后阈值失真。
-            before = p.delta
-            p.delta = min(p.delta + LOCAL_PART_STEP * lr, LOCAL_PART_MAX)
-            summary["updated"].append(
-                f"配件阈值[{part}] {before:+.2f}→{p.delta:+.2f}℃"
-            )
+    summary["updated"].extend(update_accessories(session, user_id, local_parts))
 
     if tsv is None:
         summary["skipped"] = "无热感觉反馈，仅记录局部不适"
@@ -551,12 +559,15 @@ def accessory_threshold(session, user_id: int, kind: str) -> float:
     早先的实现自行 query 且不做夹紧，实测把 delta 人工置为 999 后，
     阈值被算成 1009℃ 而非夹到 LOCAL_PART_MAX 上限。
     """
+    # 表单按身体部位记录反馈；推荐引擎按配件名查询。优先使用已有部位记录。
+    scope = {"scarf": "neck", "gloves": "hands"}.get(kind, kind)
     base = DEFAULT_ACCESSORY_THRESHOLDS.get(kind, 10.0)
-    row = (
-        session.query(UserParam)
-        .filter_by(user_id=user_id, level=LEVEL_ACCESSORY, scope_key=kind)
-        .one_or_none()
+    rows = session.query(UserParam).filter(
+        UserParam.user_id == user_id, UserParam.level == LEVEL_ACCESSORY,
+        UserParam.scope_key.in_((scope, kind)), UserParam.sample_count > 0,
     )
-    if row is None or row.sample_count == 0:
+    by_scope = {row.scope_key: row for row in rows}
+    row = by_scope.get(scope) or by_scope.get(kind)
+    if row is None:
         return base
     return base + _clamp_delta(row.delta, LEVEL_ACCESSORY)
