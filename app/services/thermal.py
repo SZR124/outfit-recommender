@@ -15,7 +15,7 @@
 实现说明：
     本项目按 ISO 7730 附录给出的迭代算法自行实现 PMV，未依赖第三方库。
     若环境中安装了 pythermalcomfort，则会自动启用交叉验证，
-    用于佐证本实现与标准参考实现的一致性（便于答辩时说明算法正确性）。
+    用于佐证本实现与标准参考实现的一致性（便于演示时说明算法正确性）。
 
 口径约定（重要）：
     本模块求解的服装热阻为「主装热阻」，即内层 + 中层 + 外层 + 下装 + 鞋履
@@ -368,7 +368,7 @@ def cross_validate(ta: float, vr: float, rh: float, met: float, clo: float) -> d
     将本实现与 pythermalcomfort 的 PMV 结果对比，用于验证算法一致性。
 
     若环境未安装 pythermalcomfort，则返回 available=False。
-    该函数在答辩时可用于说明「自实现的 PMV 与标准库结果一致」——
+    该函数在演示时可用于说明「自实现的 PMV 与标准库结果一致」——
     在 __main__ 自检中会对多组条件自动跑对比并输出最大偏差。
     """
     ours = pmv_iso7730(ta, ta, vr, rh, met, clo)

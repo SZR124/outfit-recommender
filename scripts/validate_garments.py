@@ -451,7 +451,7 @@ def check_source(rows: list[dict], out: list) -> None:
         srcs = sorted({(r.get("clo_source") or "").strip() for r in rows})
         out.append((f"  ✓ {len(rows)} 类均记录了来源", "；".join(srcs)))
     out.append(("", "  提醒：来源字段应是「可查证的标准编号 + 表格位置」，", ))
-    out.append(("        写「经验值」等同于未记录，答辩时无法应答。", ""))
+    out.append(("        写「经验值」等同于未记录，演示时无法应答。", ""))
     out.append(("", ""))
 
 
@@ -514,7 +514,7 @@ def main() -> int:
     if fails or warns:
         print()
         print("未通过项不一定是数据错误——可能反映了「口径差异」或「未建模项」。")
-        print("但每一项都必须能说清原因，否则答辩时会被追问。")
+        print("但每一项都必须能说清原因，否则演示时会被追问。")
     print("=" * 74)
     return 1 if fails else 0
 

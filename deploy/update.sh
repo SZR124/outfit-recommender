@@ -6,7 +6,7 @@
 #
 #  做四件事：拉代码 → 重建镜像 → 重启容器 → 健康检查。
 #  健康检查不过会打印日志尾部并退出非零，便于发现"服务起来了但模型没加载"
-#  这类静默降级（本项目的头号坑，见 docs/阿里云部署指南.md 3.3）。
+#  这类静默降级（部署时应避免）。
 # ============================================================
 set -euo pipefail
 
@@ -21,9 +21,9 @@ cd "$APP_DIR"
 
 echo "==> 1/4 拉取最新代码"
 # 服务器用的是**只读部署公钥**（~/.ssh/id_ed25519_deploy → Gitee 仓库设置里的「部署公钥」），
-# 所以这里不需要任何账号密码；公钥只在仓库设置里加一次（见 docs 部署指南）。
+# 所以这里不需要任何账号密码；公钥只在仓库设置里加一次（参见 GitHub 的部署公钥说明）。
 # 如果哪天报 "could not read Username"，说明远端还是 https 而没换成 ssh，执行：
-#   git remote set-url origin git@gitee.com:REDACTED/outfit-recommender.git
+#   git remote set-url origin git@github.com:YOUR_USERNAME/outfit-recommender.git
 git pull --ff-only
 
 echo "==> 2/4 构建镜像（构建阶段会跑部署自检，模型缺失会直接失败）"

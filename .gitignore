@@ -107,3 +107,17 @@ _contour_raw.json
 local_only/*
 !local_only/README.md
 !local_only/upload-to-server.ps1
+
+# Optional third-party media (not redistributed)
+/app/static/fonts/LeeeafHei-Regular.ttf
+/app/static/fonts/LeeeafHei-Regular.woff2
+/app/static/img/bg-lengako-light.jpg
+/app/static/img/bg-sayram-dark.jpg
+/app/static/img/originium-slug.png
+/app/static/img/terrain-atlas.svg
+/app/static/video/lengako-intro.mp4
+/app/static/video/sayram-intro.mp4
+/local_only/
+/docs/论文素材/
+/docs/毕业设计*
+/docs/课题申报*

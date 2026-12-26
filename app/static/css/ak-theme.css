@@ -13,30 +13,7 @@
      · 金色仅用于「神性」点缀，用量极克制
    ============================================================ */
 
-/* ---------------- 自备中文字体 ----------------
-   狸叶黑体（LeeeafHei，字体内部族名「狸叶黑体」），随项目放在
-   app/static/fonts/ 下，在这里声明为网页字体。
-
-   几点说明：
-     · 字体自身 fsType = 8（允许可编辑嵌入），用作网页字体在技术上是被允许的；
-       但该字体未见随附许可文本，若要商用或公开部署，请自行确认授权范围。
-     · 只有 Regular 一个字重，且**不做子集化**——界面要显示用户自己输入的
-       中文备注，子集化会让未收录的字回退成另一种字体，混排更难看。
-       代价是首次加载多传约 1.7 MB，浏览器会缓存。
-     · 同时给出 woff2 与 ttf：woff2 压缩后只有 ttf 的 44%（3.85 MB → 1.68 MB），
-       所有现代浏览器都取它；ttf 仅作后路，取不到就是系统字体兜底。
-     · font-display: swap：字体未到时先用系统字体渲染，不阻塞首屏。
-   若要去掉：删掉这个 @font-face，并从 --th-sans 里移除 "LeeeafHei"。 */
-/* ⚠️ 换字体时必须把下面两处 ?v= 的数字 +1，否则已缓存的浏览器
-   （尤其微信内置浏览器）最长一年都不会取新文件——本项目踩过。 */
-@font-face {
-  font-family: "LeeeafHei";
-  src: url("../fonts/LeeeafHei-Regular.woff2?v=2") format("woff2"),
-       url("../fonts/LeeeafHei-Regular.ttf?v=2") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* Optional self-supplied font is defined by the base template when present. */
 
 :root {
   color-scheme: light;
@@ -766,7 +743,7 @@ html[data-theme="dark"] { scrollbar-color: #4a4d53 transparent; }
      （14 层 59.9px / 17 层 47.0px / 20 层 35.1px / 25 层 32.7px，要求 40~90px），
      取 14 层（seed 不变，山形不动，只是把线条密度放到量化表中段）。
      ⚠️ 图片的 ?v= 必须单独改 —— CSS 自己的版本号管不到图片（交接文档也写了这条）。 */
-  background-image: url("../img/terrain-atlas.svg?v=2026-10-23N");
+  background-image: url("../img/background-dark.svg");
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 50%;

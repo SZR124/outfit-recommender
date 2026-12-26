@@ -10,8 +10,8 @@
   {# 两套片源按主题二选一（深色用赛里木湖日出，浅色用冷嘎措雪山）：
      src 由 ak-intro.js 按 <html data-theme> 选，只加载选中那一条。 #}
   <video class="ak-intro-video" id="akIntroVideo" muted playsinline preload="none"
-         data-src-light="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) }}"
-         data-src-dark="{{ url_for('static', filename='video/sayram-intro.mp4', v=config.ASSET_V) }}"></video>
+         data-src-light="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) if has_local_asset('video/lengako-intro.mp4') else '' }}"
+         data-src-dark="{{ url_for('static', filename='video/sayram-intro.mp4', v=config.ASSET_V) if has_local_asset('video/sayram-intro.mp4') else '' }}"></video>
   {# 开屏文案：慢慢浮现 → 完全显示后停 1~2s → 随镜头加速淡出。
      深色与浅色用不同的句子（用户：黑暗模式的启动应该和白天不一样），
      但节奏逻辑相同 —— 具体时间点分别在 focus.css 里按两条成片的加速点排。 #}

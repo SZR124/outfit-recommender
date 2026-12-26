@@ -74,7 +74,14 @@ def create_app(config_object=None) -> Flask:
     from app.services.clo_tiers import TIER_LABELS, TIER_TOKENS
     from app.services.thermal import ACTIVITY_LEVELS, FEEDBACK_CHOICES
 
+    def has_local_asset(name: str) -> bool:
+        from pathlib import Path
+        root = Path(app.static_folder).resolve()
+        target = (root / name).resolve()
+        return target.is_relative_to(root) and target.is_file()
+
     app.jinja_env.globals.update(
+        has_local_asset=has_local_asset,
         LAYER_LABELS=LAYER_LABELS,
         LOCAL_PART_LABELS=LOCAL_PART_LABELS,
         ACTIVITY_LEVELS=ACTIVITY_LEVELS,

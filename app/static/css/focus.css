@@ -1206,7 +1206,7 @@ details.ak-fold,
   /* 深色模式的底：赛里木湖日出（成片末帧，与开屏视频同源）。
      原先是 terrain-atlas.svg 等高线，按用户「黑暗模式也用照片」的取向换掉；
      等高线图仍留在仓库里，要恢复把下面这行改回 url("../img/terrain-atlas.svg")。 */
-  background-image: url("../img/bg-sayram-dark.jpg?v=2026-10-23Y");
+  background-image: var(--outfit-bg-dark, url("../img/background-dark.svg"));
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 42%;
@@ -1272,7 +1272,7 @@ html:not([data-theme="dark"]) .ak-terrain { display: none; }
    只在浅色下用照片覆盖掉它的可见内容：尺寸 cover、位置居中偏上，
    并撤掉呼吸动画 —— 照片本身有云与水面的层次，再叠明暗呼吸会显得脏。 */
 html:not([data-theme="dark"]) body::before {
-  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23Y");
+  background-image: var(--outfit-bg-light, url("../img/background-light.svg"));
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 50% 38%;
@@ -1593,7 +1593,7 @@ html:not([data-theme="dark"]) .sect > .tiny {
    ⚠ prefers-reduced-motion 下完全不碰视频（见 ak-bg-loop.js）。 */
 html:not([data-theme="dark"]) .ak-terrain { display: block; }
 html:not([data-theme="dark"]) .ak-terrain {
-  background-image: url("../img/bg-lengako-light.jpg?v=2026-10-23Y");
+  background-image: var(--outfit-bg-light, url("../img/background-light.svg"));
 }
 html:not([data-theme="dark"]) body::before,
 html:not([data-theme="dark"]) body::after {
@@ -1711,30 +1711,11 @@ html:not([data-theme="dark"]) body::after {
    低调处理：12px、继承页脚颜色、opacity .72，悬停才出下划线。
    注：衣柜列表/分段控件那几块实验性覆盖已按用户要求撤掉，
        这一块因此回到 app.css + ak-wardrobe.js 的发布版表现。 */
-.foot-icp {
-  margin-top: 8px;
-  font-size: 12px;
-  letter-spacing: .02em;
-}
 
-.foot-icp a {
-  color: inherit;
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  margin: -8px -10px;
-  padding: 8px 10px;
-  opacity: .72;
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: opacity .16s ease, border-color .16s ease;
-}
+
 
 .foot-icp a:hover,
-.foot-icp a:focus-visible {
-  opacity: 1;
-  border-bottom-color: currentColor;
-}
+
 
 /* ============================================================
    衣柜：整体下移一点 + 深色卡片改学主页材质（2026-11-05）
@@ -1840,7 +1821,7 @@ body:has(#layerStage) #main {
       rgba(4, 6, 9, .22) 52%,
       rgba(4, 6, 9, .34) 76%,
       rgba(4, 6, 9, .52) 100%),
-    url("../img/bg-sayram-dark.jpg?v=2026-10-23Y");
+    var(--outfit-bg-dark, url("../img/background-dark.svg"));
   background-size: cover, cover;
   background-position: 50% 42%, 50% 42%;
   background-repeat: no-repeat, no-repeat;
@@ -1995,9 +1976,7 @@ html:not([data-theme="dark"]) .foot {
 
 /* 备案号那一行本来就更淡，再叠光晕只会糊 —— 直接不加 */
 .foot-icp,
-.foot-icp a {
-  text-shadow: none;
-}
+
 
 
 /* ============================================================

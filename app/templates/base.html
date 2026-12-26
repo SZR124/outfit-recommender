@@ -9,6 +9,19 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  {% set light_bg = 'img/bg-lengako-light.jpg' if has_local_asset('img/bg-lengako-light.jpg') else 'img/background-light.svg' %}
+  {% set dark_bg = 'img/bg-sayram-dark.jpg' if has_local_asset('img/bg-sayram-dark.jpg') else 'img/background-dark.svg' %}
+  <style>
+    :root {
+      --outfit-bg-light: url("{{ url_for('static', filename=light_bg, v=config.ASSET_V) }}");
+      --outfit-bg-dark: url("{{ url_for('static', filename=dark_bg, v=config.ASSET_V) }}");
+    }
+    {% if has_local_asset('fonts/LeeeafHei-Regular.woff2') %}
+    @font-face { font-family: "LeeeafHei"; src: url("{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+    {% elif has_local_asset('fonts/LeeeafHei-Regular.ttf') %}
+    @font-face { font-family: "LeeeafHei"; src: url("{{ url_for('static', filename='fonts/LeeeafHei-Regular.ttf', v=2) }}") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+    {% endif %}
+  </style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f7fc">
@@ -40,15 +53,17 @@
         preload.rel = 'preload';
         preload.as = 'image';
         preload.href = theme === 'dark'
-          ? "{{ url_for('static', filename='img/bg-sayram-dark.jpg', v='2026-10-23Y') }}"
-          : "{{ url_for('static', filename='img/bg-lengako-light.jpg', v='2026-10-23Y') }}";
+          ? "{{ url_for('static', filename=dark_bg, v=config.ASSET_V) }}"
+          : "{{ url_for('static', filename=light_bg, v=config.ASSET_V) }}";
         document.head.appendChild(preload);
       } catch (e) { /* 预加载失败不影响后续 CSS 自行加载底图 */ }
     })();
   </script>
 
+  {% if has_local_asset('fonts/LeeeafHei-Regular.woff2') %}
   <link rel="preload" as="font" type="font/woff2" crossorigin
         href="{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}">
+  {% endif %}
   <link href="{{ url_for('static', filename='css/ak-base.css', v=config.ASSET_V) }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/ak-theme.css', v=config.ASSET_V) }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/app.css', v=config.ASSET_V) }}" rel="stylesheet">
@@ -206,11 +221,7 @@
 <footer class="foot">
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
-    气象数据 Open-Meteo ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2 ｜ REDACTED
-    {# 备案号：大陆站点需公示并链到工信部备案系统（样式见 focus.css「备案号页脚」） #}
-    <div class="foot-icp">
-      <a href="https://REDACTED/" target="_blank" rel="noopener noreferrer">REDACTED</a>
-    </div>
+    气象数据 Open-Meteo ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2
   </div>
 </footer>
 
@@ -248,7 +259,7 @@
           {# 源石虫：滑块上的抓手。draggable="false" 是必须的——否则浏览器
              先上手拖这张图（原生图片拖拽），把自定义的按住拖动顶掉。 #}
           <img class="slide-ok-icon" alt=""
-               src="{{ url_for('static', filename='img/originium-slug.png', v=config.ASSET_V) }}"
+               src="{{ url_for('static', filename=('img/originium-slug.png' if has_local_asset('img/originium-slug.png') else 'img/confirm-chevron.svg'), v=config.ASSET_V) }}"
                draggable="false">
         </button>
       </div>
