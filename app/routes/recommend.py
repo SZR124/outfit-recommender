@@ -13,7 +13,7 @@ from app.db import session_scope
 from app.models import LOCAL_PARTS, Feedback, Recommendation, WardrobeItem
 from app.routes import current_user, login_required
 from app.services import calibrator
-from app.services.thermal import ACTIVITY_LEVELS, estimate_vr, met_of, solve_optimal_clo
+from app.services.thermal import ACTIVITY_LEVELS, DEFAULT_ACTIVITY, estimate_vr, met_of, solve_optimal_clo
 from app.services.weather import WeatherError, get_weather_cached
 
 bp = Blueprint("recommend", __name__)
@@ -70,6 +70,9 @@ def feedback():
             else None
         )
 
+        # 仅从本人的推荐记录恢复活动，避免提交反馈后重置为静坐。
+        activity = rec.activity if rec else None
+
         # 偏好信号必须指向这条推荐里真实存在的候选。旧页面、手工请求或
         # 篡改表单都可能送来负数 / 越界下标；若原样入库，会污染实验五
         # 所需的 chosen_index 样本。非法值退化为“未选择”，但反馈本身仍保留。
@@ -122,6 +125,8 @@ def feedback():
     else:
         flash("反馈已记录，个性化参数已更新", "success")
 
+    if activity in ACTIVITY_LEVELS and activity != DEFAULT_ACTIVITY:
+        return redirect(url_for("main.index", activity=activity))
     return redirect(url_for("main.index"))
 
 
