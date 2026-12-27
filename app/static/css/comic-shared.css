@@ -1,0 +1,44 @@
+/* Shared surfaces for the approved travel-comic visual world. The primary
+   homepage has its own art composition, while authentic forms remain HTML. */
+@font-face{font-family:LeeeafHei;src:url('/static/fonts/LeeeafHei-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+.comic-app{--comic-ink:#172b43;--comic-paper:#fff0d7;--comic-gold:#f4c747;--comic-blue:#234b8b;--comic-display:LeeeafHei,"STKaiti","KaiTi","Noto Serif CJK SC",serif}
+.comic-app:not(.travel-ready){background:#f8e8cc url('../img/travel/paper.webp') repeat;background-size:480px;color:var(--comic-ink)}
+.comic-app:not(.travel-ready) .topbar{background:transparent;border-bottom:1.5px solid #25364f;box-shadow:none;backdrop-filter:none}
+.comic-app:not(.travel-ready) .topbar-inner{min-height:72px;width:min(1380px,94%)}
+.comic-app:not(.travel-ready) .brand{gap:7px;font-family:var(--comic-display);font-size:32px;color:var(--comic-ink);font-weight:600}
+.comic-app:not(.travel-ready) .brand-mark{width:55px;height:45px;object-fit:contain}
+.comic-app:not(.travel-ready) .nav a,.comic-app:not(.travel-ready) .topbar-right .btn{font-family:var(--comic-display)}
+.comic-app:not(.travel-ready) .nav a.on{background:none;box-shadow:inset 0 -3px var(--comic-gold)}
+.comic-app:not(.travel-ready) .btn-primary{background:var(--comic-blue);color:#fff;border:1.5px solid #142d56;box-shadow:0 2px 0 #17283f}
+.comic-app:not(.travel-ready) .input{background:#fff8e8;border:1px solid #68738a;color:var(--comic-ink);box-shadow:none}
+.comic-app:not(.travel-ready) .input:focus-visible,.comic-app:not(.travel-ready) button:focus-visible,.comic-app:not(.travel-ready) a:focus-visible{outline:3px solid #b27d27;outline-offset:3px}
+.comic-app:not(.travel-ready) .is-flash{background:#fff1d9;border:1px solid #65725e;color:#25364f;box-shadow:none}
+.comic-auth-shell{width:min(1100px,96%);max-width:none;margin:18px auto 0;display:flex;align-items:center;flex-direction:column;gap:8px}
+.comic-passport{isolation:isolate;position:relative;width:100%;aspect-ratio:754/469;min-height:530px;display:flex;align-items:center;justify-content:flex-end;padding:5% 6.5% 5% 53%}
+.comic-passport-art{position:absolute;z-index:-1;width:100%;height:100%;inset:0;object-fit:fill;pointer-events:none}
+.comic-passport .auth-card{width:100%;max-width:none;padding:0;margin:0;border:0;box-shadow:none;background:transparent;border-radius:0;color:var(--comic-ink)}
+.comic-passport .auth-heading{margin:0 0 20px;padding:0;text-align:left}
+.comic-passport .auth-title{font-family:var(--comic-display);font-size:clamp(28px,3.5vw,40px);line-height:1.15;color:var(--comic-ink);font-weight:500;margin:0 0 7px}
+.comic-passport .auth-lead{font-size:14px;line-height:1.5;color:#52617a;margin:0;max-width:28em}
+.comic-passport .auth-form .field{margin:0 0 13px}
+.comic-passport .auth-form .label{font-family:var(--comic-display);font-size:15px;color:var(--comic-ink);margin-bottom:5px}
+.comic-passport .auth-form .input{border-radius:5px;min-height:44px}
+.comic-passport .auth-form .hint{font-size:12px;color:#53647a}
+.comic-passport .btn-block{font-family:var(--comic-display);font-size:18px;min-height:45px;border-radius:5px;margin-top:4px}
+.comic-passport hr{border:0;border-top:1px dashed #53647a;margin:16px 0 12px}
+.comic-passport .auth-switch{font-size:13px;color:#465570;text-align:left}
+.comic-passport .auth-switch a,.comic-auth-guest{color:#24528b;text-decoration:underline;text-underline-offset:3px}
+.comic-auth-guest{font-size:14px;padding:8px 10px;background:none;border:0}
+.comic-app:not(.travel-ready) .foot{background:transparent}
+[data-theme=dark] .comic-app:not(.travel-ready){background:#222b38;color:#fff0d7}
+[data-theme=dark] .comic-app:not(.travel-ready) .topbar{background:#222b38;border-color:#6a7483}
+[data-theme=dark] .comic-app:not(.travel-ready) .brand{color:#fff0d7}
+[data-theme=dark] .comic-app:not(.travel-ready) .auth-card{color:#172b43}
+[data-theme=dark] .comic-passport .auth-form .input{background:#fff8e8;color:#172b43}
+[data-theme=dark] .comic-auth-guest{color:#fdedcf}
+@media(max-width:850px){.comic-passport{min-height:500px;padding:4% 5.5% 4% 53%}.comic-passport .auth-heading{margin-bottom:14px}.comic-passport .auth-title{font-size:28px}.comic-passport .auth-lead{font-size:12px}.comic-passport .auth-form .field{margin-bottom:9px}.comic-app:not(.travel-ready) .topbar-inner{min-height:60px}.comic-app:not(.travel-ready) .brand{font-size:26px}.comic-app:not(.travel-ready) .brand-mark{width:45px;height:38px}}
+@media(max-width:620px){.comic-auth-shell{width:min(100%,430px);margin:8px auto}.comic-passport{display:flex;min-height:0;aspect-ratio:auto;flex-direction:column;padding:0;overflow:hidden;border:1.5px solid #26374e;border-radius:5px;background:#f9ead0 url('../img/travel/paper.webp');box-shadow:3px 4px 0 #33455b20}.comic-passport-art{position:relative;z-index:auto;width:200%;height:auto;max-width:none;margin-left:100%;object-fit:contain;max-height:210px;object-position:left top;clip-path:inset(0 50% 0 0);display:block;align-self:flex-start}.comic-passport{--mobile-art-height:165px}.comic-passport-art{width:195%;height:var(--mobile-art-height);object-fit:cover;margin-left:0;clip-path:none;object-position:left 50%;border-bottom:1px solid #52647c}.comic-passport .auth-card{padding:20px 22px 24px}.comic-passport .auth-title{font-size:29px}.comic-passport .auth-lead{font-size:13px}.comic-passport .auth-form .field{margin-bottom:12px}.comic-passport .btn-block{margin-top:7px}.comic-auth-guest{padding-bottom:16px}.comic-app:not(.travel-ready) .brand{font-size:25px}.comic-app:not(.travel-ready) .brand-mark{width:46px;height:38px}}
+@media(prefers-reduced-motion:reduce){.comic-app:not(.travel-ready) .auth-card{animation:none!important}}
+.comic-passport-picture{position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:block;pointer-events:none}
+.comic-passport-picture .comic-passport-art{display:block;width:100%;height:100%;object-fit:fill;position:static}
+@media(max-width:620px){.comic-passport-picture{position:relative;width:100%;height:165px;z-index:auto;overflow:hidden}.comic-passport-picture .comic-passport-art{position:static;width:100%;height:100%;object-fit:cover;object-position:center center;margin:0;clip-path:none;max-height:none}}

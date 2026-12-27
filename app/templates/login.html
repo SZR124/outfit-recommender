@@ -1,12 +1,15 @@
 {% extends "base.html" %}
-{% block title %}登录 · 智能着装推荐{% endblock %}
+{% block title %}登录 · 穿搭日刊{% endblock %}
 
-{% block h1 %}登录 · 智能着装推荐{% endblock %}
+{% block h1 %}登录 · 穿搭日刊{% endblock %}
 {% block content %}
-<div class="auth-shell">
+<div class="auth-shell comic-auth-shell">
+  <div class="comic-passport" aria-label="旅行手账">
+    <picture class="comic-passport-picture"><source media="(max-width:620px)" srcset="{{ url_for('static', filename='img/travel/passport-mobile.webp', v=config.ASSET_V ~ '-comic5') }}">
+    <img class="comic-passport-art" src="{{ url_for('static', filename='img/travel/passport-left.webp', v=config.ASSET_V ~ '-comic5') }}" alt="" aria-hidden="true"></picture>
   <section class="panel auth-card" aria-labelledby="loginTitle">
     <div class="auth-heading">
-      <span class="tech">账号登录</span>
+      
       <h2 class="auth-title" id="loginTitle">欢迎回来</h2>
       <p class="auth-lead">登录后即可使用你自己的衣柜与个性化推荐。</p>
     </div>
@@ -15,8 +18,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label class="label" for="username">用户名</label>
-        <input type="text" name="username" class="input" maxlength="64"
-               required autofocus autocomplete="username" id="username">
+        <input type="text" name="username" value="{{ request.form.get('username', '') }}" class="input" maxlength="64"
+               required autocomplete="username" id="username">
       </div>
       <div class="field">
         <label class="label" for="password">密码</label>
@@ -32,8 +35,9 @@
 
 
   </section>
+  </div>
 
-  <a href="{{ url_for('main.index') }}" class="btn btn-ghost btn-sm auth-guest">
+  <a href="{{ url_for('main.index') }}" class="comic-auth-guest">
     先看看访客推荐
   </a>
 </div>
