@@ -1,138 +1,38 @@
-{# ============================================================
-   基础布局
-   样式基于 arknights-ui-style 设计系统：
-     ak-base.css   —— 基础令牌、噪点、菱形状态点、六边形等
-     ak-theme.css  —— Laterano 众生行记（蓝白圣洁）亮色主题
-     app.css       —— 项目层布局与组件
-   规范要点：圆角不超过 8px / 卡片带噪点 / 强调色仅用于功能高亮
-   ============================================================ #}
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  {% set light_bg = 'img/bg-lengako-light.jpg' if has_local_asset('img/bg-lengako-light.jpg') else 'img/background-light.svg' %}
-  {% set dark_bg = 'img/bg-sayram-dark.jpg' if has_local_asset('img/bg-sayram-dark.jpg') else 'img/background-dark.svg' %}
-  <style>
-    :root {
-      --outfit-bg-light: url("{{ url_for('static', filename=light_bg, v=config.ASSET_V) }}");
-      --outfit-bg-dark: url("{{ url_for('static', filename=dark_bg, v=config.ASSET_V) }}");
-    }
-    {% if has_local_asset('fonts/LeeeafHei-Regular.woff2') %}
-    @font-face { font-family: "LeeeafHei"; src: url("{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-    {% elif has_local_asset('fonts/LeeeafHei-Regular.ttf') %}
-    @font-face { font-family: "LeeeafHei"; src: url("{{ url_for('static', filename='fonts/LeeeafHei-Regular.ttf', v=2) }}") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
-    {% endif %}
-  </style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f7fc">
+  <meta name="theme-color" content="#fbf8f0">
   <meta name="description" content="基于 PMV 热舒适模型与个人衣柜的智能着装推荐系统。">
   <link rel="icon" type="image/svg+xml"
         href="{{ url_for('static', filename='img/favicon.svg', v=config.ASSET_V) }}">
-  {# CSRF 令牌：fetch 请求从这读取后放进 X-CSRFToken 头；
-     普通表单则由各自的隐藏字段携带（见各模板的 <form> 内） #}
+
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
 
-  {# 主题必须在样式表之前、且在首次绘制前同步确定，否则深色用户会先看到一帧白屏。
-     底图预加载也在这里按主题选择，避免深色页面同时下载浅色大图。 #}
   <script>
-    (function () {
-      var theme = 'light';
-      try {
-        if (localStorage.getItem('theme') === 'dark') theme = 'dark';
-      } catch (e) { /* 隐私模式下读不到就按浅色渲染 */ }
-
-      if (theme === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta && theme === 'dark') meta.setAttribute('content', '#15171c');
-
-      try {
-        var preload = document.createElement('link');
-        preload.rel = 'preload';
-        preload.as = 'image';
-        preload.href = theme === 'dark'
-          ? "{{ url_for('static', filename=dark_bg, v=config.ASSET_V) }}"
-          : "{{ url_for('static', filename=light_bg, v=config.ASSET_V) }}";
-        document.head.appendChild(preload);
-      } catch (e) { /* 预加载失败不影响后续 CSS 自行加载底图 */ }
-    })();
+    try {
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch (_) {}
   </script>
-
-  {% if has_local_asset('fonts/LeeeafHei-Regular.woff2') %}
-  <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ url_for('static', filename='fonts/LeeeafHei-Regular.woff2', v=2) }}">
-  {% endif %}
-  <link href="{{ url_for('static', filename='css/ak-base.css', v=config.ASSET_V) }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/ak-theme.css', v=config.ASSET_V) }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/app.css', v=config.ASSET_V) }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/ak-layout.css', v=config.ASSET_V) }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/mobile.css', v=config.ASSET_V) }}" rel="stylesheet">
-  <link href="{{ url_for('static', filename='css/focus.css', v=config.ASSET_V) }}" rel="stylesheet">
-
-  {# 内容区切换的方向：上一页点「活动状态」时把方向写进 sessionStorage，
-      这里在**首次绘制前**打到 <html data-navdir>，内容区的横向滑入才知道
-      从哪一侧进场（写在 <head> 里是刻意的：晚一步就会先看到内容停在终点再跳开）。
-      读到即删——不删的话，之后一次普通导航（比如切日期）也会被当成横滑。
-      逻辑与 js/ak-activity.js 成对：那边写入，这边读取。 #}
-  <script>
-    (function () {
-      try {
-        var dir = sessionStorage.getItem('ak-navdir');
-        if (!dir) return;
-        sessionStorage.removeItem('ak-navdir');
-        document.documentElement.setAttribute('data-navdir', dir);
-      } catch (e) { /* 隐私模式读不到就按无动画处理 */ }
-    })();
-  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/lookbook.css', v=config.ASSET_V ~ '-lookbook7') }}">
 </head>
 <body>
-
-{# 液态玻璃的前提：backdrop-filter 只能采样到**真实元素**。
-   等高线地形原先画在 body::after 上——body 的伪元素属于 body 自己的背景，
-   按规范不参与 body 后代的 backdrop-root，于是所有卡片的 blur 都在糊一个空层，
-   卡内亮度实测是常数 (47,48,50)、六段完全一致 = 一块均匀涂白的板。
-   这一层把同一张图挂成真实元素，卡片才真的能"透出"地形。
-   ⚠ 与 body::after 并存而非替换：那一条还背着鼠标视差（ak-parallax.js 写它的
-     transform）与 reduce-motion 规则，一次性迁移风险高；这里用 aria-hidden +
-     pointer-events:none 保证它纯粹是一张可采样的底。 #}
-{# 背景层：只有静帧（各主题一张，见 focus.css 的 .ak-terrain）。
-   2026-10-23：曾经在里面挂过一段循环视频，用户最终选择回到静态
-   （循环时会一跳一跳），故整块撤销；静帧就是片头末帧，片头定格与背景天然对齐。 #}
-<div class="ak-terrain" aria-hidden="true"></div>
-
-{# ==================== 启动页（冷嘎措：湖面升起 → 雪山全景）====================
-   素材 app/static/video/lengako-intro.mp4 —— 由 local_only/_make_intro3.py 从
-   4K ProRes 素材压制：裁掉 2.39:1 遮幅黑边、Log 色彩还原、尾部 3.5× 变速
-   （原速走完「湖面→雪山完全进入」，只压缩后面那段几乎静止的微漂）。
-   末帧与浅色底图 bg-lengako-light.jpg **同源**（底图就是从成片末帧抽的），
-   所以视频停住转成背景时不会跳色——实测差 0.00/255。
-
-   行为（用户定的三条）：
-     · **只在进入首页时放** —— 整块包在 ak_intro block 里，login / register
-       wardrobe / 4xx / 5xx 一律留空。用户原话：「只有进入需要入场，其他不用」；
-     · 点任意处 / 按任意键立即跳过
-     · 播完自动淡出
-   ⚠ prefers-reduced-motion 下整个不显示（脚本里判断）：这类全屏动画对
-     晕动症用户是明确的不适源，且项目纪律本来就是"减弱动效时关掉一切非必要动画"。
-   ⚠ 键盘可达性：容器本身可聚焦并带"跳过"按钮，Tab 第一站就能离开它。 #}
-{% block ak_intro %}{% endblock %}
-
-{# 键盘可达性：Tab 的第一站，跳过顶栏直达内容。平时移出视口，
-   聚焦时显形（样式见 app.css .skip-link）。 #}
 <a class="skip-link" href="#main">跳到主要内容</a>
-
 
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="{{ url_for('main.index') }}">
-      <span class="brand-mark"></span>
-      <span>智能着装推荐</span>
+      <svg class="brand-mark" viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 12a5 5 0 1 1 5 5v3L4 29q-3 3 1 3h30q4 0 1-3l-16-9"/>
+        <path d="M31 9h7m-3.5-3.5v7"/>
+      </svg>
+      <span>穿搭日刊</span>
     </a>
 
     <nav class="nav" aria-label="主导航">
-      {# 2026-10-23 a11y：当前页只靠 .on 的颜色表达，读屏拿不到——补 aria-current #}
+
       <a href="{{ url_for('main.index') }}"
          class="{{ 'on' if request.endpoint == 'main.index' }}"
          {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>今日推荐</a>
@@ -144,7 +44,7 @@
     </nav>
 
     <div class="topbar-right">
-      {# 主题开关：月亮 / 太阳图标随当前主题切换，状态在 js/theme.js 里维护 #}
+
       <button type="button" class="btn btn-quiet btn-xs theme-toggle" id="themeToggle"
               aria-pressed="false" title="切换到深色" aria-label="切换到深色">
         <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24"
@@ -170,21 +70,22 @@
   </div>
 </header>
 
-{# 手机端底部导航。
-   窄屏（≤620px）时顶栏的 .nav 会被隐藏（见 app.css），若没有这个替代入口，
-   手机上从「今日推荐」就没有任何链接能进「我的衣柜」。桌面端不显示，避免重复。
-   登录后才出现：与顶栏导航一致，访客没有衣柜可管。 #}
 {% if current_user %}
 <nav class="tabbar" aria-label="主导航（移动端）">
   <a href="{{ url_for('main.index') }}"
      class="{{ 'on' if request.endpoint == 'main.index' }}"
      {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>
-    <span class="tabbar-dot"></span>今日推荐
+    <svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+      <path d="M12 9a4 4 0 1 1 4 4v2L3 23q-2 2 1 2h24q3 0 1-2l-13-8"/>
+    </svg>今日推荐
   </a>
   <a href="{{ url_for('wardrobe.index') }}"
      class="{{ 'on' if request.endpoint and request.endpoint.startswith('wardrobe') }}"
      {% if request.endpoint and request.endpoint.startswith('wardrobe') %}aria-current="page"{% endif %}>
-    <span class="tabbar-dot"></span>我的衣柜
+    <svg width="23" height="23" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+      <rect x="5" y="3" width="22" height="24" rx="2"/>
+      <path d="M16 3v24M12 13v5m8-5v5M8 27v3m16-3v3"/>
+    </svg>我的衣柜
   </a>
 </nav>
 {% endif %}
@@ -196,9 +97,7 @@
       {% set kind = 'note-ok' if category == 'success'
                     else ('note-danger' if category == 'danger'
                     else ('note-warn' if category in ['warning', 'warn'] else 'note-info')) %}
-      {# 提示条是服务端渲染的，本身没有计时器——页面不跳转就一直在那里。
-         data-flash 交给 js/ak-flash.js：几秒后自己收起（见那里的注释），
-         role=status 让屏幕阅读器把这句确认读出来。 #}
+
       <div class="note {{ kind }} is-flash" data-flash role="status"
            style="margin-bottom:14px">
         <span class="note-icon">
@@ -209,10 +108,6 @@
     {% endfor %}
   {% endwith %}
 
-  {# 每个页面恰好一个 h1。各页面的视觉标题用的是 h2/h3（版式需要），
-     这里补一个视觉隐藏的 h1 保证文档大纲完整——屏幕阅读器与搜索引擎
-     都依赖标题层级来判断页面主题。用 sr-only 而非 display:none，
-     因为后者会让辅助技术直接忽略该节点。 #}
   <h1 class="sr-only">{% block h1 %}智能着装推荐系统{% endblock %}</h1>
 
   {% block content %}{% endblock %}
@@ -221,43 +116,26 @@
 <footer class="foot">
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
-    气象数据 Open-Meteo ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2
+    气象数据 <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2
   </div>
 </footer>
 
-{# ============================================================
-   确认弹窗
-   ------------------------------------------------------------
-   直接挂在 body 下（而非 .wrap 内），避免被任何祖先的
-   transform / filter / backdrop-filter 形成的层叠上下文困住。
-
-   由 JS 复用同一个实例：表单只需写 data-confirm="多行文案"，
-   需要危险样式时再加 data-confirm-danger；加 data-confirm-slide 则把「确定」
-   换成拖到最右的滑块（用于不可撤销的操作）。
-   ============================================================ #}
 <div class="modal" id="confirmModal" hidden>
   <div class="modal-backdrop" data-modal-cancel></div>
   <div class="modal-box" role="dialog" aria-modal="true"
        aria-labelledby="modalTitle" aria-describedby="modalText">
     <div class="modal-title" id="modalTitle">确认操作</div>
-    {# 用 div 而不是 p：renderText() 会往里塞一个段落 + 一个备注列表，
-       段落里套段落/列表是无效内容模型（原来是 <p>，实测过）。 #}
+
     <div class="modal-text" id="modalText"></div>
     <div class="modal-actions">
       <button type="button" class="btn btn-quiet btn-sm" data-modal-cancel>取消</button>
       <button type="button" class="btn btn-primary btn-sm modal-ok">确定</button>
-      {# 危险操作（data-confirm-slide）把「确定」换成拖到最右的滑块：误点一下不会
-         造成不可撤销的后果。默认 display:none，只有 js/ak-confirm-drag.js 判定
-         这次要滑动时才会被换上——脚本没加载就还是原来的确定按钮，
-         不会出现一个拖不动的槽。
-         滑块上写的是拖动的标记而不是「确定」：一个写着「确定」的红块看着就能点，
-         而它必须被拖到底，写「确定」等于在骗人；动作名由脚本放进 aria-label。 #}
+
       <div class="slide-ok">
         <span class="slide-ok-fill" aria-hidden="true"></span>
         <span class="slide-ok-label">拖到最右确认</span>
         <button type="button" class="slide-ok-handle" aria-label="拖到最右确认">
-          {# 源石虫：滑块上的抓手。draggable="false" 是必须的——否则浏览器
-             先上手拖这张图（原生图片拖拽），把自定义的按住拖动顶掉。 #}
+
           <img class="slide-ok-icon" alt=""
                src="{{ url_for('static', filename=('img/originium-slug.png' if has_local_asset('img/originium-slug.png') else 'img/confirm-chevron.svg'), v=config.ASSET_V) }}"
                draggable="false">
@@ -268,26 +146,6 @@
 </div>
 
 <script>
-/* 活动强度切换：点击分段按钮时以查询参数重新请求，保持页面无刷新外的依赖 */
-document.addEventListener('click', function (e) {
-  var a = e.target.closest('[data-param]');
-  if (!a) return;
-  /* 「活动状态」分段控件与日期行（data-akswap）交给 js/ak-activity.js 做
-     无刷新换内容；它在初始化成功后会在 <html> 上打 data-akswap-js，
-     这里看到就让路。脚本没加载成功时属性不存在，照旧走下面的整页跳转
-     （会用 searchParams 保住其它参数，链接不会失灵）。 */
-  if (a.closest('.seg-slide')) return;
-  if (a.hasAttribute('data-akswap') &&
-      document.documentElement.hasAttribute('data-akswap-js')) return;
-  /* 带修饰键的点击（Ctrl/Cmd/中键/Shift）是「新标签页打开」的意思，
-     不能抢过来原地跳转——ak-activity.js 早就这么做了，这里补齐。 */
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
-  e.preventDefault();
-  var url = new URL(window.location.href);
-  url.searchParams.set(a.dataset.param, a.dataset.value);
-  window.location.href = url.toString();
-});
-
 /* ============================================================
    表单提交：确认弹窗 + 提交态
    ------------------------------------------------------------
@@ -446,29 +304,8 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 {% block scripts %}{% endblock %}
-{# 启动页：放在 theme.js 之前，让它先决定开屏层去留（减弱动效下直接收走） #}
-{% block ak_intro_script %}{% endblock %}
-<script defer src="{{ url_for('static', filename='js/theme.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/location.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/outfit.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/pending.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/ak-layout.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/ak-activity.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/ak-confirm-drag.js', v=config.ASSET_V) }}"></script>
-<script defer src="{{ url_for('static', filename='js/ak-wardrobe.js', v=config.ASSET_V) }}"></script>
-{# 必须排在 ak-layout.js / ak-wardrobe.js 之后：这两者会在 DOMContentLoaded 里
-   现造折叠块，收起逻辑要绑到它们造出来的节点上 #}
-<script defer src="{{ url_for('static', filename='js/ak-collapse.js', v=config.ASSET_V) }}"></script>
-{# 分段控件的「按住拖动」：要等 ak-activity.js / ak-wardrobe.js 给槽加上 .is-js #}
-<script defer src="{{ url_for('static', filename='js/ak-seg-drag.js', v=config.ASSET_V) }}"></script>
-{# 提示条自动收起（服务端 flash 没有计时器，见 js/ak-flash.js） #}
-<script defer src="{{ url_for('static', filename='js/ak-flash.js', v=config.ASSET_V) }}"></script>
-{# 规格书主题的方案切换（只在日报分支存在 #recSegs 时生效；换内容后需要重跑，
-   已加入 ak-activity.js 的 RERUN 名单） #}
-<script defer src="{{ url_for('static', filename='js/ak-scheme.js', v=config.ASSET_V) }}"></script>
-
-{# 背景鼠标视差：一次性安装、不进 ak-activity.js 的 RERUN 列表——
-   它把 ±3px 写到 <html> 的 CSS 变量上，换内容不影响；触屏/减弱动效下不装。 #}
-<script defer src="{{ url_for('static', filename='js/ak-parallax.js', v=config.ASSET_V) }}"></script>
+{% for script in ['location', 'ak-confirm-drag', 'lookbook'] %}
+<script defer src="{{ url_for('static', filename='js/' ~ script ~ '.js', v=config.ASSET_V ~ '-lookbook2') }}"></script>
+{% endfor %}
 </body>
 </html>

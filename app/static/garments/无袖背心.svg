@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300">
+<defs>
+<linearGradient id="fabric" >
+<stop offset="0.000" stop-color="#bfab7f"/>
+<stop offset="0.125" stop-color="#e5cc98"/>
+<stop offset="0.250" stop-color="#ecd29c"/>
+<stop offset="0.375" stop-color="#dfc794"/>
+<stop offset="0.500" stop-color="#d8c18f"/>
+<stop offset="0.625" stop-color="#e5cc98"/>
+<stop offset="0.750" stop-color="#dac391"/>
+<stop offset="0.875" stop-color="#cdb788"/>
+<stop offset="1.000" stop-color="#b29f76"/>
+</linearGradient>
+<linearGradient id="edge" x2="40%" y2="100%">
+<stop offset="0.000" stop-color="#f9dea5"/>
+<stop offset="0.500" stop-color="#dfc794"/>
+<stop offset="1.000" stop-color="#9c8b67"/>
+</linearGradient>
+<pattern id="rib" width="3" height="4" patternUnits="userSpaceOnUse">
+<path stroke="#120909" opacity=".11" d="M0 0V4"/>
+<path stroke="#fff" opacity=".15" d="M1 0V4"/>
+</pattern>
+ <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse">
+<path stroke="#fff" opacity=".17" d="M0 1H4M1 2v2"/>
+<path stroke="#111" opacity=".1" d="M3 0v2M0 3h2"/>
+</pattern>
+</defs>
+<path d="M112 20H130Q160 130 190 20H208Q196 114 231 123L237 264Q160 271 83 264L89 123Q124 114 112 20Z" fill="url(#fabric)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112 20H130Q160 130 190 20H208Q196 114 231 123L237 264Q160 271 83 264L89 123Q124 114 112 20Z" fill="url(#weave)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74 255Q155 260 246 255" fill="none" stroke="#9c8b67" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

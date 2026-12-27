@@ -1,0 +1,9 @@
+{% macro source(category) -%}
+  {% set stem = 'garments/' ~ category|replace('/', '-') %}
+  {% set vector = url_for('static', filename=stem ~ '.svg') %}
+  {% if has_local_asset(stem ~ '.webp') %}
+    src="{{ url_for('static', filename=stem ~ '.webp') }}" data-fallback="{{ vector }}"
+  {% else %}
+    src="{{ vector }}"
+  {% endif %}
+{%- endmacro %}

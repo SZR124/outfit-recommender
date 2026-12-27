@@ -201,6 +201,13 @@
     });
   }
 
+  // Explicit URL coordinates take precedence over a newly chosen session city.
+  function refreshLocation() {
+    var url = new URL(window.location.href);
+    ['lat', 'lon', 'city'].forEach(function (key) { url.searchParams.delete(key); });
+    window.location.replace(url.href);
+  }
+
   function submitLocation(payload) {
     setStatus('正在切换…', 'busy');
     setBusy(true);
@@ -221,21 +228,7 @@
         }
         var label = res.data.label || (res.data.location && res.data.location.name) || '';
         setStatus('正在切换到 ' + label + '…', 'busy');
-        var done = function (ok) {
-          setBusy(false);
-          if (ok) { setStatus('已切换到 ' + label, 'ok'); closePanel(); }
-          else { setStatus('切换失败，正在重载…', 'error'); }
-        };
-        /* 不再整页重载（原来：`window.location.href = pathname` → 白屏 + 掉页面状态，
-           还把新地点的冷天气请求变成一次刷新）。改走 ak-activity.js 那套换内容管线
-           —— 和切日期同一条路，内容原地换上。保留当前查询串（day / activity），
-           这样地址与内容始终一致，用户选的日期也不会被重置。
-           页面没有那套管线（拿不到 __akSwapTo）时退回整页重载，功能不丢。 */
-        if (window.__akSwapTo) {
-          window.__akSwapTo(window.location.href, 'fwd', null, done);
-        } else {
-          window.location.reload();
-        }
+        refreshLocation();
       })
       .catch(function () {
         setBusy(false);
@@ -473,18 +466,9 @@
         method: 'POST',
         headers: { 'X-CSRFToken': csrfToken() }
       })
-        .then(function (r) { return r.json(); })
-        .then(function () {
-          setStatus('已恢复默认位置', 'ok');
-          /* 2026-10-23 修：与 set 路径走同一条无刷新管线（__akSwapTo），
-             旧写法 260ms 后整页跳转会白屏一下。拿不到钩子才退回真跳转，
-             并且必须 location.replace(目标 url)——赋 pathname 是安全的同页导航。 */
-          var url = window.location.pathname + window.location.search;
-          if (window.__akSwapTo) {
-            window.__akSwapTo(url, 'fwd', null, function () {});
-          } else {
-            setTimeout(function () { window.location.replace(url); }, 260);
-          }
+        .then(function (r) {
+          if (!r.ok) throw new Error('Reset failed');
+          refreshLocation();
         })
         .catch(function () { setStatus('操作失败，请重试', 'error'); });
     });

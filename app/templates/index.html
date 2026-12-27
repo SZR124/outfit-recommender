@@ -1,191 +1,15 @@
-﻿{% extends "base.html" %}
-{% block title %}今日推荐 · 智能着装推荐{% endblock %}
-{# ==================== 启动页（只在这一页出现）====================
-   base.html 把 .ak-intro 定义成可覆写的 ak_intro block，默认空 ——
-   登录 / 注册 / 衣柜 / 4xx / 5xx 都不会弹开屏。用户：「只有进入需要入场，其他不用」。 #}
-{% block ak_intro %}
-<div class="ak-intro" id="akIntro" role="dialog" aria-label="系统启动动画" aria-modal="true">
-  {# ⚠ 不写 autoplay、preload="none"：站内跳转时不该去拉那 20MB 视频。
-     由 ak-intro.js 判断该放之后才设 src + play()，那时才开始加载。
-  {# 两套片源按主题二选一（深色用赛里木湖日出，浅色用冷嘎措雪山）：
-     src 由 ak-intro.js 按 <html data-theme> 选，只加载选中那一条。 #}
-  <video class="ak-intro-video" id="akIntroVideo" muted playsinline preload="none"
-         data-src-light="{{ url_for('static', filename='video/lengako-intro.mp4', v=config.ASSET_V) if has_local_asset('video/lengako-intro.mp4') else '' }}"
-         data-src-dark="{{ url_for('static', filename='video/sayram-intro.mp4', v=config.ASSET_V) if has_local_asset('video/sayram-intro.mp4') else '' }}"></video>
-  {# 开屏文案：慢慢浮现 → 完全显示后停 1~2s → 随镜头加速淡出。
-     深色与浅色用不同的句子（用户：黑暗模式的启动应该和白天不一样），
-     但节奏逻辑相同 —— 具体时间点分别在 focus.css 里按两条成片的加速点排。 #}
-  <div class="ak-intro-text ak-intro-text-light" aria-hidden="true">
-    {# 浅色：直给的提问 + "冷暖自知"（禅宗语，体感只有自己知道，
-       正对上本项目「按个人历史校准目标热阻」的内核） #}
-    <p class="ak-intro-q">今天，你穿得舒服吗？</p>
-    <p class="ak-intro-sub">冷 暖 自 知</p>
-  </div>
-  <div class="ak-intro-text ak-intro-text-dark" aria-hidden="true">
-    {# 深色：赛里木湖拍的是日出前那一刻。"天亮前，最冷" 既是常识
-       （日出前后气温最低），也正是热舒适问题的命题；"先知冷暖" 双关
-       —— 先知道冷暖，也是对温度的先知。 #}
-    <p class="ak-intro-q">天亮前，最冷</p>
-    <p class="ak-intro-sub">先 知 冷 暖</p>
-  </div>
-  <button type="button" class="ak-intro-skip" id="akIntroSkip">跳过</button>
-</div>
-{% endblock %}
-{% block ak_intro_script %}
-<script src="{{ url_for('static', filename='js/ak-intro.js', v=config.ASSET_V) }}"></script>
-{% endblock %}
-
+{% extends "base.html" %}
+{% from "_garment.html" import source %}
+{% block title %}{{ day_label }}搭配 · 穿搭日刊{% endblock %}
+{% block h1 %}{{ day_label }}搭配{% endblock %}
 {% block content %}
-
-{# 搭配卡片的展示宏：首选与备选共用同一段结构，避免两处维护。
-
-   2026-10-05BU：主卡回归**朴素卡面**（用户定稿「这版，但是主色换黄色，条形学我给的卡片」）：
-     · 头部行：左「序号牌 01 + 搭配名」，右「合计热阻」大读数（大数 + 单位）
-     · 构成带：小标题（左「热阻构成」/ 右提示）→ 发丝横线 → 标定谱带（每层一段黄阶
-       + 收尾「余量」空槽，保留刻度 / 目标竖标 / 条下逐层微标签）
-   撤掉此前所有「PRIME ACCESS」装饰层（半调网点带 / 幽灵徽记 / 双镜片 / 细网格 /
-   描边标题 / 读数牌 + 仪表 / 凭证微标 / 定位角标 / 侧缘信号条）。
-   结构挂点全部保留：.outfit / .outfit-first / input[name=chose_index] /
-   #outfitArea / #outfitPrimary / #outfitRest / .clo-axis / .clo-bar / .clo-seg /
-   .clo-target / .clo-target-label / data-count-key。 #}
-{% macro outfit_card(c, idx, is_first, axis_max) %}
-{% set tgt_pct = (c.target_clo / axis_max * 100) if axis_max else 0 %}
-<label class="outfit{{ ' outfit-first' if is_first }}">
-  {# 「采用」印：仅第三主题（热舒适日报）的选中主卡显示（ak-report.css），
-     旧主题下 display:none，不影响原视觉 #}
-  <span class="ak-lock" aria-hidden="true">采用</span>
-  <input type="radio" name="chose_index" value="{{ idx }}" {{ 'checked' if is_first }}>
-
-  {# 头部行：左「序号牌 + 搭配名」，右「合计热阻」大读数（大数 + 单位）。
-     朴素卡面——无描边标题 / 读数牌 / 仪表等任何装饰（2026-10-05BU 回归朴素版）。 #}
-  <div class="outfit-head">
-    <span class="outfit-idx">{{ '%02d'|format(idx + 1) }}</span>
-    <h2 class="outfit-name">{{ c.describe }}</h2>
-    <span class="outfit-total"><span class="readout outfit-total-v" data-count-key="clo-{{ idx }}" data-count="{{ c.total_clo }}" data-dec="2">{{ c.total_clo }}</span><span class="unit">clo</span></span>
-  </div>
-
-  {# 热阻构成：小标题（左「热阻构成」+ 右提示），其下一道发丝横线，再是标定谱带。
-     谱带按 clo 比例分格（每层一段），收尾是「余量」空槽；刻度 / 目标竖标（FLIP）/
-     条下逐层微标签都保留；段填充动画仍挂 .clo-seg（app.css 的 clo-fill）。 #}
-  {# 2026-10-23 a11y：这里原来挂 role="img" + aria-label——但容器里全是真实文本
-     （标题/刻度/图例），role=img 会让读屏只念一句 label、把逐层明细整个吞掉。
-     改为普通分组：图形部分（谱带条）aria-hidden，紧随一个 .sr-only 摘要句，
-     图例文字保持可读。 #}
-  <div class="clo-band">
-    <div class="clo-band-k">
-      <span class="clo-band-t">热阻构成</span>
-      <span class="clo-band-hint">每层占比 · 目标位置</span>
-    </div>
-    <p class="sr-only">热阻构成：合计 {{ '%.2f'|format(c['total_clo']) }} clo，今日目标 {{ '%.2f'|format(c.target_clo) }} clo。{% for it in c['items'] %}{{ it.layer_label }}{{ it.nickname or it.category }} {{ '%.2f'|format(it['clo']) }} clo；{% endfor %}</p>
-    <div class="clo-axis">
-        <div class="clo-axis-labels" aria-hidden="true">
-          <span>0</span>
-          <span>{{ (axis_max / 4)|round(2) }}</span>
-          <span>{{ (axis_max / 2)|round(2) }}</span>
-          <span>{{ (axis_max * 3 / 4)|round(2) }}</span>
-          <span>{{ axis_max|round(2) }} clo</span>
-        </div>
-        <div class="clo-track">
-          <div class="clo-ticks" aria-hidden="true">
-            {% for i in range(0, 9) %}
-            <i class="{{ 'mj' if i % 2 == 0 }}" style="left: {{ '%.2f'|format(i * 12.5) }}%"></i>
-            {% endfor %}
-          </div>
-          <div class="clo-bar" aria-hidden="true">
-            {% for it in c['items'] %}
-            {# 层段配色按**层身份**着色（clo-seg-{{ it.layer }} → 外/中/内/下装/鞋各一色相，
-               见 app.css 的 --th-lyr-*）。同时保留位置类 clo-seg-{{ loop.index }} 作兜底：
-               万一旧数据缺 layer 字段，仍有一条位置光谱可依，不会退成无色段。 #}
-            <div class="clo-seg clo-seg-{{ loop.index }}{% if it.layer %} clo-seg-{{ it.layer }}{% endif %}"
-                 title="{{ it.layer_label }} {{ it.nickname or it.category }} {{ '%.2f'|format(it['clo']) }} clo"
-                 style="width: {{ '%.1f'|format(it['clo'] / axis_max * 100) }}%"></div>
-            {% endfor %}
-            <div class="clo-seg clo-seg-rest" aria-hidden="true"></div>
-          </div>
-          <div class="clo-target" aria-hidden="true" style="left: {{ '%.1f'|format(tgt_pct) }}%"></div>
-        </div>
-        <div class="clo-target-label" style="left: {{ '%.1f'|format(tgt_pct) }}%">目标 <b>{{ '%.2f'|format(c.target_clo) }}</b> clo</div>
-      </div>
-      {# 微标签：逐项（层名 衣物 clo）——谱带下的一行小字，层的身份由图例说清。
-         圆点颜色按**层身份**取（clo-legend-i-<layer>），与谱带 .clo-seg-<layer> 一一对应；
-         只按「第几项」会用错色（缺某层时整体错位），见 app.css 那段注释。 #}
-      <div class="clo-legend">
-        {% for it in c['items'] %}
-        <span class="clo-legend-i{% if it.layer %} clo-legend-i-{{ it.layer }}{% endif %}">{{ it.layer_label }} {{ it.nickname or it.category }} <b>{{ '%.2f'|format(it['clo']) }}</b></span>
-        {% endfor %}
-      </div>
-    </div>
-  {% if c.relaxed > 0 %}
-  <div class="tiny" style="color:var(--th-gold); margin-top:9px">
-    [!] 衣柜条件受限，该方案在放宽 {{ c.relaxed }} 级约束后生成
-  </div>
-  {% endif %}
-</label>
-{% endmacro %}
-
-{# ============================================================
-
-{# 错误分支的进入条件里带上 day_data：路由在拿不到日报摘要时会置 error，
-       但这里再兜一层——只要没有当日数据就走这一分支，避免 None 传到下面
-       取 day_data.ta_mean 时抛 500（曾真实发生过）。 #}
-{% if error or not day_data %}
-  <div class="panel pad">
-    <div class="tech">出错了</div>
-    <h2 class="hero-title" style="margin-bottom:10px">无法获取气象数据</h2>
-    {% if error %}<p class="muted small">{{ error }}</p>{% endif %}
-    <div style="margin-top:22px">
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.index') }}">重试</a>
-    </div>
-  </div>
-
-{% else %}
-
-{# 数据来自过期缓存时明确告知，避免把旧温度当成实时值看 #}
-{% if weather and weather.stale_seconds %}
-  <div class="panel pad-sm" style="margin-bottom:16px;
-              border-left:3px solid var(--th-gold)">
-    <div class="tech" style="color:var(--th-gold)">离线数据</div>
-    <div class="small" style="margin-top:6px">
-      气象接口暂时连不上，当前展示的是
-      <b>{% if weather.stale_seconds >= 86400 %}{{ (weather.stale_seconds / 86400) | round(1) }} 天{% elif weather.stale_seconds >= 3600 %}{{ (weather.stale_seconds / 3600) | round(1) }} 小时{% else %}{{ (weather.stale_seconds / 60) | round(0) | int }} 分钟{% endif %}前</b>
-      的数据，推荐结果据此生成，仅供参考。
-    </div>
-  </div>
-{% endif %}
-
-{# ==================== 气象 HERO（通透玻璃浮于几何之上） ==================== #}
-<div class="hero pad gilt" style="margin-bottom:22px">
-  {# 日期与活动是「决定推荐结果」的两个输入，现在收进同一条控制条：两行，
-     每行「短标签 + 控件」，读作一个控件组，而不是两条互不相干的横条。
-     位置切换（换城市）靠右挂在日期行上。 #}
-  <div class="ctl-strip">
-    <div class="ctl-row">
-      <span class="ctl-lbl">日期</span>
-
-      {# ---- 日期切换：点哪天看哪天。页签常态只显示标签（昨天/今天/明天），
-             只有**当前选中**的那枚额外弹出具体日期（月日，如 10月4日）；
-             弹出动效见 app.css 的 .daynav-item.on .daynav-date（daynav-pop）。
-             完整日期（含周几）仍由页签 title 兜底。 ---- #}
-      {% if days %}
-      {# 2026-10-23 a11y：这排 <a> 承载的是单选语义，补 radiogroup/radio；
-         选中项 aria-checked=true，其余 false。点击链路不变（ak-activity.js 委托）。 #}
-      <div class="daynav" role="radiogroup" aria-label="查看日期">
-        {% for item in days %}
-          <a href="?day={{ item.key }}"
-             data-param="day" data-value="{{ item.key }}"
-             data-akswap
-             title="{{ item.label }}"
-             role="radio" tabindex="{{ '0' if item.key == day else '-1' }}"
-             aria-checked="{{ 'true' if item.key == day else 'false' }}"
-             class="daynav-item{{ ' on' if item.key == day }}">
-            <span class="daynav-label">{{ item.label }}</span>
-            <span class="daynav-date">{{ item.long }}</span>
-          </a>
-        {% endfor %}
-      </div>
-      {% endif %}
-
-    {# ---- 位置：可点击切换 ---- #}
+{% set active = r.activity if r else request.args.get('activity', 'sitting') %}
+{% set context = dict(lat=request.args.get('lat'), lon=request.args.get('lon'),
+                      city=request.args.get('city'), occasion=request.args.get('occasion')) %}
+{% set code = day_data.weather_code if day_data else -1 %}
+{% set sky = 'snow' if code in [71,73,75,77,85,86] else 'rain' if code >= 51 else 'sun' if code in [0,1] else 'cloud' %}
+<section class="sky" data-sky="{{ sky }}" aria-label="天气与活动">
+  <div class="sky-controls">
     <div class="loc-wrap">
       <button type="button" class="loc-toggle" id="locToggle" aria-expanded="false"
               aria-controls="locPanel" title="点击切换城市">
@@ -252,309 +76,123 @@
         </div>
       </div>
     </div>
-    </div>
-
-    {# ---- 活动强度：与日期同属「决定推荐」的输入，紧随日期行；分段控件由
-       js/ak-activity.js 挪选中块（.seg-glider），没有脚本时退回各选项自成一格 ---- #}
-    <div class="ctl-row">
-      <span class="ctl-lbl">活动</span>
-      <div class="seg seg-scroll seg-slide" role="radiogroup" aria-label="活动强度">
-        <span class="seg-glider" aria-hidden="true"></span>
-        {% for key, cfg in ACTIVITY_LEVELS.items() %}
-          <a href="?activity={{ key }}"
-             data-param="activity" data-value="{{ key }}"
-             role="radio" tabindex="{{ '0' if key == r.activity else '-1' }}"
-             aria-checked="{{ 'true' if key == r.activity else 'false' }}"
-             class="{{ 'on' if key == r.activity }}">{{ cfg.label }}</a>
-        {% endfor %}
-      </div>
-    </div>
+    <nav class="daynav" aria-label="查看日期">
+      {% for item in days %}
+      <a href="{{ url_for('main.index', day=item.key, activity=active, **context) }}"
+         data-param="day" data-value="{{ item.key }}" title="{{ item.label }}"
+         class="daynav-item{{ ' on' if item.key == day }}" {% if item.key == day %}aria-current="date"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </nav>
   </div>
-
-  <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
-
-</div>
-
-{# ==================== 布局说明（2026-10-04） ==================== #}
-{# 天气读数 / 温区 / 与昨天对比三块已从 hero 迁出，独立成 .weather-panel，落在
-   #fb 表单内、今天搭配之后——ak-layout.js 的两栏重排需要它待在表单里，才能与
-   副栏同基线。日期与活动是「决定推荐结果」的两个输入，已并回 hero 顶部的同一条
-   控制条（.ctl-strip，两行）——它们不随活动强度变化，留在换内容动画（.ak-swap）之外。
-   radio 等表单控件仍与穿着反馈同属 #fb，提交不受影响。 #}
-
-{# ==================== 今日搭配 ==================== #}
-{# 分节编号用自增计数器，不写死：下面的「配件提示」是条件渲染的（没配件就不出），
-   写死编号会在跳节时错位——之前就是 00/01/02/04，既跳过 03 又出现两个 04。 #}
-{% set ns = namespace(no=0) %}
-{# 候选切换器：一枚编号对应一套候选（01/02/03），点它就选中并置顶那套，
-   由 outfit.js 搬运 DOM、无整页刷新。它落在分节头行尾（.alt-switch 用
-   margin-left:auto 推到最右）——原来的「其他方案」静态标题 + 可见备选行已撤，
-   备选只在 DOM 里留 radio（见下方 #outfitRest）。 #}
-<div class="sect sect-hero">
-  <span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span>{{ day_label }}搭配</span>
-  {% set ns.no = ns.no + 1 %}
-  <span class="tiny dim mono">
-    基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件
-  </span>
-  {% if r.candidates and r.candidates | length > 1 %}
-  {# 与「活动状态」同一套标签式分段控件：容器 .seg.seg-slide + .seg-glider，
-     outfit.js 复刻 ak-activity.js 的滑块逻辑（.on 转移 + 滑块跟随），
-     外观/动效由 focus.css 第 4 节的 .seg-slide 规则统一给。 #}
-  <div class="seg seg-slide alt-switch" role="group" aria-label="切换搭配方案">
-    <span class="seg-glider" aria-hidden="true"></span>
-    {% for c in r.candidates %}
-    <button type="button" class="alt-switch-i{{ ' on' if loop.first }}"
-            data-idx="{{ loop.index0 }}"
-            aria-pressed="{{ 'true' if loop.first else 'false' }}"
-            title="{{ c.describe }}">{{ '%02d'|format(loop.index0 + 1) }}</button>
-    {% endfor %}
+  <div class="loc-status" id="locStatus" role="status" hidden></div>
+  {% if day_data and not error %}
+  <div class="hero-metrics">
+    <strong aria-label="日均气温 {{ '%.1f'|format(day_data.ta_mean) }}℃">{{ day_data.ta_mean|round|int }}°</strong>
+    <div><b>{{ day_data.weather_text }}</b>
+      {% if day_data.ta_span is not none %} {{ day_data.ta_min|round|int }}–{{ day_data.ta_max|round|int }}°{% endif %}
+      <br>体感 {{ '%.1f'|format(day_data.apparent) }}°</div>
+    <details class="activity">
+      <summary>{{ ACTIVITY_LEVELS[active].label.split(' / ')[0] }}</summary>
+      <nav aria-label="活动强度">
+        {% for key, cfg in ACTIVITY_LEVELS.items() %}
+        <a href="{{ url_for('main.index', day=day, activity=key, **context) }}" data-param="activity" data-value="{{ key }}"
+            {% if key == active %}aria-current="true"{% endif %}>{{ cfg.label }}</a>
+        {% endfor %}
+      </nav>
+    </details>
   </div>
   {% endif %}
-</div>
+</section>
+{% if error or not day_data %}
+<section class="state-shell">
+  <h2>无法获取气象数据</h2>
+  <p>{{ error or '暂时没有天气摘要' }}</p>
+  <a class="btn btn-primary" href="{{ request.full_path.rstrip('?') }}">重试</a>
+</section>
+{% else %}
+{% if weather and weather.stale_seconds %}
+  <div class="note" role="status">
+    <b>离线数据</b>
+    <div class="small" style="margin-top:6px">
+      气象接口暂时连不上，当前展示的是
+      <b>{% if weather.stale_seconds >= 86400 %}{{ (weather.stale_seconds / 86400) | round(1) }} 天{% elif weather.stale_seconds >= 3600 %}{{ (weather.stale_seconds / 3600) | round(1) }} 小时{% else %}{{ (weather.stale_seconds / 60) | round(0) | int }} 分钟{% endif %}前</b>
+      的数据，推荐结果据此生成，仅供参考。
+    </div>
+  </div>
+{% endif %}
 
 {% if not r.candidates %}
-  <div class="panel pad">
-    <div class="empty">
-      <div class="big">◍</div>
-      未能生成搭配建议<br>
-      <span class="tiny">{{ r.gap_hint or '请检查衣柜数据是否完整' }}</span>
-      {% if not r.is_guest %}
-      <div style="margin-top:20px">
-        <a class="btn btn-ghost btn-sm" href="{{ url_for('wardrobe.index') }}">去完善衣柜</a>
-      </div>
-      {% endif %}
-    </div>
-  </div>
+<section class="state-shell"><h2>未能生成搭配建议</h2>
+  <p>{{ r.gap_hint or '请检查衣柜数据是否完整' }}</p>
+  {% if not r.is_guest %}<a class="btn btn-primary" href="{{ url_for('wardrobe.index') }}">去完善衣柜</a>{% endif %}
+</section>
 {% else %}
-
-{# 热阻构成带的量程：峰值（目标 / 合计）留 ~12% 头寸后，向上取到 0.2 的整数倍。
-   取 0.2（而非日报主题的 0.05）是为了让四个刻度值落在整齐的读数上
-   （0 / 0.25 / 0.5 / 0.75 / 1.0），轴线不会出现 0.2·0.5·0.7·0.9 这种毛边数字。 #}
-{% set _mx = ((r.candidates | map(attribute="target_clo") | list) + (r.candidates | map(attribute="total_clo") | list)) | max %}
-{% set axis_max = ((((_mx * 1.12) / 0.2) | round(0, 'ceil')) * 0.2) | round(2) %}
-
+{% macro headline(c) -%}
+  {{ c['items'][:2]|map(attribute='category')|join('配') }}
+{%- endmacro %}
+{% macro piece(it) %}
+  <img alt="" data-garment="{{ it.layer }}" data-id="{{ it.item_id }}"
+       {% if it.category in ['风衣','大衣','冲锋衣','厚羽绒服'] %}data-cut="long"{% elif it.category in ['靴子','雪地靴'] %}data-cut="boot"{% endif %}
+       {{ source(it.category) }}>
+{% endmacro %}
 <form method="post" action="{{ url_for('recommend.feedback') }}" id="fb">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="rec_id" value="{{ r.rec_id or '' }}">
-
-  {# 首选 + 备选同属一张面板：.outfit-panel 挂在 #outfitArea 上，
-     自带卡面（底/边框/圆角/投影），里面的每个 .outfit 退成不带卡面的一"行"。
-     备选行不再可见——挑选改由分节头行尾的序号切换器（.alt-switch）驱动：
-     点编号 N → 选中对应的 name=chose_index radio → outfit.js 把它搬到
-     #outfitPrimary、原主卡退回 #outfitRest（hidden，仅占 DOM）。
-     #outfitArea / #outfitPrimary / #outfitRest / .outfit-first / name=chose_index
-     这些挂点都保留。 #}
-  <div id="outfitArea" class="outfit-panel">
-    <div id="outfitPrimary">
-      {{ outfit_card(r.candidates[0], 0, True, axis_max) }}
-    </div>
-
-  {# 备选区：只保留其余候选的 DOM（每行仍是 <label> 包自己的 name=chose_index
-     radio），整体 hidden 收起——可见的只有 #outfitPrimary 里当前那套。
-     挑选交给分节头里的序号切换器（.alt-switch）；radio 必须留在 DOM，
-     反馈表单据此提交 chose_index。outfit.js 把它搬进 #outfitPrimary 时
-     原主卡退回这里，同样不显示。 #}
-    <div id="outfitRest" class="alts" hidden>
-      {% for c in r.candidates[1:] %}
-        {{ outfit_card(c, loop.index, False, axis_max) }}
-      {% endfor %}
-    </div>
-  </div>
-
-  {% if r.gap_hint %}
-  <div class="note note-warn" style="margin-top:16px">
-    <span class="note-icon">!</span>
-    <div><strong>衣柜保暖能力不足</strong><br>{{ r.gap_hint }}</div>
-  </div>
-  {% endif %}
-
-  {% if day_data.span_hint %}
-  <div class="day-hint" style="margin-top:14px">{{ day_data.span_hint }}</div>
-  {% endif %}
-
-  {# ==================== 今日天气（自 hero 迁出，独立成块） ==================== #}
-  <div class="panel pad weather-panel" style="margin-top:22px">
-    <div class="tech" style="margin-bottom:8px">今日天气</div>
-    <div class="hero-metrics">
-      <div class="metric">
-        <div class="cell-label">日均气温</div>
-        <div class="readout readout-xl"><span data-count-key="ta" data-count="{{ '%.1f'|format(day_data.ta_mean) }}" data-dec="1">{{ '%.1f'|format(day_data.ta_mean) }}</span><span class="unit">℃</span></div>
-      </div>
-      <div class="metric">
-        <div class="cell-label">日均体感</div>
-        <div class="readout readout-lg"><span data-count-key="fe" data-count="{{ '%.1f'|format(day_data.apparent) }}" data-dec="1">{{ '%.1f'|format(day_data.apparent) }}</span><span class="unit">℃</span></div>
-      </div>
-      <div class="metric">
-        <div class="cell-label">天气</div>
-        <div class="readout readout-md" style="font-family:var(--th-display)">{{ day_data.weather_text }}</div>
-      </div>
-      <div class="metric">
-        <div class="cell-label">湿度</div>
-        <div class="readout readout-md">{{ '%.0f'|format(day_data.rh) }}<span class="unit">%</span></div>
-      </div>
-      <div class="metric">
-        <div class="cell-label">风速</div>
-        <div class="readout readout-md">{{ '%.1f'|format(day_data.wind_speed) }}<span class="unit">m/s</span></div>
-      </div>
-      <div class="metric">
-        <div class="cell-label">降水</div>
-        <div class="readout readout-md">{{ '%.0f'|format(day_data.precip_prob) }}<span class="unit">%</span></div>
-      </div>
-    </div>
-
-    {# ---- 温区 + 与前一日的对比（2026-10-04BA 合并成一行） ----
-       原先温区自占一条带、对比又占一条带（各带自己的上内距 + 上分隔线），
-       现在并成同一行：行首是等宽的温区读数，其后是对比徽标 + 差值 + 建议。
-       2026-11-06BC：差值紧跟徽标——原先由 margin-left:auto 顶到行尾，
-       中间隔着一整句建议，读起来对不上号；并补上「较昨天/较今天」，
-       单独一个 −4.2℃ 看不出在跟哪一天比（基准日随所选日期变，取
-       cmp.baseline_label，不能写死「昨天」）。
-       容器仍叫 .hero-cmp（tests/smoke_test.py 按这个类名找它）。 #}
-    <div class="hero-cmp {{ ('cmp-' + cmp.tone) if cmp else 'cmp-none' }}">
-      {% if day_data.ta_span is not none %}
-      <span class="weather-span">温区 {{ '%.0f'|format(day_data.ta_min) }}~{{ '%.0f'|format(day_data.ta_max) }}℃ · 温差 {{ '%.0f'|format(day_data.ta_span) }}℃{% if now %} · 实测 {{ '%.1f'|format(now.ta) }}℃{% endif %}</span>
-      {% endif %}
-      {% if cmp %}
-      <span class="hero-cmp-badge">{{ cmp.label }}</span>
-      <span class="hero-cmp-delta"><span class="hero-cmp-delta-from">较{{ cmp.baseline_label }}</span>{{ '%+.1f'|format(cmp.d_apparent) }}<span class="unit">℃</span></span>
-      <span class="hero-cmp-text">{{ cmp.advice }}</span>
-      {% else %}
-      {# 首日（昨天）没有前一日可比，cmp 为空。渲染同结构的中性占位行，
-         各日期等高、下方内容不跳（样式见 app.css 的 .cmp-none）。 #}
-      <span class="hero-cmp-badge">对比基准</span>
-      <span class="hero-cmp-delta">—</span>
-      <span class="hero-cmp-text">首日暂无前一日数据，从今天起可逐日对比</span>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span>首选搭配的热阻求解</span>{% set ns.no = ns.no + 1 %}</div>
-
-  {# 四段链路：PMV 理论基线 → 机器学习修正 → 个性化修正 → 目标热阻 #}
-  <div class="strip">
-    <div class="strip-item">
-      <span class="strip-k">PMV 理论基线</span>
-      <span class="strip-v" data-count-key="strip-raw" data-count="{{ '%.2f'|format(r.target_raw) }}" data-dec="2">{{ '%.2f'|format(r.target_raw) }}</span><span class="strip-u">clo</span>
-    </div>
-    <span class="strip-arrow">→</span>
-    <div class="strip-item">
-      <span class="strip-k">机器学习修正</span>
-      <span class="strip-v {{ 'is-cold' if r.ml_delta < 0 else ('is-warm' if r.ml_delta > 0 else '') }}">
-        {% if r.ml_applied %}<span data-count-key="strip-ml" data-count="{{ '%+.2f'|format(r.ml_delta) }}" data-dec="2">{{ '%+.2f'|format(r.ml_delta) }}</span>{% else %}未启用{% endif %}
-      </span>
-    </div>
-    <span class="strip-arrow">→</span>
-    <div class="strip-item">
-      <span class="strip-k">个性化修正</span>
-      <span class="strip-v {{ 'is-cold' if r.delta > 0 else ('is-warm' if r.delta < 0 else '') }}">
-        {% if r.is_guest %}不启用{% else %}<span data-count-key="strip-personal" data-count="{{ '%+.2f'|format(r.delta) }}" data-dec="2">{{ '%+.2f'|format(r.delta) }}</span>{% endif %}
-      </span>
-    </div>
-    <span class="strip-arrow">→</span>
-    <div class="strip-item is-key">
-      <span class="strip-k">目标热阻</span>
-      <span class="strip-v" data-count-key="strip-target" data-count="{{ '%.2f'|format(r.target_user) }}" data-dec="2">{{ '%.2f'|format(r.target_user) }}</span><span class="strip-u">clo</span>
-    </div>
-    <div class="strip-note">
-      {% if r.is_guest %}访客模式不启用个性化
-      {% elif r.delta > 0 %}你比理论模型怕冷
-      {% elif r.delta < 0 %}你比理论模型耐寒
-      {% else %}暂无个性化偏差{% endif %}
-    </div>
-  </div>
-
-  {# clo 标尺：把「理论基线 → 目标热阻」这条链路画在同一根尺子上，
-     一眼能看出个性化把目标挪了多少。刻度沿用页面已有的读数刻度语言。
-     数值在上面的链路里已经写过，所以这里对辅助技术隐藏，纯视觉。
-     两值相同（个人修正为 0）时不再重复标注基线——标两个一样的数字是噪音。
-
-     量程**跟着数据走**：上限 = max(1.5, 两个数值里较大的那个向上取整 + 0.5)。
-     原来固定 1.5，当目标热阻 3.00 clo 时指针被算到 200% 的位置、直接画到尺子外面，
-     用户看到的就是「坐标卡尺没了」。取「两个值」是为了基线标记也不会跑出去。 #}
-  {% set ruler_top = [r.target_user, r.target_raw] | max %}
-  {% set ruler_max = [1.5, (ruler_top | round(0, 'ceil')) + 0.5] | max %}
-  <div class="ruler" aria-hidden="true">
-    <div class="ruler-track">
-      <span class="ruler-mark is-base"
-            style="--p: {{ '%.2f'|format(r.target_raw / ruler_max * 100) }}%"
-            data-v="{{ '%.2f'|format(r.target_raw) if (r.target_user - r.target_raw)|abs >= 0.02 else '' }}"></span>
-      <span class="ruler-mark is-user"
-            style="--p: {{ '%.2f'|format(r.target_user / ruler_max * 100) }}%"
-            data-v="{{ '%.2f'|format(r.target_user) }}"></span>
-    </div>
-    <span class="ruler-end is-left">0</span>
-    <span class="ruler-end is-right">{{ '%g'|format(ruler_max) }} clo</span>
-  </div>
-
-  <details class="raw">
-    <summary>求解详情</summary>
-    <div class="raw-body">
-      <table>
-        <tr><td>PMV 值</td><td class="num">{{ '%+.3f'|format(r.thermal.pmv) }}</td></tr>
-        <tr><td>PPD 预测不满意率</td><td class="num">{{ '%.1f'|format(r.thermal.ppd) }} %</td></tr>
-        <tr><td>PMV 理论基线热阻</td><td class="num">{{ '%.2f'|format(r.target_raw) }} clo</td></tr>
-        <tr><td>机器学习修正后</td><td class="num">{{ '%.2f'|format(r.target_ml) }} clo</td></tr>
-        <tr><td>相对风速（人体位置）</td><td class="num">{{ '%.2f'|format(r.vr) }} m/s</td></tr>
-        <tr><td>代谢率</td><td class="num">{{ ACTIVITY_LEVELS[r.activity].met }} met</td></tr>
-        <tr><td>求解可行性</td><td class="num">
-          {% if r.thermal.feasible %}存在 PMV=0 的解{% else %}已达边界 · {{ r.thermal.boundary }}{% endif %}
-        </td></tr>
-        {% if r.delta_detail %}
-        <tr><td>参数层级</td><td class="num">{{ r.delta_detail | join('；') }}</td></tr>
-        {% endif %}
-      </table>
-      <div class="tiny dim" style="margin-top:12px; line-height:1.7">
-        PMV 为 ISO 7730 预测平均热感觉指标，范围 −3（冷）~ +3（热），0 为热中性。<br>
-        PPD 为预测不满意百分数，反映该环境下的预期不满意比例。
-      </div>
-    </div>
-  </details>
-
-  {# ==================== 配件 ==================== #}
-  {% if r.accessories %}
-  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span>配件提示</span>{% set ns.no = ns.no + 1 %}</div>
-  {# 配件全部常显：有几个就显示几个，一个都不能折进浮层（见 ak-layout.js ⑤b）。
-     只有一个配件时，「体感 X℃」直接写在框里；两个以上就不写了——说不清是哪一个
-     的功劳，一眼看去还全是同一个数字——改成鼠标移到那个配件的框上才出原因。
-     那句「不计入热阻计算」的说明放在面板**外面**，方便脚本单独把它收进 hover 浮层。 #}
-  {# 配件直接摆在副栏上，**不再套一层 .panel 框**（用户：外层的边框去掉）。
-     标签自己已经是「中性面 + 发丝线」，外面再包一圈框就成了框套框。 #}
-  <div class="accs{{ ' accs-multi' if r.accessories|length > 1 }}">
-    {% for a in r.accessories %}
-      <span class="acc" tabindex="0">{{ a.label }} <span class="r">{{ a.reason }}</span></span>
+  {% set first = r.candidates[0] %}
+  {% set pieces = r.candidates|map(attribute='items')|sum(start=[]) %}
+  <div class="spread" id="outfitArea">
+    {% set longest = namespace(chars=1) %}
+    {% for c in r.candidates %}
+      {% set longest.chars = [longest.chars, headline(c)|length]|max %}
     {% endfor %}
-  </div>
-  <div class="acc-note tiny dim">
-    配件不计入热阻计算，作为独立的体感补偿建议输出。
-  </div>
-  {% endif %}
-
-  {# ==================== 反馈 / 引导 ==================== #}
-  {% if r.is_guest %}
-  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span> 个性化</span>{% set ns.no = ns.no + 1 %}</div>
-  <div class="panel pad">
-    <h2 style="font-size:21px; margin:0 0 8px">登录后，推荐会开始认识你</h2>
-    <p class="muted small" style="margin:0 0 20px">
-      当前使用的是系统预置衣柜。登录并录入你自己的衣物后，系统会以你的衣柜为范围搜索搭配；
-      每次穿着后的冷热反馈会逐步校准你的个人参数，让推荐越来越贴合你的体感。
-    </p>
-    <div style="display:flex; gap:10px; flex-wrap:wrap">
-      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">注册并录入衣柜</a>
-      <a class="btn btn-quiet btn-sm" href="{{ url_for('auth.login') }}">已有账号，登录</a>
-    </div>
-  </div>
-
-  {% else %}
-  <div class="sect"><span class="sect-label"><span class="hud-no">{{ '%02d'|format(ns.no) }}</span>穿着反馈</span>{% set ns.no = ns.no + 1 %}</div>
-  {# 两段说明从表单里搬出来：表单只留要填的东西。
-     有脚本时它们被放进「03 穿着反馈」标题的 hover 弹窗（与「01 热阻求解」同款，
-     见 ak-layout.js）；没有脚本时就是标题下面一段常显的说明——信息不会丢。 #}
-  <div class="ak-fb-notes">
-    <p>反馈会用于校准你的个人热阻参数。反馈越多，推荐越贴合你的体感。</p>
-    <p>只有「按推荐穿的」反馈会用于调整推荐参数。若穿了别的，其感受反映的是你自己的衣物，系统会单独记录，不会混入推荐模型的校准样本。</p>
-  </div>
-  {# ak-fb-panel：给「穿着反馈」这张面板一个独立作用域钩子，供 focus.css 第 22 节
-     做整体打磨（只打深色）。别的地方的 .panel.pad 不受影响。 #}
+    <header class="look-heading" style="--chars:{{ longest.chars }}">
+      <div class="eyebrow"><span id="issue">01</span> / {{ '%02d'|format(r.candidates|length) }}　<span>{{ day_label }}搭配 · {{ day_data.date_short }}</span></div>
+      <h2 class="outfit-name" aria-live="polite">{{ headline(first) }}</h2>
+    </header>
+    <figure class="plate">
+      <div class="flatlay" id="outfitPrimary" data-slots="{{ pieces|map(attribute='layer')|unique|join(' ') }}" aria-hidden="true">
+        {% for it in first['items'] %}{{ piece(it) }}{% endfor %}
+      </div>
+      <figcaption>AI 类别示意图　/　基于{{ '系统预置' if r.is_guest else '你的' }}衣柜 · {{ r.wardrobe_count }} 件</figcaption>
+    </figure>
+    <div class="selection">
+      <div class="alt-switch" role="radiogroup" aria-label="切换搭配方案">
+        {% set labels = namespace(used=[]) %}
+        {% for c in r.candidates %}
+        {% set diff = c['items']|rejectattr('item_id','in',first['items']|map(attribute='item_id')|list)|list %}
+        {% set options = (diff + c['items'])|rejectattr('category','in',labels.used)|list %}
+        {% set lead = options[0] if options else (diff or c['items'])[0] %}
+        {% set labels.used = labels.used + [lead.category] %}
+        <label title="{{ c.describe }}">
+          <input type="radio" class="sr-only" name="chose_index" value="{{ loop.index0 }}" {{ 'checked' if loop.first }}>
+          <span><i>{{ '%02d'|format(loop.index) }}</i> {{ lead.category }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div id="outfitRest">
+        {% for c in r.candidates %}
+        <section class="look{{ ' outfit-first' if loop.first }}" data-title="{{ headline(c) }}" aria-label="方案 {{ loop.index }}">
+          <template>{% for it in c['items'] %}{{ piece(it) }}{% endfor %}</template>
+          <ul class="pieces">
+            {% for it in c['items'] %}
+            <li><small>{{ it.layer_label }}</small><b>{{ it.nickname or it.category }}{% if it.nickname %} · {{ it.category }}{% endif %}</b>
+              <span>{{ '%.2f'|format(it.clo) }} clo</span></li>
+            {% endfor %}
+          </ul>
+          {% if c.relaxed %}<p class="note">衣柜条件受限，已放宽 {{ c.relaxed }} 级约束。</p>{% endif %}
+          <div class="total">搭配热阻 {{ '%.2f'|format(c.total_clo) }} clo　/　目标热阻 {{ '%.2f'|format(c.target_clo) }} clo</div>
+        </section>
+        {% endfor %}
+      </div>
+      {% if r.gap_hint %}<p class="note note-warn"><b>衣柜保暖能力不足</b>　{{ r.gap_hint }}</p>{% endif %}
+      {% if day_data.span_hint %}<p>{{ day_data.span_hint }}</p>{% endif %}
+      {% for a in r.accessories %}<p class="tip"><b>{{ a.label }}</b>　{{ a.reason }}</p>{% endfor %}
+      {% if r.is_guest %}
+      <p class="guest"><a href="{{ url_for('auth.login') }}">登录</a>后使用自己的衣柜，访客模式不启用个性化校准。<a href="{{ url_for('auth.register') }}">注册</a></p>
+      {% elif day == 'today' and r.rec_id %}
+      <details class="response">
+        <summary>穿着反馈</summary>
+        <p class="hint">按所选搭配穿着时，冷热感受会用于校准你的推荐。</p>
   <div class="panel pad ak-fb-panel">
     <div class="field">
       <span class="label" id="woreLabel">实际穿着</span>
@@ -568,10 +206,7 @@
 
     <div class="field">
       <span class="label" id="tsvLabel">整体感觉</span>
-      {# 五档做成一条轴上的五个点：默认落在中间（刚好），只有当前这一点显示程度名称。
-         底下仍是 5 个 radio——表单字段、键盘方向键、无障碍都靠它们；
-         圆点就是它们各自的 label，所以点、拖、键盘三种操作都落在同一套状态上。
-         轴不需要横滚，所以按住拖动交给 js/ak-seg-drag.js（与分段控件同一套手感）。 #}
+
       <div class="tsv-slider" role="radiogroup" aria-labelledby="tsvLabel">
         <span class="tsv-axis" aria-hidden="true"></span>
         {% for key, ch in FEEDBACK_CHOICES.items() %}
@@ -595,21 +230,38 @@
       <div class="hint">脖子和手部的反馈分别用于调整围巾和手套的提示时机</div>
     </div>
 
-    {# 「补充说明」输入框已去掉（用户：反正也没用）。
-       后端 recommend.py 只把它原样存进 feedback.note，没有任何解析或计算依赖，
-       所以移除输入框不影响任何逻辑：该列从此一直是空的。 #}
-
     <button type="submit" class="btn btn-primary">提交反馈</button>
   </div>
-  {% endif %}
 
-</form>
+      </details>
+      {% endif %}
+      <details class="raw">
+        <summary>天气与推荐依据</summary>
+        <div class="raw-body">
+          <p>日均气温 {{ '%.1f'|format(day_data.ta_mean) }}℃ · 湿度 {{ day_data.rh|round|int }}% · 风速 {{ '%.1f'|format(day_data.wind_speed) }} m/s · 降水概率 {{ day_data.precip_prob|round|int }}%{% if now %} · 实测 {{ '%.1f'|format(now.ta) }}℃{% endif %}</p>
+          <div class="hero-cmp {{ 'cmp-none' if not cmp }}">{% if cmp %}{{ cmp.label }} · 较{{ cmp.baseline_label }} {{ '%+.1f'|format(cmp.d_apparent) }}℃　{{ cmp.advice }}{% else %}对比基准 · 暂无前一日数据{% endif %}</div>
+        </div>
+        <h3>首选搭配的热阻求解</h3>
+        <p>机器学习修正{{ '已启用' if r.ml_applied else '未启用' }} · 个性化偏移 {{ '%+.2f'|format(r.delta) }} clo</p>
+      <table>
+        <tr><td>PMV 值</td><td class="num">{{ '%+.3f'|format(r.thermal.pmv) }}</td></tr>
+        <tr><td>PPD 预测不满意率</td><td class="num">{{ '%.1f'|format(r.thermal.ppd) }} %</td></tr>
+        <tr><td>PMV 理论基线热阻</td><td class="num">{{ '%.2f'|format(r.target_raw) }} clo</td></tr>
+        <tr><td>机器学习修正后</td><td class="num">{{ '%.2f'|format(r.target_ml) }} clo</td></tr>
+        <tr><td>相对风速（人体位置）</td><td class="num">{{ '%.2f'|format(r.vr) }} m/s</td></tr>
+        <tr><td>代谢率</td><td class="num">{{ ACTIVITY_LEVELS[r.activity].met }} met</td></tr>
+        <tr><td>求解可行性</td><td class="num">
+          {% if r.thermal.feasible %}存在 PMV=0 的解{% else %}已达边界 · {{ r.thermal.boundary }}{% endif %}
+        </td></tr>
+        {% if r.delta_detail %}
+        <tr><td>参数层级</td><td class="num">{{ r.delta_detail | join('；') }}</td></tr>
+        {% endif %}
+      </table>
+      <div class="tiny dim" style="margin-top:12px; line-height:1.7">
+        PMV 为 ISO 7730 预测平均热感觉指标，范围 −3（冷）~ +3（热），0 为热中性。<br>
+        PPD 为预测不满意百分数，反映该环境下的预期不满意比例。
+      </div>
 
-{# ==================== 算法信息 ==================== #}
-<div style="margin-top:22px">
-  <details class="raw">
-    <summary>算法运行信息</summary>
-    <div class="raw-body">
       <table>
         <tr><td>衣柜可用单品</td><td class="num">{{ r.wardrobe_count }} 件</td></tr>
         <tr><td>枚举组合总数</td><td class="num">{{ r.searched }} 种</td></tr>
@@ -617,14 +269,10 @@
         <tr><td>约束放宽级别</td><td class="num">{{ r.relaxation_level }}{% if r.relaxation_level == 0 %}（未放宽）{% endif %}</td></tr>
         <tr><td>推荐模式</td><td class="num">{{ '访客预置衣柜' if r.is_guest else '用户衣柜 + 个性化' }}</td></tr>
       </table>
-      <div class="tiny dim" style="margin-top:12px; line-height:1.7">
-        搭配搜索采用精确枚举：在衣柜规模下组合数可控，穷举可获得精确最优解，
-        优于遗传算法等启发式方法。约束分级放宽机制保证任何衣柜条件下都能给出可用建议。
-      </div>
+      </details>
     </div>
-  </details>
-</div>
-
+  </div>
+</form>
 {% endif %}
 {% endif %}
 {% endblock %}

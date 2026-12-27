@@ -111,3 +111,27 @@ def test_accessory_feedback_reaches_the_accessory_rule(account):
             threshold = calibrator.accessory_threshold(s, uid, kind)
             suggestions = suggest_accessories(temperature, thresholds={kind: threshold})
             assert kind in {a.kind for a in suggestions}
+
+
+@pytest.mark.parametrize("activity,expected", [
+    ("walking", "/?activity=walking"),
+    ("sitting", "/"),
+    ("unknown", "/"),
+    (None, "/"),
+])
+def test_feedback_returns_to_recorded_activity(account, activity, expected):
+    """反馈后继续查看原活动的搭配，忽略表单中的活动值。"""
+    client, uid, _ = account
+    with session_scope() as s:
+        rec = Recommendation(user_id=uid, activity=activity, ta=18, target_clo=0.8,
+                             candidates=[{"items": []}])
+        s.add(rec)
+        s.flush()
+        rid = rec.id
+
+    response = client.post("/recommend/feedback", data={
+        "rec_id": rid, "tsv": "ok", "wore_recommended": "no",
+        "chose_index": 0, "activity": "standing",
+    })
+    assert response.status_code == 302
+    assert response.location == expected

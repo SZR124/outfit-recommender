@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 205">
+<defs>
+<linearGradient id="fabric" >
+<stop offset="0.000" stop-color="#6e4931"/>
+<stop offset="0.125" stop-color="#84573a"/>
+<stop offset="0.250" stop-color="#885a3c"/>
+<stop offset="0.375" stop-color="#815539"/>
+<stop offset="0.500" stop-color="#7d5237"/>
+<stop offset="0.625" stop-color="#84573a"/>
+<stop offset="0.750" stop-color="#7e5337"/>
+<stop offset="0.875" stop-color="#764e34"/>
+<stop offset="1.000" stop-color="#67442d"/>
+</linearGradient>
+<linearGradient id="edge" x2="40%" y2="100%">
+<stop offset="0.000" stop-color="#905f3f"/>
+<stop offset="0.500" stop-color="#815539"/>
+<stop offset="1.000" stop-color="#5a3b27"/>
+</linearGradient>
+<pattern id="rib" width="3" height="4" patternUnits="userSpaceOnUse">
+<path stroke="#120909" opacity=".11" d="M0 0V4"/>
+<path stroke="#fff" opacity=".15" d="M1 0V4"/>
+</pattern>
+ <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse">
+<path stroke="#fff" opacity=".17" d="M0 1H4M1 2v2"/>
+<path stroke="#111" opacity=".1" d="M3 0v2M0 3h2"/>
+</pattern>
+</defs>
+<g transform="translate(34 -2) scale(.88)">
+<path d="M40 8H162Q161 97 228 110Q296 105 300 168H33Z" fill="url(#fabric)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M29 160H304V181H135L106 176V190H28Z" fill="#423932" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M37 10H168V39H37Z" fill="#5a3b27" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M57 46L78 154 164 96" fill="none" stroke="#5a3b27" stroke-opacity="0.4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(0 44) scale(.85)">
+<path d="M40 8H162Q161 97 228 110Q296 105 300 168H33Z" fill="url(#fabric)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M29 160H304V181H135L106 176V190H28Z" fill="#423932" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M37 10H168V39H37Z" fill="#5a3b27" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M57 46L78 154 164 96" fill="none" stroke="#5a3b27" stroke-opacity="0.4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

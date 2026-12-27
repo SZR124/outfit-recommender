@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300">
+<defs>
+<linearGradient id="fabric" >
+<stop offset="0.000" stop-color="#d2d0c7"/>
+<stop offset="0.125" stop-color="#fcf9ee"/>
+<stop offset="0.250" stop-color="#fffff5"/>
+<stop offset="0.375" stop-color="#f5f2e8"/>
+<stop offset="0.500" stop-color="#edeae1"/>
+<stop offset="0.625" stop-color="#fcf9ee"/>
+<stop offset="0.750" stop-color="#f0ede3"/>
+<stop offset="0.875" stop-color="#e1ded5"/>
+<stop offset="1.000" stop-color="#c4c1b9"/>
+</linearGradient>
+<linearGradient id="edge" x2="40%" y2="100%">
+<stop offset="0.000" stop-color="#ffffff"/>
+<stop offset="0.500" stop-color="#f5f2e8"/>
+<stop offset="1.000" stop-color="#aba9a2"/>
+</linearGradient>
+<pattern id="rib" width="3" height="4" patternUnits="userSpaceOnUse">
+<path stroke="#120909" opacity=".11" d="M0 0V4"/>
+<path stroke="#fff" opacity=".15" d="M1 0V4"/>
+</pattern>
+ <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse">
+<path stroke="#fff" opacity=".17" d="M0 1H4M1 2v2"/>
+<path stroke="#111" opacity=".1" d="M3 0v2M0 3h2"/>
+</pattern>
+</defs>
+<path d="M74 42 Q55 45 10 123L58 148 86 101Z" fill="url(#edge)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74 42 Q55 45 10 123L58 148 86 101Z" fill="url(#weave)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M15 117L59 141" fill="#aba9a2" stroke="#aba9a2" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(320 0) scale(-1 1)">
+<path d="M74 42 Q55 45 10 123L58 148 86 101Z" fill="url(#edge)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74 42 Q55 45 10 123L58 148 86 101Z" fill="url(#weave)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M15 117L59 141" fill="#aba9a2" stroke="#aba9a2" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M128 23Q160 31 192 23L247 41Q235 80 245 137L249 252Q246 265 236 265Q160 270 84 265Q74 265 71 252L75 137Q85 80 73 41Z" fill="url(#fabric)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M128 23Q160 31 192 23L247 41Q235 80 245 137L249 252Q246 265 236 265Q160 270 84 265Q74 265 71 252L75 137Q85 80 73 41Z" fill="url(#weave)" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M79 126L100 95 80 138M81 231L110 220 83 235M95 262L93 196 103 263" fill="#dedcd3" stroke="none" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M77 43Q92 83 79 130" fill="none" stroke="#aba9a2" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(320 0) scale(-1 1)">
+<path d="M79 126L100 95 80 138M81 231L110 220 83 235M95 262L93 196 103 263" fill="#dedcd3" stroke="none" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M77 43Q92 83 79 130" fill="none" stroke="#aba9a2" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M126 22Q160 10 194 22Q186 60 160 60Q134 60 126 22" fill="#aba9a2" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M142 25h36v11h-36Z" fill="#e5dfcf" stroke="#1f2529" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M151 30h18" fill="none" stroke="#aba9a2" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M125 23Q160 97 195 23" fill="none" stroke="#f5f2e8" stroke-opacity="1" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M74 255Q155 260 246 255" fill="none" stroke="#aba9a2" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
