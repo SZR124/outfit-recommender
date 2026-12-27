@@ -111,6 +111,7 @@ local_only/*
 # Optional third-party media (not redistributed)
 /app/static/fonts/LeeeafHei-Regular.ttf
 /app/static/fonts/LeeeafHei-Regular.woff2
+/frontend/node_modules/
 /app/static/img/bg-lengako-light.jpg
 /app/static/img/bg-sayram-dark.jpg
 /app/static/img/originium-slug.png

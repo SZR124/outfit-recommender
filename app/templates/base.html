@@ -17,7 +17,8 @@
     } catch (_) {}
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/lookbook.css', v=config.ASSET_V ~ '-lookbook8') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/comic-shared.css', v=config.ASSET_V ~ '-comic5') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/comic-shared.css', v=config.ASSET_V ~ '-journal') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/journal.css', v=config.ASSET_V ~ '-journal') }}">
 </head>
 <body class="comic-app">
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -112,12 +113,12 @@
   {% block content %}{% endblock %}
 </main>
 
-<footer class="foot">
+{% if request.endpoint not in ['main.index', 'wardrobe.index'] %}<footer class="foot">
   <div class="wrap">
     智能着装推荐系统 ｜ PMV 热舒适模型（ISO 7730 / ASHRAE 55）× 用户衣柜个性化校准<br>
     气象数据 <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a> ｜ 服装热阻 ASHRAE 55-2010 附录 h 表 B2
   </div>
-</footer>
+</footer>{% endif %}
 
 <div class="modal" id="confirmModal" hidden>
   <div class="modal-backdrop" data-modal-cancel></div>
@@ -304,7 +305,7 @@
 </script>
 {% block scripts %}{% endblock %}
 {% for script in ['location', 'ak-confirm-drag', 'lookbook'] %}
-<script defer src="{{ url_for('static', filename='js/' ~ script ~ '.js', v=config.ASSET_V ~ '-comic5') }}"></script>
+<script defer src="{{ url_for('static', filename='js/' ~ script ~ '.js', v=config.ASSET_V ~ '-journal') }}"></script>
 {% endfor %}
 </body>
 </html>

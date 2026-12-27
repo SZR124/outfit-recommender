@@ -16,7 +16,7 @@ url=f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as p:
  exe=os.getenv('CHROMIUM_EXECUTABLE')
  b=p.chromium.launch(**({'executable_path':exe} if exe else {}))
- for label,w,h in [('desktop',1440,900),('mobile',390,844)]:
+ for label,w,h in [('desktop',1672,941),('mobile',390,844)]:
   ctx=b.new_context(viewport={'width':w,'height':h},reduced_motion='reduce');page=ctx.new_page();page.set_default_timeout(10000)
   with app.test_client() as c:
    assert c.post('/auth/register',data={'username':'wardrobe-'+label,'password':'password123','password2':'password123'}).status_code==302
@@ -35,19 +35,19 @@ with sync_playwright() as p:
   assert page.locator('.comic-wardrobe-card .thumbnail').first.get_attribute('src').startswith('/static/img/travel/garments/')
   with session_scope() as s:
    u=s.query(User).filter_by(username='wardrobe-'+label).one();it=s.query(WardrobeItem).filter_by(user_id=u.id).one();ident=it.id;uid=u.id;assert it.nickname=='QA shirt'
-  page.locator('.comic-wardrobe-card .nick-btn').first.click();page.wait_for_selector('.nick-panel.is-portal:visible')
+  page.locator('#pieceInfo .nick-btn').first.click();page.wait_for_selector('.nick-panel.is-portal:visible')
   page.fill('#nick_'+str(ident),'QA renamed')
   page.locator('.nick-panel.is-portal form[action$="/rename"] button').click()
   page.wait_for_selector('.comic-wardrobe-card .nick-view')
   assert 'QA renamed' in page.locator('.comic-wardrobe-card .nick-view').first.inner_text()
-  page.locator('.comic-wardrobe-card form[action$="/toggle"] button').click()
+  page.locator('#pieceInfo form[action$="/toggle"] button').click()
   page.wait_for_selector('.comic-wardrobe-card.is-off')
   with session_scope() as s:assert s.get(WardrobeItem,ident).active is False
-  page.locator('.comic-wardrobe-card form[action$="/delete"] button').click()
+  page.locator('#pieceInfo form[action$="/delete"] button').click()
   page.wait_for_selector('#confirmModal:not([hidden])')
   page.locator('#confirmModal [data-modal-cancel]').last.click()
   assert page.locator('.comic-wardrobe-card').count()==1
-  page.locator('.comic-wardrobe-card form[action$="/delete"] button').click()
+  page.locator('#pieceInfo form[action$="/delete"] button').click()
   page.locator('#confirmModal .modal-ok').click()
   page.wait_for_selector('.comic-empty-hanger')
   with session_scope() as s:assert s.get(WardrobeItem,ident) is None
@@ -58,6 +58,9 @@ with sync_playwright() as p:
   assert page.locator('.layer-tab').count()==5
   with session_scope() as s:assert s.query(WardrobeItem).filter_by(user_id=uid).count()==26
   page.locator('#tab-outer').click();assert page.locator('#tab-outer').get_attribute('aria-selected')=='true'
+  page.reload(wait_until='networkidle')
+  page.locator('#panel-outer .pick').nth(2).click()
+  page.wait_for_function("""[...document.querySelectorAll('#panel-outer .pick img')].slice(0,3).every(i=>i.naturalWidth>0&&i.getBoundingClientRect().height>95)""")
   page.screenshot(path=str(output/f'wardrobe-v5-full-{label}.png'),full_page=True)
   page.locator('[data-shelf-delta="1"]').click();page.wait_for_function("document.querySelector('#panel-outer .list').scrollLeft > 0")
   assert page.locator('.comic-shelf-nav').count()==1

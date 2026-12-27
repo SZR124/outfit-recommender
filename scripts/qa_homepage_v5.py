@@ -27,15 +27,20 @@ url=f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as p:
  exe=os.getenv('CHROMIUM_EXECUTABLE')
  browser=p.chromium.launch(**({'executable_path':exe} if exe else {}))
- for name,width,height,guest in [('wide',2048,1124,False),('tablet',1180,820,True),('phone',390,844,False),('compact',320,720,False)]:
+ for name,width,height,guest in [('reference',1672,941,False),('wide',2048,1124,False),('tablet',1180,820,True),('phone',390,844,False),('compact',320,720,False)]:
   ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
   if not guest:ctx.add_cookies([{'name':'session','value':cookie,'url':url}])
-  page=ctx.new_page();page.goto(url+'/?activity=walking',wait_until='networkidle')
+  page=ctx.new_page();page.set_default_timeout(8000)
+  errors=[]
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+  page.goto(url+'/?activity=walking',wait_until='networkidle')
   page.wait_for_selector('.travel-diary[data-ready=true]')
+  page.reload(wait_until='networkidle')
   assert page.locator('.travel-options').count()==0,'old duplicate bottom cards remain'
   assert page.locator('.travel-info').count()==0,'old technical bottom block remains'
   assert page.locator('.travel-selector .travel-select-option').count()>=1,'missing suitcase selector'
-  assert page.locator('.travel-case .packed').evaluate_all('els=>els.every(el=>{const x=parseFloat(el.style.left),y=parseFloat(el.style.top),w=parseFloat(el.style.width),h=parseFloat(el.style.height);return x>=13&&y>=24&&x+w<=87.01&&y+h<=72.01})')
+  assert page.locator('.travel-case .packed').evaluate_all('els=>els.every(el=>{const x=parseFloat(el.style.left),y=parseFloat(el.style.top),w=parseFloat(el.style.width),h=parseFloat(el.style.height);return x>=0&&y>=24&&x+w<=100&&y+h<=100&&el.classList.contains("shoes")===(y>=70)})')
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   buttons=page.locator('.travel-selector .travel-select-option')
   if buttons.count()>1:
@@ -48,7 +53,13 @@ with sync_playwright() as p:
    assert page.locator('#travel-principles-dialog').evaluate('e=>e.open')
    page.keyboard.press('Escape')
    assert not page.locator('#travel-principles-dialog').evaluate('e=>e.open')
-  page.screenshot(path=str(output/f'homepage-v5-{name}.png'),full_page=True)
+  page.evaluate("document.activeElement.blur();window.scrollTo(0,0)")
+  page.wait_for_function("window.scrollY===0")
+  assert not errors,errors
+  if width<540:
+    page.screenshot(path=str(output/f'viewport-{name}.png'))
+    page.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+  page.screenshot(path=str(output/f'homepage-v5-{name}.png'),full_page=name!='reference')
   if not guest and page.locator('.travel-feedback').count():
     page.locator('.travel-feedback').click();page.wait_for_selector('.travel-notebook[data-side=back]')
     assert page.locator('.response[open]').is_visible()
@@ -56,7 +67,8 @@ with sync_playwright() as p:
     page.wait_for_selector('.travel-notebook[data-side=front]')
     page.locator('.travel-feedback').click();page.wait_for_selector('.travel-notebook[data-side=back]')
     page.locator('label[for=woreYes]').click()
-    page.screenshot(path=str(output/f'feedback-v5-{name}.png'),full_page=True)
+    if name=='reference':page.evaluate('window.scrollTo(0,0)')
+    page.screenshot(path=str(output/f'feedback-v5-{name}.png'),full_page=name!='reference')
     if name=='wide':
       page.route('**/recommend/feedback',lambda route:route.fulfill(status=500,body='test failure'))
       page.locator('.response button[type=submit]').click();page.wait_for_selector('.travel-feedback-error')

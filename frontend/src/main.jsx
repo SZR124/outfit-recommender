@@ -2,6 +2,7 @@ import React,{useState,useLayoutEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {MapPin,Plane,CloudSun,Sun,CloudRain,CloudSnow,Cloud,Footprints,Bike,House,Mountain,ChevronRight,Check,UserRound} from 'lucide-react';
 import './main.css';
+import './journal.css';
 import {packingLayout} from './packing.mjs';
 const qs=(s,r=document)=>r.querySelector(s);
 const all=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -27,7 +28,7 @@ const categories=new Set(['无袖背心','短袖T恤','长袖T恤','衬衫','保
 // All standard garments use the dedicated drawn category, never a photo or
 // a different clothing category. Custom or missing categories have an honest blank.
 function Garment({item,className='',style={}}) {
- const packed=className==='packed';
+ const packed=className.includes('packed');
  const stem=encodeURIComponent(item.category.replaceAll('/','-'));
  const upright=categories.has(item.category)?assets+'garments/'+stem+'.webp':null;
  const illustrated=packed&&upright?assets+'folded/'+stem+'.webp':upright;
@@ -35,46 +36,6 @@ function Garment({item,className='',style={}}) {
  React.useEffect(()=>setSrc(illustrated),[illustrated]);
  if(!src)return <span style={style} className={'travel-garment no-art '+className} role="img" aria-label={item.category+'暂无插画'}><span>暂无插画<br/>{item.category}</span></span>;
  return <img aria-hidden="true" alt="" className={'travel-garment '+className} src={src} style={style} onError={()=>setSrc(src!==upright?upright:null)}/>;
-}
-// Compute a real comparison, never repeat the entire outfit. Pair replaced
-// units within their layer; if the id is unavailable (guest fixtures), use the
-// exact category, layer and displayed name. Preserve additions/removals.
-function garmentIdentity(item){
- const id=item.itemId;
- return id&&id!=='None'&&id!=='null'?item.layer+':'+id:item.layer+':'+item.category+':'+item.name;
-}
-function outfitDifference(base,alternate){
- const layers=[...new Set([...base.items,...alternate.items].map(x=>x.layer))];
- const changes=[];
- for(const layer of layers){
-  const prev=base.items.filter(x=>x.layer===layer);
-  const next=alternate.items.filter(x=>x.layer===layer);
-  const removed=prev.filter(x=>!next.some(y=>garmentIdentity(x)===garmentIdentity(y)));
-  const added=next.filter(x=>!prev.some(y=>garmentIdentity(x)===garmentIdentity(y)));
-  while(removed.length&&added.length)changes.push({kind:'swap',before:removed.shift(),after:added.shift()});
-  removed.forEach(item=>changes.push({kind:'remove',before:item}));
-  added.forEach(item=>changes.push({kind:'add',after:item}));
- }
- return changes;
-}
-function changeText(change){
- if(change.kind==='remove')return '移除 '+change.before.name;
- if(change.kind==='add')return '新增 '+change.after.name;
- return '换成 '+(change.before.name===change.after.name?'另一件'+change.after.name:change.after.name);
-}
-function OptionCard({current,look,index,base,choose}){
- const changes=current?[]:outfitDifference(base,look);
- const visuals=changes.filter(d=>d.after).slice(0,2);
- return <button type="button" className={'travel-option-card'+(current?' is-current':'')} aria-pressed={current} onClick={()=>choose(index)} aria-label={current?'当前搭配 '+look.title:'备选方案 '+String(index+1)+' '+(changes.map(changeText).join('，')||'衣物无变化')}>
-  <span className="travel-choice" aria-hidden="true">{current&&<Check size={13}/>}</span>
-  {current?<div className="travel-option-current"><strong>当前搭配</strong><span>{look.title}</span><small>{look.items.length} 件单品 · 已选方案 {String(index+1).padStart(2,'0')}</small></div>:
-   <div className="travel-option-diff">
-    <div className="travel-option-text"><b>备选方案 {String(index+1).padStart(2,'0')}</b>
-    {changes.length?<ul className="travel-change-list">{changes.map((change,i)=><li key={i} data-kind={change.kind}><span>{changeText(change)}</span></li>)}</ul>:<p className="travel-identical">衣物无变化{look.description?' · '+look.description:''}</p>}
-    </div>
-    {visuals.length>0&&<div className="travel-diff-art" aria-hidden="true">{visuals.map((change,i)=><Garment key={i} item={change.after} className="difference-garment"/>)}</div>}
-   </div>}
- </button>;
 }
 function DateLabel({date}) {
  const m=date?.match(/^(\d{4})-(\d\d)-(\d\d)/);
@@ -150,13 +111,12 @@ function Diary({data:d}){
  function openFeedback(){if(!d.response||posting.current)return;hasOpened.current=true;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('back');}
  function closeFeedback(){if(posting.current)return;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('front');}
  const slots=packingLayout(c.items);
- const selectedDiff=selected===0?[]:outfitDifference(d.looks[0],c);
  const warmth=clo.length>=2&&clo[1]>0?(clo[0]+0.12<clo[1]?'天气偏冷，现有搭配可能不够保暖。':clo[0]-0.25>clo[1]?'活动时可能偏暖，可以适当减层。':'这套搭配接近今天的保暖需求。'):null;
- function slot(i){const r=slots[i];return {left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%'}}
+ function slot(i){const r=slots[i];return {left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%',zIndex:r.z}}
  return <div className="travel-diary" data-ready="true" data-weather={d.sky}>
  <div className="travel-top">
   <aside className="travel-left">
-   <div className="travel-intro"><h2><span><img src={assets+'title-departure.webp'} alt="" aria-hidden="true"/><span className="travel-lettering">出发日记：</span></span></h2><p>出门之前，<br/>先把今天的穿搭收进行李。</p></div>
+   <div className="travel-intro"><h2><span><img src={assets+'title-departure.webp'} alt="" aria-hidden="true"/><span className="travel-lettering">出发日记：</span></span></h2><p>出门之前，<br/>收好今天的穿搭。</p></div>
    <section className="travel-ticket" aria-label="天气出发凭证">
     <div className="travel-ticket-head"><b>BOARDING TICKET　/　出发凭证</b><Plane size={36} strokeWidth={1.7} aria-hidden="true"/></div>
     <div className="travel-date"><DateLabel date={d.date}/></div>
@@ -169,23 +129,22 @@ function Diary({data:d}){
    </section>
   </aside>
   <section className="travel-hero" aria-label={c.title}>
-   <div className="travel-case"><img alt="" className="travel-suitcase" src={assets+'suitcase.webp'}/>
-   {c.items.map((item,i)=><Garment key={selected+'-'+item.category+'-'+i} item={item} className="packed" style={{...slot(i),'--pack-delay':(i*22)+'ms'}}/>)}
-    <span className="travel-tag" title={d.city} aria-label={d.city}>{Array.from(d.city).length>5?Array.from(d.city).slice(0,4).join('')+'…':d.city}</span>
+   <div className="travel-case">
+    <div className="case-interior">
+     {c.items.map((item,i)=>item.layer!=='footwear'&&<Garment key={selected+'-'+i} item={item} className="packed" style={slot(i)}/>)}
+    </div>
+    {c.items.map((item,i)=>item.layer==='footwear'&&<Garment key={selected+'-'+i} item={item} className="packed shoes" style={slot(i)}/>)}
+    <span className="travel-tag" title={d.city}>{Array.from(d.city).slice(0,4).join('')}</span>
    </div>
-   <div className="travel-selector" aria-label="行李箱搭配切换">
-    <div className="travel-selector-row"><button type="button" className="travel-select-arrow" aria-label="上一套搭配" disabled={selected===0||posting.current} onClick={()=>choose(selected-1)}>‹</button>
-    <div className="travel-select-track" role="group" aria-label="搭配方案">{d.looks.map((look,i)=><button type="button" className="travel-select-option" key={i} aria-pressed={selected===i} disabled={posting.current} onClick={()=>choose(i)} title={look.title} aria-label={'方案 '+(i+1)+' '+look.title}>{String(i+1).padStart(2,'0')}</button>)}</div>
-    <button type="button" className="travel-select-arrow" aria-label="下一套搭配" disabled={selected===d.looks.length-1||posting.current} onClick={()=>choose(selected+1)}>›</button></div>
-    <p className="travel-select-caption" aria-live="polite">{selected===0?'推荐搭配':selectedDiff.length?selectedDiff.map(changeText).join(' · '):'备选搭配'}<span>{selected+1}/{d.looks.length}</span></p>
+   <div className="travel-selector" role="group" aria-label="搭配方案">
+    {d.looks.map((look,i)=><button type="button" className="travel-select-option" key={i} aria-pressed={selected===i} disabled={posting.current} onClick={()=>choose(i)} title={look.title} aria-label={'方案 '+(i+1)+' '+look.title}>方案{'一二三'[i]||i+1}</button>)}
    </div>
-   <div className="travel-capt"><small>类别插画 · {d.guest?'系统预置':'你的'}衣柜 {d.count} 件</small></div>
   </section>
   <aside className="travel-notebook" data-side={feedbackSide} aria-label="本日搭配与穿着反馈">
    <div className="travel-note-face travel-note-front" aria-hidden={feedbackSide!=='front'} inert={feedbackSide!=='front'}>
    <h2><span><img src={assets+'title-outfit.webp'} alt="" aria-hidden="true"/><span className="travel-lettering">本日搭配</span></span></h2>
-   <ol className="travel-checklist">{c.items.map((item,i)=><li key={item.category+'-'+i}><span className="travel-checklayer">{item.detail}</span><div><strong>{item.name}</strong></div></li>)}</ol>
-   {warmth&&<p className="travel-warmth">{warmth}</p>}
+   <ol className="travel-checklist" aria-live="polite">{c.items.map((item,i)=><li key={item.category+'-'+i}><Garment key={item.category} item={item}/><div><strong title={item.name}>{item.name}</strong><small>{item.detail}</small></div></li>)}</ol>
+   {warmth&&<div className="comfort"><b>温暖舒适度</b><span aria-label={closeness+' / 5'}>{[1,2,3,4,5].map(n=><i key={n} className={n<=closeness?'filled':''}/>)}</span><small>{warmth}</small></div>}
    {d.response&&<button type="button" className="travel-feedback" ref={feedbackButton} onClick={openFeedback} aria-expanded={feedbackSide==='back'} aria-controls="travel-note-feedback">穿着反馈 <ChevronRight size={24}/></button>}
    {d.guest&&<p className="travel-guest"><a href="/auth/login">登录</a>后使用自己的衣柜</p>}
    {d.raw&&<button id="travel-principles-button" className="travel-principles-link" type="button" onClick={()=>principlesRef.current?.showModal()}>推荐原理</button>}

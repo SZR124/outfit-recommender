@@ -1,24 +1,24 @@
-// Fit independent clothing images inside the actual suitcase's inner floor.
-// Coordinates are percentages of the raster. No box crosses another box.
-const priority={outer:0,mid:1,inner:2,bottom:3,accessory:4};
+// Percentages on a 790 × 861 artboard. Rows overlap intentionally:
+// the foreground fold covers the hem behind it, never the collar.
 export function packingLayout(items){
-  const output=Array(items.length);
-  const indexed=items.map((item,index)=>({item,index}));
-  const shoes=indexed.filter(x=>x.item.layer==='footwear');
-  const folded=indexed.filter(x=>x.item.layer!=='footwear').sort((a,b)=>(priority[a.item.layer]??5)-(priority[b.item.layer]??5));
-  const end=shoes.length?69:87;
-  const rows=Math.max(1,Math.ceil(folded.length/2));
-  const gap=1.6;
-  const h=(46-(rows-1)*gap)/rows;
-  for(let row=0;row<rows;row++){
-    const group=folded.slice(row*2,row*2+2);
-    // Perspective: the lower row can use more of the left edge.
-    const left=rows===1?22:22-(9*row/(rows-1));
-    const available=end-left;
-    const w=(available-(group.length-1)*gap)/Math.max(1,group.length);
-    group.forEach(({index},i)=>{output[index]={x:left+i*(w+gap),y:24+row*(h+gap),w,h}});
-  }
-  const sh=(42-(shoes.length-1)*gap)/Math.max(1,shoes.length);
-  shoes.forEach(({index},i)=>{output[index]={x:71,y:27+i*(sh+gap),w:16,h:sh}});
-  return output;
+  const priority=['outer','mid','inner','bottom','accessory'];
+  const all=items.map(({layer},index)=>({index,layer}));
+  const clothes=all.filter(c=>c.layer!=='footwear')
+    .sort((a,b)=>priority.indexOf(a.layer)-priority.indexOf(b.layer));
+  const shoes=all.filter(c=>c.layer==='footwear');
+  const slots=Array(items.length);
+  const rows=Math.ceil(clothes.length/2);
+  clothes.forEach(({index},i)=>{
+    const row=Math.floor(i/2), t=rows>1?row/(rows-1):0;
+    const single=i===clothes.length-1&&i%2===0;
+    slots[index]={
+      x:(single?33:i%2?54:16)-9*t,
+      y:(rows===1?30:25)+21*t+(i%2)*3,
+      w:single?52:43, h:47,z:row+1
+    };
+  });
+  shoes.forEach(({index},i)=>{
+    slots[index]={x:54+42*i/shoes.length,y:74,w:42/shoes.length,h:22,z:10};
+  });
+  return slots;
 }

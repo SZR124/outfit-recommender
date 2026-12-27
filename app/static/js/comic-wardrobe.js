@@ -62,22 +62,124 @@
     })
   });
 
-  // Browse a single row of clothes inside the actual illustrated rail.
-  // All items stay in the accessible DOM; a swipe, trackpad or labeled button
-  // scrolls to the next complete set without cutting a second row in half.
-  const shelfStatus=document.querySelector('#comicShelfStatus'),shelfButtons=[...shell.querySelectorAll('[data-shelf-delta]')];
-  const lists=[...shell.querySelectorAll('.layer-panel .list')];
-  function activeList(){return lists.find(list=>!list.closest('.layer-panel').hidden)||lists[0]}
-  function shelfUpdate(){
-    const list=activeList();if(!list||!shelfStatus)return;
-    const cards=[...list.querySelectorAll('.comic-wardrobe-card')],bounds=list.getBoundingClientRect();
-    const visible=cards.map((card,i)=>({i,rect:card.getBoundingClientRect()})).filter(({rect})=>rect.right>bounds.left+2&&rect.left<bounds.right-2);
-    shelfStatus.textContent=visible.length?('第 '+(visible[0].i+1)+'–'+(visible.at(-1).i+1)+' 件 / 共 '+cards.length+' 件'):'共 '+cards.length+' 件';
-    shelfButtons.forEach(btn=>btn.disabled=Number(btn.dataset.shelfDelta)<0?list.scrollLeft<2:list.scrollLeft+list.clientWidth>=list.scrollWidth-2);
+  const info=shell.querySelector('#pieceInfo');
+  if(info){
+    const query=shell.querySelector('#findItem'), filter=shell.querySelector('#filterItems');
+    const overview=shell.querySelector('#overview'), actions=info.querySelector('#pieceActions');
+    const lists=[...shell.querySelectorAll('.layer-panel .list')];
+    const tabs=[...shell.querySelectorAll('.layer-tab')];
+    const cards=[...shell.querySelectorAll('.comic-wardrobe-card')];
+    const status=shell.querySelector('#comicShelfStatus'), arrows=[...shell.querySelectorAll('[data-shelf-delta]')];
+    const active=()=>lists.find(list=>!list.closest('.layer-panel').hidden);
+    const matching=list=>[...list.children].filter(c=>!c.hidden);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let selected=null, compact=false;
+    shell.querySelector('.find-clothes').hidden=false;
+    shell.classList.add('room');
+    info.hidden=false;
+    function choose(card){
+      if(selected){
+        selected.querySelector('.pick').setAttribute('aria-pressed','false');
+        selected.querySelector('.item-name').append(actions.querySelector('details'));
+        selected.append(actions.querySelector('.item-actions'));
+      }
+      selected=card;
+      info.querySelector('dl').hidden=!card;
+      info.querySelector('h3').textContent=card?card.dataset.name:'没有匹配衣物';
+      if(!card)return;
+      const d=card.dataset;
+      card.querySelector('.pick').setAttribute('aria-pressed','true');
+      const values=[d.kind+' · '+d.category,d.tier,d.props.trim()||'—',card.classList.contains('is-off')?'已停用':'已启用'];
+      info.querySelectorAll('dd').forEach((dd,i)=>dd.textContent=values[i]);
+      actions.append(card.querySelector('details'),card.querySelector('.item-actions'));
+      actions.querySelector('summary').textContent='编辑衣物';
+      try {sessionStorage.setItem('journal-piece',d.key)} catch {}
+    }
+    function update(){
+      const list=active();if(!list)return;
+      const items=matching(list);
+      const box=list.getBoundingClientRect();
+      // The rail and grid use uniform cells. Measure one cell per scroll,
+      // independent of the number of pieces in this category.
+      const cell=items[0]?.getBoundingClientRect();
+      const columns=cell?.width?Math.round(box.width/cell.width):1;
+      const first=cell&&cell.height&&cell.width?(compact?Math.floor((list.scrollTop+1)/cell.height)*columns:Math.floor((list.scrollLeft+1)/cell.width)):0;
+      const rows=compact&&cell?.height?Math.round(box.height/cell.height):1;
+      const range=items.length?(first+1)+'–'+Math.min(items.length,first+columns*rows)+' / '+items.length:'0 / 0';
+      if(status.textContent!==range)status.textContent=range;
+      const edge=compact?list.scrollTop:list.scrollLeft;
+      arrows[0].disabled=edge<2;
+      arrows[1].disabled=edge+2>=(compact?list.scrollHeight-list.clientHeight:list.scrollWidth-list.clientWidth);
+    }
+    function reveal(card){
+      if(!card)return;
+      card.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
+    }
+    function refresh(restore=false){
+      const list=active();if(!list)return;
+      const items=matching(list);
+      let preferred;
+      if(restore)try{preferred=sessionStorage.getItem('journal-piece')}catch{}
+      choose(items.find(c=>c.dataset.key===preferred)||items.find(c=>c===selected)||items[0]);
+      if(restore&&preferred)reveal(selected);
+      update();
+    }
+    cards.forEach(card=>{
+      const pick=document.createElement('button');
+      pick.type='button';pick.className='pick';pick.setAttribute('aria-pressed','false');
+      pick.title=card.dataset.name;pick.setAttribute('aria-label',card.dataset.name+(card.classList.contains('is-off')?'，已停用':''));
+      pick.append(card.querySelector('.thumbnail'),card.querySelector('.nick-view'));
+      card.prepend(pick);
+      pick.onclick=()=>choose(card);
+      pick.onkeydown=e=>{
+        const items=matching(card.parentElement),i=items.indexOf(card);
+        const to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:items.length-1}[e.key];
+        if(to===undefined)return;
+        e.preventDefault();if(!items[to])return;
+        choose(items[to]);items[to].querySelector('button').focus({preventScroll:true});reveal(items[to]);
+      };
+    });
+    function narrow(){
+      const key=query.value.trim().toLocaleLowerCase();
+      for(const c of cards){
+        c.hidden=!(c.dataset.name+' '+c.dataset.category).toLocaleLowerCase().includes(key)||
+          (!!filter.value&&c.classList.contains('is-off')!==(filter.value==='no'));
+      }
+      lists.forEach((list,i)=>{
+        const n=matching(list).length;
+        tabs[i].querySelector('.n').textContent=n;
+        list.scrollTo(0,0);
+      });
+      const first=lists.findIndex(l=>matching(l).length);
+      if(first>=0&&!matching(active()).length)tabs[first].click();
+      refresh();
+    }
+    query.oninput=filter.onchange=narrow;
+    overview.onclick=()=>{
+      compact=!compact;shell.classList.toggle('compact',compact);
+      overview.setAttribute('aria-pressed',String(compact));
+      overview.textContent=compact?'挂架视图':'紧凑总览';
+      reveal(selected);update();
+    };
+    arrows.forEach(b=>b.onclick=()=>{
+      const list=active(),dir=Number(b.dataset.shelfDelta);
+      list.scrollBy({left:compact?0:dir*list.clientWidth,top:compact?dir*list.clientHeight:0,behavior:reduced.matches?'instant':'smooth'});
+    });
+    const observer=new MutationObserver(()=>refresh());
+    lists.forEach(list=>{
+      list.addEventListener('scroll',update,{passive:true});
+      list.addEventListener('scrollend',()=>{
+        if(list!==active()||!selected||compact||activeEdit)return;
+        const box=list.getBoundingClientRect(), current=selected.getBoundingClientRect();
+        if(current.right<=box.left+2||current.left>=box.right-2){
+          const next=matching(list)[Math.round(list.scrollLeft/current.width)];
+          if(next)choose(next);
+        }
+      });
+      observer.observe(list.closest('.layer-panel'),{attributes:true,attributeFilter:['hidden']});
+    });
+    addEventListener('resize',update);requestAnimationFrame(()=>refresh(true));
   }
-  lists.forEach(list=>list.addEventListener('scroll',shelfUpdate,{passive:true}));
-  shelfButtons.forEach(btn=>btn.onclick=()=>{const list=activeList();if(list)list.scrollBy({left:Number(btn.dataset.shelfDelta)*list.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
-  shell.querySelectorAll('.layer-tab').forEach(tab=>tab.addEventListener('click',()=>requestAnimationFrame(shelfUpdate)));
-  addEventListener('resize',shelfUpdate);requestAnimationFrame(shelfUpdate);
+
   if(image)image.onerror=()=>{if(!image.src.endsWith('empty-hanger.webp'))image.src='/static/img/travel/empty-hanger.webp'};
 })();

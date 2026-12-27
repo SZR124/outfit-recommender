@@ -6,8 +6,15 @@
 
 <section class="comic-wardrobe" aria-labelledby="closet-title">
 <div class="comic-wardrobe-header">
-  <div><h2 id="closet-title">我的衣柜 <span>{{ total }} 件</span></h2><p>整理好常穿的衣物，出门就更方便。</p></div>
-  <div class="comic-wardrobe-header-actions"><button type="button" class="btn btn-primary comic-open-wardrobe" data-open-wardrobe>＋ 添加衣物</button>{% if total > 0 %}<a href="{{ url_for('main.index') }}" class="comic-wardrobe-home">查看今日推荐</a>{% endif %}</div>
+  <div><h2 id="closet-title">我的衣柜 <span>共 {{ total }} 件</span></h2></div>
+  {% if total %}
+  <div class="find-clothes" hidden>
+    <input type="search" id="findItem" placeholder="搜索衣物" aria-label="按类别或备注搜索衣物" maxlength="60">
+    <select id="filterItems" aria-label="筛选衣物状态"><option value="">全部状态</option><option value="yes">已启用</option><option value="no">已停用</option></select>
+    <button type="button" id="overview" aria-pressed="false">紧凑总览</button>
+  </div>
+  {% endif %}
+  <div class="comic-wardrobe-header-actions"><button type="button" class="btn btn-primary comic-open-wardrobe" data-open-wardrobe>＋ 添加衣物</button></div>
 </div>
 
 {% if total == 0 %}
@@ -187,7 +194,10 @@
           <ul class="list">
             {% for it in items %}
 
-            <li class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}">
+            <li data-key="{{ it.id }}" data-name="{{ it.name }}" data-category="{{ it.category }}"
+                data-kind="{{ LAYER_LABELS[layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
+                data-props="{{ '防风' if it.windproof }} {{ '防水' if it.waterproof }}"
+                class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}">
               {% set comic_art = 'img/travel/garments/' ~ it.category|replace('/', '-') ~ '.webp' %}
               {% if has_local_asset(comic_art) %}<img class="thumbnail" loading="lazy" alt="" src="{{ url_for('static', filename=comic_art) }}">{% else %}<img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>{% endif %}
               <div class="garment-info">
@@ -287,6 +297,11 @@
         {% endif %}
       {% endfor %}
       </div>
+      <aside id="pieceInfo" hidden aria-label="单品详情">
+        <h3 aria-live="polite"></h3>
+        <dl><dt>分类</dt><dd></dd><dt>厚度</dt><dd></dd><dt>属性</dt><dd></dd><dt>状态</dt><dd></dd></dl>
+        <div id="pieceActions"></div>
+      </aside>
       <div class="comic-shelf-nav" aria-label="衣柜内浏览">
         <button type="button" data-shelf-delta="-1" aria-label="上一组衣物">‹</button>
         <span id="comicShelfStatus" aria-live="polite"></span>
@@ -302,5 +317,5 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/wardrobe_tier.js', v=config.ASSET_V) }}"></script>
-<script src="{{ url_for('static', filename='js/comic-wardrobe.js', v=config.ASSET_V ~ '-comic5') }}" defer></script>
+<script src="{{ url_for('static', filename='js/comic-wardrobe.js', v=config.ASSET_V ~ '-journal') }}" defer></script>
 {% endblock %}
