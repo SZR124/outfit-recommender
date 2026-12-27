@@ -8,7 +8,7 @@
                       city=request.args.get('city'), occasion=request.args.get('occasion')) %}
 {% set code = day_data.weather_code if day_data else -1 %}
 {% set sky = 'snow' if code in [71,73,75,77,85,86] else 'rain' if code >= 51 else 'sun' if code in [0,1] else 'cloud' %}
-<section class="sky" data-sky="{{ sky }}" aria-label="天气与活动">
+<section class="sky" data-travel-date="{{ day_data.date if day_data else '' }}" data-sky="{{ sky }}" aria-label="天气与活动">
   <div class="sky-controls">
     <div class="loc-wrap">
       <button type="button" class="loc-toggle" id="locToggle" aria-expanded="false"
@@ -131,13 +131,14 @@
   {{ c['items'][:2]|map(attribute='category')|join('配') }}
 {%- endmacro %}
 {% macro piece(it) %}
-  <img alt="" data-garment="{{ it.layer }}" data-id="{{ it.item_id }}"
+  <img alt="" data-garment="{{ it.layer }}" data-id="{{ it.item_id }}" data-category="{{ it.category }}"
        {% if it.category in ['风衣','大衣','冲锋衣','厚羽绒服'] %}data-cut="long"{% elif it.category in ['靴子','雪地靴'] %}data-cut="boot"{% endif %}
        {{ source(it.category) }}>
 {% endmacro %}
 <form method="post" action="{{ url_for('recommend.feedback') }}" id="fb">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="rec_id" value="{{ r.rec_id or '' }}">
+  <div id="travel-root" data-is-guest="{{ 'true' if r.is_guest else 'false' }}" data-wardrobe-count="{{ r.wardrobe_count }}"></div>
   {% set first = r.candidates[0] %}
   {% set pieces = r.candidates|map(attribute='items')|sum(start=[]) %}
   <div class="spread" id="outfitArea">
@@ -274,5 +275,12 @@
   </div>
 </form>
 {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if has_local_asset('travel-ui/diary.js') %}
+<link rel="stylesheet" href="{{ url_for('static', filename='travel-ui/main.css', v=config.ASSET_V ~ '-travel4') }}">
+<script type="module" src="{{ url_for('static', filename='travel-ui/diary.js', v=config.ASSET_V ~ '-travel4') }}"></script>
 {% endif %}
 {% endblock %}
