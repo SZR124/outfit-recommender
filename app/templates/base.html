@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbf8f0">
   <meta name="description" content="基于 PMV 热舒适模型与个人衣柜的智能着装推荐系统。">
-  <link rel="icon" type="image/svg+xml"
-        href="{{ url_for('static', filename='img/favicon.svg', v=config.ASSET_V) }}">
+  <link rel="icon" type="image/png"
+        href="{{ url_for('static', filename='img/zero-favicon.png', v=config.ASSET_V) }}">
 
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
@@ -16,7 +16,7 @@
       if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/lookbook.css', v=config.ASSET_V ~ '-lookbook7') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/lookbook.css', v=config.ASSET_V ~ '-lookbook8') }}">
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要内容</a>
@@ -24,10 +24,8 @@
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="{{ url_for('main.index') }}">
-      <svg class="brand-mark" viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M15 12a5 5 0 1 1 5 5v3L4 29q-3 3 1 3h30q4 0 1-3l-16-9"/>
-        <path d="M31 9h7m-3.5-3.5v7"/>
-      </svg>
+      <img class="brand-mark" src="{{ url_for('static', filename='img/zero-boat.webp', v=config.ASSET_V) }}"
+           width="34" height="34" alt="" aria-hidden="true">
       <span>穿搭日刊</span>
     </a>
 

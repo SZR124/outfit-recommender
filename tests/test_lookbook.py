@@ -76,3 +76,25 @@ def test_missing_webp_selects_svg():
                                                    has_local_asset=lambda name: False):
         source = app.jinja_env.get_template("_garment.html").module.source("薄夹克")
         assert ".svg" in source and ".webp" not in source
+
+
+def test_zero_brand_shared_by_auth_and_recommendation():
+    app = create_app()
+    day = DailySummary(date="2026-03-01", ta_mean=18, ta_max=21, ta_min=15,
+                       weather_code=1, wind_speed=2)
+    w = day.to_weather("测试市")
+    w.today_daily = day
+    with patch("app.routes.main.get_weather_cached", return_value=w):
+        with app.test_client() as client:
+            for path in ("/", "/auth/login", "/auth/register"):
+                page = client.get(path)
+                assert page.status_code == 200
+                html = page.get_data(as_text=True)
+                assert "穿搭日刊" in html
+                assert "img/zero-boat.webp" in html
+                assert "img/zero-favicon.png" in html
+            for path, mime in (("/static/img/zero-boat.webp", "image/webp"),
+                               ("/static/img/zero-favicon.png", "image/png")):
+                asset = client.get(path)
+                assert asset.status_code == 200
+                assert asset.content_type == mime
