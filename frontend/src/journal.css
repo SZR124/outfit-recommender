@@ -5,7 +5,7 @@
 .case-interior {position:absolute;inset:0;clip-path:polygon(26% 22%,99% 25%,94% 44%,86% 65%,84% 67%,80% 67%,9% 62%,5% 61%,5% 58%)}
 .travel-case .packed {position:absolute;max-width:none;max-height:none;object-fit:contain;object-position:top center;filter:drop-shadow(3px 7px 4px #20101a88);animation:none;transform:rotate(5deg) skewX(-10deg) scaleY(.86);transform-origin:center top}
 .travel-case .shoes {transform:rotate(24deg);transform-origin:center;object-position:center;filter:drop-shadow(3px 5px 3px #27142388)}
-.travel-case .travel-tag {left:58%;top:73%;width:10%;height:12%;writing-mode:horizontal-tb;transform:translateX(-50%) rotate(15deg);font:600 clamp(12px,1.35vw,24px)/1.05 var(--comic-display);white-space:normal;overflow-wrap:anywhere}
+.travel-case .travel-tag {left:58%;top:73%;width:10%;height:12%;writing-mode:vertical-rl;text-orientation:upright;transform:translateX(-50%) rotate(15deg);font:600 clamp(9px,2.5vw,18px)/1 var(--comic-display);white-space:nowrap;overflow:hidden;overflow-wrap:normal;letter-spacing:.02em}
 .travel-hero .travel-selector {position:absolute;left:36.8%;top:13.2%;width:51.4%;height:7.2%;padding:0;margin:0;display:flex;justify-content:space-between;align-items:stretch;transform:rotate(2deg);z-index:6}
 .travel-selector button.travel-select-option {background:transparent;border:none;padding:0;min-width:0;width:26.5%;min-height:0;line-height:1.1;font:600 clamp(14px,1.5vw,27px) var(--comic-display);border-radius:18%;box-shadow:none}
 .travel-selector .travel-select-option[aria-pressed=true] {background:url('../img/travel/brush-yellow.webp') center/100% 95% no-repeat;text-decoration:underline;text-underline-offset:4px}

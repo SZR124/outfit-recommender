@@ -37,6 +37,11 @@ with sync_playwright() as p:
   page.goto(url+'/?activity=walking',wait_until='networkidle')
   page.wait_for_selector('.travel-diary[data-ready=true]')
   page.reload(wait_until='networkidle')
+  # The location tag is printed vertically in both the desktop and phone scene.
+  tag=page.locator('.travel-case .travel-tag')
+  assert tag.inner_text()=='义乌市'
+  assert tag.evaluate('(el)=>getComputedStyle(el).writingMode')=='vertical-rl','location tag must read vertically'
+  assert tag.evaluate('(el)=>getComputedStyle(el).textOrientation')=='upright','city characters must remain upright'
   assert page.locator('.travel-options').count()==0,'old duplicate bottom cards remain'
   assert page.locator('.travel-info').count()==0,'old technical bottom block remains'
   assert page.locator('.travel-selector .travel-select-option').count()>=1,'missing suitcase selector'
