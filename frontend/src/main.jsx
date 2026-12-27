@@ -2,6 +2,7 @@ import React,{useState,useLayoutEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {MapPin,Plane,CloudSun,Sun,CloudRain,CloudSnow,Cloud,Footprints,Bike,House,Mountain,ChevronRight,Check,UserRound} from 'lucide-react';
 import './main.css';
+import {packingLayout} from './packing.mjs';
 const qs=(s,r=document)=>r.querySelector(s);
 const all=(s,r=document)=>[...r.querySelectorAll(s)];
 const read=(e)=>e?.textContent.trim()||'';
@@ -82,7 +83,7 @@ function DateLabel({date}) {
 }
 function Diary({data:d}){
  const [selected,setSelected]=useState(Math.max(0,all('input[name=chose_index]').findIndex(r=>r.checked)));
- const locRef=useRef(null),feedbackRef=useRef(null),infoRef=useRef(null);
+ const locRef=useRef(null),feedbackRef=useRef(null),principlesRef=useRef(null),principlesBody=useRef(null);
  const feedbackHeading=useRef(null),feedbackButton=useRef(null);
  const [feedbackSide,setFeedbackSide]=useState('front');
  const [feedbackState,setFeedbackState]=useState('idle');
@@ -99,16 +100,14 @@ function Diary({data:d}){
   locRef.current.append(d.loc,d.status);
   const cityToggle=qs('.loc-toggle',d.loc);if(cityToggle){cityToggle.setAttribute('aria-label','选择城市：'+d.city);cityToggle.title='当前：'+d.city+'，点击切换城市';}
   if(d.response&&feedbackRef.current){feedbackRef.current.append(d.response);d.response.open=true;const summary=qs('summary',d.response);if(summary)summary.hidden=true;}
-  if(d.guestNode)infoRef.current.append(d.guestNode);
-  if(d.raw)infoRef.current.append(d.raw);
-  for(const tip of d.tips)infoRef.current.append(tip);
+  if(d.raw&&principlesBody.current){principlesBody.current.append(d.raw);d.raw.open=true;const summary=qs('summary',d.raw);if(summary)summary.hidden=true;}
   document.body.classList.add('travel-ready');
   if(document.fonts){document.fonts.load('24px LeeeafHei','穿搭日刊出发日记本日搭配').then(faces=>{if(faces.length&&document.fonts.check('24px LeeeafHei','穿搭日刊'))document.body.classList.add('travel-ink-font')}).catch(()=>{});}
   const restore=()=>setSelected(Math.max(0,all('input[name=chose_index]').findIndex(r=>r.checked)));
   window.addEventListener('pageshow',restore);
   return ()=>window.removeEventListener('pageshow',restore);
  },[]);
- function choose(i){setSelected(i);const r=all('input[name=chose_index]')[i]; if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}}
+ function choose(i){if(i<0||i>=d.looks.length||posting.current)return;setSelected(i);const r=all('input[name=chose_index]')[i]; if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}}
  React.useEffect(()=>{
   if(!d.response||!d.legacy)return;
   const form=d.legacy;
@@ -150,15 +149,10 @@ function Diary({data:d}){
  },[feedbackSide]);
  function openFeedback(){if(!d.response||posting.current)return;hasOpened.current=true;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('back');}
  function closeFeedback(){if(posting.current)return;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('front');}
- const hasOuter=c.items.some(x=>x.layer==='outer'),hasMid=c.items.some(x=>x.layer==='mid');
- const styleSlots=[{left:'9%',top:'9%',width:'50%',height:'42%'},{left:'49%',top:'15%',width:'35%',height:'38%'},{left:'5%',top:'43%',width:'48%',height:'31%'},{left:'48%',top:'44%',width:'33%',height:'30%'},{left:'75%',top:'31%',width:'18%',height:'42%'}];
- function slot(item,i){
-  if(item.layer==='footwear')return {...styleSlots[4],transform:'rotate(7deg)'};
-  if(item.layer==='bottom')return {...styleSlots[3],...(!hasMid?{left:'52%',top:'33%',width:'31%',height:'40%'}:{}),transform:'rotate(6deg)'};
-  if(item.layer==='outer')return {...styleSlots[0],...(hasMid?{}:{left:'8%',top:'9%',width:'64%',height:'48%'}) ,transform:'rotate(-5deg)'};
-  if(item.layer==='mid')return {...(hasOuter?styleSlots[1]:{...styleSlots[0],width:'57%'}),transform:'rotate(8deg)'};
-  return {...styleSlots[2],...(!hasOuter&&!hasMid?{top:'20%',height:'48%',width:'52%'}:{}),transform:'rotate(-4deg)'};
- }
+ const slots=packingLayout(c.items);
+ const selectedDiff=selected===0?[]:outfitDifference(d.looks[0],c);
+ const warmth=clo.length>=2&&clo[1]>0?(clo[0]+0.12<clo[1]?'天气偏冷，现有搭配可能不够保暖。':clo[0]-0.25>clo[1]?'活动时可能偏暖，可以适当减层。':'这套搭配接近今天的保暖需求。'):null;
+ function slot(i){const r=slots[i];return {left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%'}}
  return <div className="travel-diary" data-ready="true" data-weather={d.sky}>
  <div className="travel-top">
   <aside className="travel-left">
@@ -176,20 +170,25 @@ function Diary({data:d}){
   </aside>
   <section className="travel-hero" aria-label={c.title}>
    <div className="travel-case"><img alt="" className="travel-suitcase" src={assets+'suitcase.webp'}/>
-   {c.items.map((item,i)=><Garment key={selected+'-'+item.category+'-'+i} item={item} className="packed" style={{...slot(item,i),'--pack-delay':(i*48)+'ms'}}/>)}
+   {c.items.map((item,i)=><Garment key={selected+'-'+item.category+'-'+i} item={item} className="packed" style={{...slot(i),'--pack-delay':(i*22)+'ms'}}/>)}
     <span className="travel-tag" title={d.city} aria-label={d.city}>{Array.from(d.city).length>5?Array.from(d.city).slice(0,4).join('')+'…':d.city}</span>
    </div>
-   <div className="travel-extra-art" aria-hidden="true"></div>
-   <div className="travel-capt"><small>AI 类别插画 · 基于{d.guest?'系统预置':'你的'}衣柜 {d.count} 件</small></div>
+   <div className="travel-selector" aria-label="行李箱搭配切换">
+    <div className="travel-selector-row"><button type="button" className="travel-select-arrow" aria-label="上一套搭配" disabled={selected===0||posting.current} onClick={()=>choose(selected-1)}>‹</button>
+    <div className="travel-select-track" role="group" aria-label="搭配方案">{d.looks.map((look,i)=><button type="button" className="travel-select-option" key={i} aria-pressed={selected===i} disabled={posting.current} onClick={()=>choose(i)} title={look.title} aria-label={'方案 '+(i+1)+' '+look.title}>{String(i+1).padStart(2,'0')}</button>)}</div>
+    <button type="button" className="travel-select-arrow" aria-label="下一套搭配" disabled={selected===d.looks.length-1||posting.current} onClick={()=>choose(selected+1)}>›</button></div>
+    <p className="travel-select-caption" aria-live="polite">{selected===0?'推荐搭配':selectedDiff.length?selectedDiff.map(changeText).join(' · '):'备选搭配'}<span>{selected+1}/{d.looks.length}</span></p>
+   </div>
+   <div className="travel-capt"><small>类别插画 · {d.guest?'系统预置':'你的'}衣柜 {d.count} 件</small></div>
   </section>
   <aside className="travel-notebook" data-side={feedbackSide} aria-label="本日搭配与穿着反馈">
    <div className="travel-note-face travel-note-front" aria-hidden={feedbackSide!=='front'} inert={feedbackSide!=='front'}>
    <h2><span><img src={assets+'title-outfit.webp'} alt="" aria-hidden="true"/><span className="travel-lettering">本日搭配</span></span></h2>
-   <ol className="travel-checklist">{c.items.map((item,i)=><li key={item.category+'-'+i}><span className="travel-checklayer">{item.detail}</span><div><strong>{item.name}</strong></div><small>{item.clo}</small></li>)}</ol>
-   <div className="travel-comfort"><div className="travel-comfort-line"><b>热阻接近度</b><span className="comfort-dots" title="点数按搭配热阻与目标热阻的相对差距取整，非满意率" aria-label={closeness===null?'暂无估计':'热阻接近度约 '+String(closeness)+'/5'}>{Array.from({length:5},(_,i)=><span key={i} className={'comfort-dot'+(closeness!==null&&i<closeness?' filled':'')}/>)}</span></div><span className="comfort-note">{c.total.replace('搭配热阻','').replace('目标热阻','目标')}</span></div>
+   <ol className="travel-checklist">{c.items.map((item,i)=><li key={item.category+'-'+i}><span className="travel-checklayer">{item.detail}</span><div><strong>{item.name}</strong></div></li>)}</ol>
+   {warmth&&<p className="travel-warmth">{warmth}</p>}
    {d.response&&<button type="button" className="travel-feedback" ref={feedbackButton} onClick={openFeedback} aria-expanded={feedbackSide==='back'} aria-controls="travel-note-feedback">穿着反馈 <ChevronRight size={24}/></button>}
-   {d.guest&&<div className="travel-guest">登录后按自己的衣柜搭配</div>}
-   {c.remark&&<p className="travel-remark">{c.remark}</p>}
+   {d.guest&&<p className="travel-guest"><a href="/auth/login">登录</a>后使用自己的衣柜</p>}
+   {d.raw&&<button id="travel-principles-button" className="travel-principles-link" type="button" onClick={()=>principlesRef.current?.showModal()}>推荐原理</button>}
    {feedbackState==='confirmed'&&<div className="travel-stamp" role="status"><Check size={18} aria-hidden="true"/><span>反馈已记录</span><small>{feedbackMessage}</small></div>}
    </div>
    {d.response&&<div className="travel-note-face travel-note-back" id="travel-note-feedback" aria-hidden={feedbackSide!=='back'} inert={feedbackSide!=='back'} onKeyDown={e=>{if(e.key==='Escape'&&!posting.current)closeFeedback()}}>
@@ -200,8 +199,7 @@ function Diary({data:d}){
    </div>}
   </aside>
  </div>
- <div className="travel-options" aria-label="切换搭配方案" role="group">{d.looks.map((look,i)=><OptionCard key={i} look={look} index={i} base={c} current={i===selected} choose={choose}/>)}</div>
- <div className="travel-info" ref={infoRef}></div>
+ {d.raw&&<dialog ref={principlesRef} className="travel-principles-dialog" id="travel-principles-dialog" aria-labelledby="travel-principles-heading"><div className="travel-principles-heading"><h2 id="travel-principles-heading">推荐原理</h2><button type="button" onClick={()=>principlesRef.current?.close()} aria-label="关闭推荐原理">关闭</button></div><p>以下为原始推荐模型及天气数据，仅供深入了解。</p><div ref={principlesBody}></div></dialog>}
  </div>
 }
 const d=sourceData();if(d)createRoot(d.root).render(<Diary data={d}/>);

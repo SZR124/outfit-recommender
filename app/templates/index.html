@@ -280,7 +280,7 @@
 
 {% block scripts %}
 {% if has_local_asset('travel-ui/diary.js') %}
-<link rel="stylesheet" href="{{ url_for('static', filename='travel-ui/main.css', v=config.ASSET_V ~ '-travel4') }}">
-<script type="module" src="{{ url_for('static', filename='travel-ui/diary.js', v=config.ASSET_V ~ '-travel4') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='travel-ui/main.css', v=config.ASSET_V ~ '-travel5-home') }}">
+<script type="module" src="{{ url_for('static', filename='travel-ui/diary.js', v=config.ASSET_V ~ '-travel5-home') }}"></script>
 {% endif %}
 {% endblock %}

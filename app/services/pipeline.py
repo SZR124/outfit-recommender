@@ -16,6 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from sqlalchemy.orm import joinedload
+
 import config as config_module
 from app.models import Recommendation, WardrobeItem
 from app.services import calibrator
@@ -237,6 +239,7 @@ def build_recommendation(
     else:
         items = (
             session.query(WardrobeItem)
+            .options(joinedload(WardrobeItem.category))
             .filter_by(user_id=user.id, active=True)
             .all()
         )
@@ -248,10 +251,7 @@ def build_recommendation(
                 offset = max((by_item[it.id].delta for it in combo if it is not None), key=abs)
                 return resolve_target(target_ml, offset)
 
-        thresholds = {
-            k: calibrator.accessory_threshold(session, user.id, k)
-            for k in calibrator.DEFAULT_ACCESSORY_THRESHOLDS
-        }
+        thresholds = calibrator.accessory_thresholds(session, user.id)
 
     # 最终目标 = ML 修正后的基线 + 个人体感偏移，并夹到物理可行区间
     # （下限的必要性见 MIN_TARGET_CLO 的说明）

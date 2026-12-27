@@ -547,27 +547,31 @@ DEFAULT_ACCESSORY_THRESHOLDS: dict[str, float] = {
 }
 
 
-def accessory_threshold(session, user_id: int, kind: str) -> float:
-    """
-    返回某用户某类配件的实际触发阈值（默认值 + 个性化偏移）。
+def accessory_thresholds(session, user_id: int, kinds=None) -> dict[str, float]:
+    """Read all requested accessory parameters at once without creating rows.
 
-    这里刻意不调用 get_param，因为它会在参数行缺失时**创建**零值行，
-    而本函数处于读路径上，不应产生写副作用（否则每个用户第一次打开
-    首页就会多出三行 scarf/hat/gloves）。
-
-    但夹紧逻辑必须与 get_param 保持一致，故共用 _clamp_delta。
-    早先的实现自行 query 且不做夹紧，实测把 delta 人工置为 999 后，
-    阈值被算成 1009℃ 而非夹到 LOCAL_PART_MAX 上限。
+    Keep the previous body-part alias, sample count, default value and
+    clamping semantics exactly; only the number of SELECTs changes.
     """
-    # 表单按身体部位记录反馈；推荐引擎按配件名查询。优先使用已有部位记录。
-    scope = {"scarf": "neck", "gloves": "hands"}.get(kind, kind)
-    base = DEFAULT_ACCESSORY_THRESHOLDS.get(kind, 10.0)
+    kinds = tuple(DEFAULT_ACCESSORY_THRESHOLDS if kinds is None else kinds)
+    if not kinds:
+        return {}
+    scopes = {kind: {"scarf": "neck", "gloves": "hands"}.get(kind, kind)
+              for kind in kinds}
+    keys = set(kinds) | set(scopes.values())
     rows = session.query(UserParam).filter(
         UserParam.user_id == user_id, UserParam.level == LEVEL_ACCESSORY,
-        UserParam.scope_key.in_((scope, kind)), UserParam.sample_count > 0,
-    )
+        UserParam.scope_key.in_(keys), UserParam.sample_count > 0,
+    ).all()
     by_scope = {row.scope_key: row for row in rows}
-    row = by_scope.get(scope) or by_scope.get(kind)
-    if row is None:
-        return base
-    return base + _clamp_delta(row.delta, LEVEL_ACCESSORY)
+    values = {}
+    for kind in kinds:
+        base = DEFAULT_ACCESSORY_THRESHOLDS.get(kind, 10.0)
+        row = by_scope.get(scopes[kind]) or by_scope.get(kind)
+        values[kind] = base if row is None else base + _clamp_delta(row.delta, LEVEL_ACCESSORY)
+    return values
+
+
+def accessory_threshold(session, user_id: int, kind: str) -> float:
+    """Return one threshold using the same alias and clamp rules as the batch."""
+    return accessory_thresholds(session, user_id, (kind,))[kind]
