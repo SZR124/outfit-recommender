@@ -34,7 +34,7 @@
            aria-label="选择城市" hidden>
         <div class="loc-sheet-head">
           <span class="loc-sheet-grip" aria-hidden="true"></span>
-          <span class="loc-sheet-title">选择城市</span>
+          <span class="loc-sheet-title"><img class="loc-map-art" src="{{ url_for('static', filename='img/travel/map-fold.webp') }}" alt="" aria-hidden="true">选择城市</span>
           <button type="button" class="btn btn-xs btn-quiet loc-sheet-close"
                   id="locCloseBtn" aria-label="关闭城市选择">关闭</button>
         </div>
@@ -66,8 +66,7 @@
           </button>
           <div class="loc-hint" id="locGeoHint" hidden></div>
           <div class="loc-note">
-            浏览器定位需要你授权。若以非 HTTPS 的局域网地址访问，
-            浏览器会禁用定位功能，此时请使用上方城市选择。
+            仅在你授权后获取位置，也可以直接搜索城市。
           </div>
         </div>
 
@@ -104,7 +103,8 @@
   {% endif %}
 </section>
 {% if error or not day_data %}
-<section class="state-shell">
+<section class="state-shell comic-state comic-state-inline">
+  <img class="comic-state-art" src="{{ url_for('static', filename='img/travel/map-fold.webp') }}" alt="" aria-hidden="true">
   <h2>无法获取气象数据</h2>
   <p>{{ error or '暂时没有天气摘要' }}</p>
   <a class="btn btn-primary" href="{{ request.full_path.rstrip('?') }}">重试</a>
@@ -122,7 +122,7 @@
 {% endif %}
 
 {% if not r.candidates %}
-<section class="state-shell"><h2>未能生成搭配建议</h2>
+<section class="state-shell comic-state comic-state-inline"><img class="comic-state-art" src="{{ url_for('static', filename='img/travel/empty-hanger.webp') }}" alt="" aria-hidden="true"><h2>行李还没收拾好</h2>
   <p>{{ r.gap_hint or '请检查衣柜数据是否完整' }}</p>
   {% if not r.is_guest %}<a class="btn btn-primary" href="{{ url_for('wardrobe.index') }}">去完善衣柜</a>{% endif %}
 </section>

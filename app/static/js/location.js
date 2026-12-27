@@ -258,10 +258,10 @@
     activeIndex = -1;
 
     if (suffix) {
-      note('在线地名库不含「' + suffix + '」后缀，已按去掉后缀的名称检索', 'loc-degraded');
+      note('已按相近地名搜索，请核对省市。', 'loc-degraded');
     }
     if (degraded) {
-      note('在线检索不可用，以下为内置城市表结果', 'loc-degraded');
+      note('网络搜索暂不可用，已使用本地城市表。', 'loc-degraded');
     }
 
     if (!list.length) {

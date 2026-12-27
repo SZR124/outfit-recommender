@@ -4,23 +4,23 @@
 
 {% block content %}
 
-<div class="sect" style="margin-top:0; margin-bottom:20px">
-  <span class="sect-label">我的衣柜</span>
-  <span class="tiny dim mono" >
-    共 {{ total }} 件{% if total < 3 %} · 至少需要内层、下装、鞋履各一件{% endif %}
-  </span>
+<section class="comic-wardrobe" aria-labelledby="closet-title">
+<div class="comic-wardrobe-header">
+  <div><h2 id="closet-title">我的衣柜 <span>{{ total }} 件</span></h2><p>整理好常穿的衣物，出门就更方便。</p></div>
+  <div class="comic-wardrobe-header-actions"><button type="button" class="btn btn-primary comic-open-wardrobe" data-open-wardrobe>＋ 添加衣物</button>{% if total > 0 %}<a href="{{ url_for('main.index') }}" class="comic-wardrobe-home">查看今日推荐</a>{% endif %}</div>
 </div>
 
 {% if total == 0 %}
-<div class="panel pad" style="margin-bottom:18px">
-  <div class="tech">快速开始</div>
-  <h2 style="font-size:21px; margin:12px 0 8px">先用一套模板衣柜打底</h2>
+<div class="comic-empty-start">
+  <div class="comic-empty-illustration"><img class="comic-empty-hanger" src="{{ url_for('static', filename='img/travel/empty-hanger.webp') }}" alt="" aria-hidden="true"></div>
+  <div class="comic-empty-guidance">
+  <h2>从一件衣物开始</h2>
   <p class="muted small" style="margin:0 0 20px">
-    选一套接近你日常穿着的模板，再调整单品。也可以<a href="#manual">手动添加衣物</a>。
+    直接添加衣物，或选一套模板作为起点。至少需要内层、下装和鞋履，才能获得完整搭配。
   </p>
-  <div class="grid g3">
+  <div class="comic-template-list">
     {% for key, tpl in templates.items() %}
-    <div class="cell" style="display:flex; flex-direction:column">
+    <div class="comic-template-row">
       <div style="font-size:16px; font-weight:550; margin-bottom:6px">{{ tpl.label }}</div>
       <div class="tiny dim" style="flex:1; margin-bottom:14px">{{ tpl.desc }}</div>
       <form method="post" action="{{ url_for('wardrobe.apply_template', key=key) }}"
@@ -34,18 +34,20 @@
     </div>
     {% endfor %}
   </div>
+  </div>
 </div>
 {% endif %}
 
-<div class="split-wide">
+<div class="split-wide comic-wardrobe-spread">
 
   <div>
     <div class="wardrobe-controls">
-    <details class="add-item" id="manual" {{ "open" if not total }}><summary>添加衣物</summary>
+    <details class="add-item comic-add-drawer" id="manual"><summary>添加衣物</summary>
     <div class="panel pad-sm" style="margin-bottom:14px">
 
       <form method="post" action="{{ url_for('wardrobe.add') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="comic-add-preview"><img id="wardrobePreview" src="{{ url_for('static', filename='img/travel/empty-hanger.webp') }}" alt="" aria-hidden="true"><span id="wardrobePreviewLabel">挑选一件衣物</span></div>
         <div class="field">
           <label class="label" for="categorySelect">类别</label>
           <select name="category_id" class="select" required id="categorySelect">
@@ -105,7 +107,7 @@
     </div>
 
     </details>
-    <details class="wardrobe-secondary-actions"><summary>补充模板与重置</summary>
+    {% if total > 0 %}<details class="wardrobe-secondary-actions"><summary>整理选项</summary>
 
     <div class="panel pad-sm raw-body" data-ak-fold="tpl">
       <div class="tech" style="margin-bottom:12px">补充模板</div>
@@ -144,20 +146,12 @@
       <button type="submit" class="ak-danger-row">重置衣柜</button>
     </form>
     {% endif %}
-    </details>
+    </details>{% endif %}
     </div>
   </div>
 
-  <div>
-    {% if total == 0 %}
-      <div class="panel pad">
-        <div class="empty">
-          <div class="big">◌</div>
-          衣柜还是空的<br>
-          <span class="tiny">请先套用模板或手动添加衣物</span>
-        </div>
-      </div>
-    {% else %}
+  <div class="comic-wardrobe-main">
+    {% if total > 0 %}
 
       <div class="layer-switch" id="layerSwitch">
 
@@ -193,9 +187,9 @@
           <ul class="list">
             {% for it in items %}
 
-            <li
-                {% if not it.active %}class="is-off"{% endif %}>
-              <img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>
+            <li class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}">
+              {% set comic_art = 'img/travel/garments/' ~ it.category|replace('/', '-') ~ '.webp' %}
+              {% if has_local_asset(comic_art) %}<img class="thumbnail" loading="lazy" alt="" src="{{ url_for('static', filename=comic_art) }}">{% else %}<img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>{% endif %}
               <div class="garment-info">
 
                 <div class="item-name">
@@ -266,7 +260,7 @@
                 <div class="item-meta">
 
                   {%- if it.nickname %}{{ it.category }} · {% endif -%}
-                  {{ '%.2f'|format(it.clo) }} clo
+                  {%- if it.has_tiers %}{{ TIER_LABELS.get(it.tier, '标准厚薄') }}{% endif -%}
                   {%- if it.windproof %} · 防风{% endif %}
                   {%- if it.waterproof %} · 防水{% endif %}
                   {%- if it.feedback_cnt %} · 反馈 {{ it.feedback_cnt }} 次{% endif %}
@@ -293,16 +287,20 @@
         {% endif %}
       {% endfor %}
       </div>
-
-      <div style="text-align:center; margin-top:24px">
-        <a href="{{ url_for('main.index') }}" class="btn btn-primary">衣柜就绪，查看今日推荐</a>
+      <div class="comic-shelf-nav" aria-label="衣柜内浏览">
+        <button type="button" data-shelf-delta="-1" aria-label="上一组衣物">‹</button>
+        <span id="comicShelfStatus" aria-live="polite"></span>
+        <button type="button" data-shelf-delta="1" aria-label="下一组衣物">›</button>
       </div>
     {% endif %}
   </div>
 
 </div>
+<button type="button" class="comic-drawer-shade" id="wardrobeDrawerShade" hidden aria-label="关闭添加衣物"></button>
+</section>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/wardrobe_tier.js', v=config.ASSET_V) }}"></script>
+<script src="{{ url_for('static', filename='js/comic-wardrobe.js', v=config.ASSET_V ~ '-comic5') }}" defer></script>
 {% endblock %}

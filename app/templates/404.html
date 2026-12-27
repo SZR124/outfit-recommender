@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}页面不存在 · 智能着装推荐{% endblock %}
+{% block title %}页面不存在 · 穿搭日刊{% endblock %}
 
-{% block h1 %}页面不存在 · 智能着装推荐{% endblock %}
+{% block h1 %}页面不存在 · 穿搭日刊{% endblock %}
 {% block content %}
-<div class="state-shell">
+<div class="state-shell comic-state">
   <section class="panel state-card">
-    <span class="state-kicker">页面状态</span>
+    <img class="comic-state-art" src="{{ url_for('static', filename='img/travel/map-fold.webp', v=config.ASSET_V ~ '-comic5') }}" alt="" aria-hidden="true">
     <div class="state-code" aria-hidden="true">404</div>
     <h2 class="state-title">没有找到这个页面</h2>
     <p class="state-lead">

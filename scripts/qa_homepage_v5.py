@@ -3,6 +3,7 @@ import os,tempfile,threading,sys
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
+output=Path(os.getenv('QA_ARTIFACT_DIR',tempfile.mkdtemp(prefix='outfit-v5-qa-')));output.mkdir(parents=True,exist_ok=True)
 os.environ['DATABASE_URL']='sqlite:///'+str(Path(tempfile.mkdtemp())/'audit.db')
 os.environ['APP_ENV']='development'
 from app import create_app
@@ -26,7 +27,7 @@ url=f'http://127.0.0.1:{server.server_port}'
 with sync_playwright() as p:
  exe=os.getenv('CHROMIUM_EXECUTABLE')
  browser=p.chromium.launch(**({'executable_path':exe} if exe else {}))
- for name,width,height,guest in [('wide',2048,1124,False),('tablet',1180,820,True),('phone',390,844,False)]:
+ for name,width,height,guest in [('wide',2048,1124,False),('tablet',1180,820,True),('phone',390,844,False),('compact',320,720,False)]:
   ctx=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
   if not guest:ctx.add_cookies([{'name':'session','value':cookie,'url':url}])
   page=ctx.new_page();page.goto(url+'/?activity=walking',wait_until='networkidle')
@@ -47,7 +48,32 @@ with sync_playwright() as p:
    assert page.locator('#travel-principles-dialog').evaluate('e=>e.open')
    page.keyboard.press('Escape')
    assert not page.locator('#travel-principles-dialog').evaluate('e=>e.open')
-  out=Path(os.getenv('QA_ARTIFACT_DIR',tempfile.mkdtemp(prefix='outfit-v5-qa-')));out.mkdir(parents=True,exist_ok=True)
-  page.screenshot(path=str(out/f'homepage-v5-{name}.png'),full_page=True)
+  page.screenshot(path=str(output/f'homepage-v5-{name}.png'),full_page=True)
+  if not guest and page.locator('.travel-feedback').count():
+    page.locator('.travel-feedback').click();page.wait_for_selector('.travel-notebook[data-side=back]')
+    assert page.locator('.response[open]').is_visible()
+    page.locator('.travel-feedback-back').click()
+    page.wait_for_selector('.travel-notebook[data-side=front]')
+    page.locator('.travel-feedback').click();page.wait_for_selector('.travel-notebook[data-side=back]')
+    page.locator('label[for=woreYes]').click()
+    page.screenshot(path=str(output/f'feedback-v5-{name}.png'),full_page=True)
+    if name=='wide':
+      page.route('**/recommend/feedback',lambda route:route.fulfill(status=500,body='test failure'))
+      page.locator('.response button[type=submit]').click();page.wait_for_selector('.travel-feedback-error')
+      assert page.locator('.travel-stamp').count()==0 and page.locator('#woreYes').is_checked()
+      page.unroute('**/recommend/feedback')
+      previous_url=page.url;page.locator('.response button[type=submit]').click();page.wait_for_selector('.travel-stamp')
+      assert page.url==previous_url
+      from app.db import session_scope
+      from app.models import Feedback
+      with session_scope() as db:
+        f=db.query(Feedback).order_by(Feedback.id.desc()).first()
+        assert f and f.chosen_index==1 and f.wore_recommended is True
+      print('confirmed real feedback write, selected candidate 2 + failure protection PASS',flush=True)
+    else:
+      page.locator('.travel-feedback-back').click();page.wait_for_selector('.travel-notebook[data-side=front]')
+  page.locator('#themeToggle').click();assert page.locator('html').get_attribute('data-theme')=='dark'
+  page.locator('.travel-days a[data-value=tomorrow]').click();page.wait_for_selector('.travel-diary[data-ready=true]')
+  assert '10' in page.locator('.travel-temp').inner_text() and not page.locator('.travel-feedback').count()
   print(name,'PASS',flush=True);ctx.close()
  browser.close()
