@@ -36,6 +36,10 @@ with sync_playwright() as p:
   page.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(e=>e.loading='eager')")
   page.wait_for_function("Array.from(document.querySelectorAll('#panel-hanging img')).every(i=>i.complete&&i.naturalWidth>0)")
   page.screenshot(path=str(artifact/f'all-hanging-{w}.png'),full_page=True)
+  page.locator('#filterLayer').select_option('outer')
+  page.wait_for_timeout(450);page.screenshot(path=str(artifact/f'outer-{w}.png'),full_page=True)
+  assert page.locator('#panel-hanging .pick:visible').count()==7
+  page.locator('#filterLayer').select_option('')
   page.locator('#tab-bottom').click();page.wait_for_function("Array.from(document.querySelectorAll('#panel-bottom img')).every(i=>i.complete&&i.naturalWidth>0)");assert page.locator('#wardrobeCaptionStrip button').evaluate_all('els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'), 'short labels must be fully visible'
   if w>500:
    assert page.locator('#panel-bottom .list').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), 'five folded items must fit on desktop'

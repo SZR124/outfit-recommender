@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#fbf8f0">
   <meta name="description" content="基于 PMV 热舒适模型与个人衣柜的智能着装推荐系统。">
   <link rel="icon" type="image/png"
-        href="{{ url_for('static', filename='img/zero-favicon.png', v=config.ASSET_V ~ '-boat-original') }}">
+        href="{{ url_for('static', filename='img/zero-favicon.png', v=config.ASSET_V ~ '-boat-ink1') }}">
 
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}智能着装推荐系统{% endblock %}</title>
@@ -28,7 +28,7 @@
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="{{ url_for('main.index') }}">
-      <img class="brand-mark" src="{{ url_for('static', filename='img/zero-boat.webp', v=config.ASSET_V ~ '-boat-original') }}"
+      <img class="brand-mark" src="{{ url_for('static', filename='img/zero-boat.webp', v=config.ASSET_V ~ '-boat-ink1') }}"
            width="34" height="34" alt="" aria-hidden="true">
       <span><img src="{{ url_for('static', filename='img/travel/folio/brand.webp') }}" alt="穿搭日刊"></span>
     </a>

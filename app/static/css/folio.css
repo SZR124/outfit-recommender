@@ -215,7 +215,7 @@ select option{color:var(--ink);background:var(--white)}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .wardrobe-caption{font-size:clamp(13px,1.18vw,18px);padding-inline:0}
 .ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) #wardrobeCaptionStrip{width:calc(.80 * var(--caption-share,100%));padding:0}
 
-/* Keep Zero’s verified original brand, with its gold 0 on the hull. */
+/* Keep the accepted pen-and-wash boat, with the gold 0 inside its hull. */
 .brand .brand-mark{width:clamp(52px,5.7vw,90px);height:auto;max-height:62px;object-fit:contain;flex:none}
 @media(max-width:760px){.brand .brand-mark{width:48px;max-height:39px}}
 [data-theme=dark] .brand .brand-mark{filter:none}
