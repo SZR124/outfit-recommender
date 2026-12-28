@@ -74,8 +74,10 @@
     const cards=[...shell.querySelectorAll('.comic-wardrobe-card')];
     const captions=shell.querySelector('#wardrobeCaptionStrip');
     const status=shell.querySelector('#comicShelfStatus'), arrows=[...shell.querySelectorAll('[data-shelf-delta]')];
-    const active=()=>lists.find(list=>!list.closest('.layer-panel').hidden);
-    const matching=list=>[...list.children].filter(c=>!c.hidden);
+    const activePanel=()=>{const tab=tabs.find(t=>t.getAttribute('aria-selected')==='true');const panel=tab&&document.getElementById(tab.getAttribute('aria-controls'));return panel&&!panel.hidden?panel:lists.find(l=>!l.closest('.layer-panel').hidden)?.closest('.layer-panel')};
+    const activeLists=()=>lists.filter(l=>l.closest('.layer-panel')===activePanel());
+    const matching=list=>list?[...list.children].filter(c=>!c.hidden):[];
+    const active=()=>{const rows=activeLists();return rows.includes(selected?.parentElement)?selected.parentElement:rows.find(l=>matching(l).length)||rows[0]};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let selected=null, compact=false, captionSignature='';
     shell.querySelector('.find-clothes').hidden=false;
@@ -109,40 +111,65 @@
       card.classList.add('is-forward');
       items[index-1]?.classList.add('space-left');items[index+1]?.classList.add('space-right');
     }
+    function shortName(card){return inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣","棉服/薄羽绒服":"薄羽绒","厚羽绒服":"厚羽绒","保暖内衣":"保暖衣","无袖背心":"背心","针织开衫":"开衫","短袖T恤":"短袖","长袖T恤":"长袖"}[card.dataset.category]||card.dataset.category):card.dataset.name}
+    function captionButton(card){
+      const el=document.createElement('button');el.type='button';el.className='wardrobe-caption';el.textContent=shortName(card);
+      el.title=card.dataset.name;el.setAttribute('aria-label',card.dataset.name);el.dataset.key=card.dataset.key;
+      el.onclick=()=>{choose(card);present(card);reveal(card);update()};return el;
+    }
+    function updateCaptionSelection(){captions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected?.dataset.key===b.dataset.key)))}
     function showNames(items,first,columns){
       if(!captions)return;
-      captions.hidden=compact;
-      if(compact)return;
+      captions.hidden=compact;if(compact)return;
+      captions.classList.remove('lower-caption-groups');
       captions.style.setProperty('--visible-columns',Math.max(1,columns));
-      const visible=items.slice(first,first+columns);
-      const signature=visible.map(c=>c.dataset.key).join(',');
+      const visible=items.slice(first,first+columns),signature='single|'+visible.map(c=>c.dataset.key).join(',');
+      if(signature!==captionSignature){captions.replaceChildren(...visible.map(captionButton));captionSignature=signature}
+      updateCaptionSelection();
+    }
+    function measure(list){
+      const items=matching(list),box=list.getBoundingClientRect(),cell=items[0]?.getBoundingClientRect();
+      const columns=cell?.width?Math.max(1,Math.round(box.width/cell.width)):1;
+      const first=cell&&cell.height&&cell.width?(compact?Math.floor((list.scrollTop+1)/cell.height)*columns:Math.floor((list.scrollLeft+1)/cell.width)):0;
+      const rows=compact&&cell?.height?Math.max(1,Math.round(box.height/cell.height)):1;
+      const short=items.length<=columns&&!compact;list.dataset.short=String(short);
+      return {list,items,columns,first,rows,short,visible:items.slice(first,first+columns*rows),
+        range:items.length?(first+1)+'–'+Math.min(items.length,first+columns*rows)+' / '+items.length:'0 / 0'};
+    }
+    function showLowerNames(measured){
+      if(!captions)return;
+      captions.hidden=compact;if(compact)return;
+      captions.classList.add('lower-caption-groups');
+      const signature='lower|'+measured.map(m=>m.visible.map(c=>c.dataset.key).join(',')).join('|');
       if(signature!==captionSignature){
         captions.replaceChildren();captionSignature=signature;
-        for(const card of visible){
-          const el=document.createElement('button');
-          el.type='button';el.className='wardrobe-caption';el.textContent=inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣","棉服/薄羽绒服":"薄羽绒","厚羽绒服":"厚羽绒","保暖内衣":"保暖衣","无袖背心":"背心","针织开衫":"开衫","短袖T恤":"短袖","长袖T恤":"长袖"}[card.dataset.category]||card.dataset.category):card.dataset.name;
-          el.title=card.dataset.name;el.setAttribute('aria-label',card.dataset.name);el.dataset.key=card.dataset.key;
-          el.onclick=()=>{choose(card);present(card);update()};captions.append(el);
+        for(const m of measured){
+          const row=document.createElement('div');row.className='lower-caption-row';
+          const label=document.createElement('span');label.className='lower-caption-kind';label.textContent=m.list.dataset.shelfRow==='bottom'?'下装':'鞋履';row.append(label);
+          const group=document.createElement('div');group.className='lower-caption-items';group.style.setProperty('--row-columns',Math.max(1,m.visible.length));
+          for(const c of m.visible)group.append(captionButton(c));
+          if(!m.visible.length){const empty=document.createElement('span');empty.className='lower-caption-empty';empty.textContent='暂无';group.append(empty)}
+          row.append(group);captions.append(row);
         }
       }
-      captions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected?.dataset.key===b.dataset.key)));
+      updateCaptionSelection();
     }
     function update(){
-      const list=active();if(!list)return;
-      // Apply the new shelf layout before measuring widths or pager columns.
-      shell.dataset.shelfLayer=list.closest('.layer-panel')?.dataset.layer||'';
-      const items=matching(list);
-      const box=list.getBoundingClientRect();
-      // The rail and grid use uniform cells. Measure one cell per scroll,
-      // independent of the number of pieces in this category.
-      const cell=items[0]?.getBoundingClientRect();
-      const columns=cell?.width?Math.round(box.width/cell.width):1;
-      const first=cell&&cell.height&&cell.width?(compact?Math.floor((list.scrollTop+1)/cell.height)*columns:Math.floor((list.scrollLeft+1)/cell.width)):0;
-      const rows=compact&&cell?.height?Math.round(box.height/cell.height):1;
-      if(inkProof){const short=items.length<=columns&&!compact;list.dataset.short=String(short);if(captions)captions.style.setProperty('--caption-share',short&&columns?100*items.length/columns+'%':'100%');}
-      showNames(items,first,inkProof&&items.length<columns?items.length:columns);
-      const range=items.length?(first+1)+'–'+Math.min(items.length,first+columns*rows)+' / '+items.length:'0 / 0';
-      if(status.textContent!==range)status.textContent=range;
+      const lists=activeLists();if(!lists.length)return;
+      shell.dataset.shelfLayer=activePanel().dataset.layer;
+      const measured=lists.map(measure);
+      if(inkProof&&shell.dataset.shelfLayer==='lower'){
+        showLowerNames(measured);
+        const range=measured.map(m=>(m.list.dataset.shelfRow==='bottom'?'下装 ':'鞋履 ')+m.range).join(' · ');
+        if(status.textContent!==range)status.textContent=range;
+        arrows[0].disabled=measured.every(m=>(compact?m.list.scrollTop:m.list.scrollLeft)<2);
+        arrows[1].disabled=measured.every(m=>(compact?m.list.scrollTop:m.list.scrollLeft)+2>=(compact?m.list.scrollHeight-m.list.clientHeight:m.list.scrollWidth-m.list.clientWidth));
+        return;
+      }
+      const m=measured[0],list=m.list;
+      if(inkProof&&captions)captions.style.setProperty('--caption-share',m.short?100*m.items.length/m.columns+'%':'100%');
+      showNames(m.items,m.first,inkProof&&m.items.length<m.columns?m.items.length:m.columns);
+      if(status.textContent!==m.range)status.textContent=m.range;
       const edge=compact?list.scrollTop:list.scrollLeft;
       arrows[0].disabled=edge<2;
       arrows[1].disabled=edge+2>=(compact?list.scrollHeight-list.clientHeight:list.scrollWidth-list.clientWidth);
@@ -152,8 +179,8 @@
       card.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'});
     }
     function refresh(restore=false){
-      const list=active();if(!list)return;
-      const items=matching(list);
+      const rows=activeLists();if(!rows.length)return;
+      const items=rows.flatMap(matching);
       let preferred;
       if(restore)try{preferred=sessionStorage.getItem('journal-piece')}catch{}
       choose(items.find(c=>c.dataset.key===preferred)||items.find(c=>c===selected)||items[0]);
@@ -192,7 +219,7 @@
         pick.addEventListener('pointerleave',e=>{
           if(e.pointerType!=='mouse'||hovering!==card||activeEdit)return;
           hovering=null;present(null);
-          if(pinned&&!pinned.hidden&&pinned.parentElement===active())choose(pinned,false);
+          if(pinned&&!pinned.hidden&&activeLists().includes(pinned.parentElement))choose(pinned,false);
           update();
         });
         pick.addEventListener('focus',()=>{if(pick.matches(':focus-visible')){choose(card);present(card);update();}});
@@ -212,13 +239,10 @@
           (!!filter.value&&c.classList.contains('is-off')!==(filter.value==='no')) ||
           (!!layerFilter?.value&&c.parentElement.closest('.layer-panel').dataset.layer==='hanging'&&c.dataset.originalLayer!==layerFilter.value);
       }
-      lists.forEach((list,i)=>{
-        const n=matching(list).length;
-        tabs[i].querySelector('.n').textContent=n;
-        list.scrollTo(0,0);
-      });
-      const first=lists.findIndex(l=>matching(l).length);
-      if(first>=0&&!matching(active()).length)tabs[first].click();
+      lists.forEach(list=>list.scrollTo(0,0));
+      tabs.forEach(tab=>{const panel=document.getElementById(tab.getAttribute('aria-controls'));tab.querySelector('.n').textContent=lists.filter(l=>l.closest('.layer-panel')===panel).flatMap(matching).length});
+      const first=tabs.findIndex(tab=>Number(tab.querySelector('.n').textContent)>0);
+      if(first>=0&&!activeLists().some(l=>matching(l).length))tabs[first].click();
       refresh();
     }
     query.oninput=filter.onchange=narrow;if(layerFilter)layerFilter.onchange=narrow;
@@ -229,14 +253,14 @@
       reveal(selected);update();
     };
     arrows.forEach(b=>b.onclick=()=>{
-      const list=active(),dir=Number(b.dataset.shelfDelta);
-      list.scrollBy({left:compact?0:dir*list.clientWidth,top:compact?dir*list.clientHeight:0,behavior:reduced.matches?'instant':'smooth'});
+      const dir=Number(b.dataset.shelfDelta);
+      for(const list of activeLists())list.scrollBy({left:compact?0:dir*list.clientWidth,top:compact?dir*list.clientHeight:0,behavior:reduced.matches?'instant':'smooth'});
     });
     const observer=new MutationObserver(()=>refresh());
     lists.forEach(list=>{
       list.addEventListener('scroll',update,{passive:true});
       list.addEventListener('scrollend',()=>{
-        if(list!==active()||!selected||compact||activeEdit)return;
+        if(!activeLists().includes(list)||selected?.parentElement!==list||compact||activeEdit)return;
         const box=list.getBoundingClientRect(), current=selected.getBoundingClientRect();
         if(current.right<=box.left+2||current.left>=box.right-2){
           const next=matching(list)[Math.round(list.scrollLeft/current.width)];

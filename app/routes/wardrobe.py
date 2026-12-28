@@ -304,7 +304,7 @@ def index():
     ink_proof = current_app.config.get("INK_STYLE_ENABLED", True) or local_visual_proof
     if ink_proof:
         grouped = {"hanging": [it for ly in ("inner", "mid", "outer") for it in grouped[ly]],
-                   "bottom": grouped["bottom"], "footwear": grouped["footwear"]}
+                   "lower": grouped["bottom"] + grouped["footwear"]}
     return render_template(
         "wardrobe.html",
         ink_proof=ink_proof,

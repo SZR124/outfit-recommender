@@ -175,7 +175,7 @@
                     id="tab-{{ layer }}" aria-controls="panel-{{ layer }}"
                     aria-selected="{{ 'true' if nav.first else 'false' }}"
                     tabindex="{{ '0' if nav.first else '-1' }}">
-              {{ "挂衣" if layer == "hanging" else LAYER_LABELS[layer] }}<span class="n">{{ items|length }}</span>
+              {{ "挂衣" if layer == "hanging" else "下装与鞋履" if layer == "lower" else LAYER_LABELS[layer] }}<span class="n">{{ items|length }}</span>
             </button>
             {% set nav.first = false %}
             {% endif %}
@@ -190,11 +190,13 @@
              id="panel-{{ layer }}" role="tabpanel"
              aria-labelledby="tab-{{ layer }}" style="margin-bottom:14px">
           <div class="layer-count">
-            <span class="tech">{{ "挂衣" if layer == "hanging" else LAYER_LABELS[layer] }}</span>
+            <span class="tech">{{ "挂衣" if layer == "hanging" else "下装与鞋履" if layer == "lower" else LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
           </div>
-          <ul class="list">
-            {% for it in items %}
+          {% set shelf_rows = [("bottom", items|selectattr("original_layer","equalto","bottom")|list),("footwear",items|selectattr("original_layer","equalto","footwear")|list)] if layer == "lower" else [(layer,items)] %}
+          {% for shelf_row, shelf_items in shelf_rows %}
+          <ul class="list" data-shelf-row="{{ shelf_row }}" aria-label="{{ "下装" if shelf_row == "bottom" else "鞋履" if shelf_row == "footwear" else "挂衣" if shelf_row == "hanging" else LAYER_LABELS[shelf_row] }}">
+            {% for it in shelf_items %}
             {% set stem = it.category|replace("/", "-") %}
             {% set art_stem = {"薄毛衣":"sweater","衬衫":"shirt","牛仔外套":"jacket"}.get(it.category,stem) %}
             {% set turn_path = "img/travel/ink-proof/wardrobe/" ~ art_stem ~ ".webp" %}
@@ -300,6 +302,7 @@
             </li>
             {% endfor %}
           </ul>
+          {% endfor %}
         </div>
         {% endif %}
       {% endfor %}

@@ -40,11 +40,18 @@ with sync_playwright() as p:
   page.wait_for_timeout(450);page.screenshot(path=str(artifact/f'outer-{w}.png'),full_page=True)
   assert page.locator('#panel-hanging .pick:visible').count()==7
   page.locator('#filterLayer').select_option('')
-  page.locator('#tab-bottom').click();page.wait_for_function("Array.from(document.querySelectorAll('#panel-bottom img')).every(i=>i.complete&&i.naturalWidth>0)");assert page.locator('#wardrobeCaptionStrip button').evaluate_all('els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'), 'short labels must be fully visible'
+  assert page.locator('.layer-tab').count()==2
+  page.locator('#tab-lower').click();page.wait_for_selector('#panel-lower:visible');page.wait_for_function("Array.from(document.querySelectorAll('#panel-lower img')).every(i=>i.complete&&i.naturalWidth>0)")
+  assert page.locator('#panel-lower [data-shelf-row=bottom] .pick').count()==5
+  assert page.locator('#panel-lower [data-shelf-row=footwear] .pick').count()==4
+  assert page.locator('#panel-lower [data-shelf-row=bottom]').is_visible() and page.locator('#panel-lower [data-shelf-row=footwear]').is_visible()
+  assert page.locator('#wardrobeCaptionStrip button').evaluate_all('els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'), 'short labels must be fully visible'
+  assert page.locator('.lower-caption-row').count()==2
+  assert page.locator('.lower-caption-row').evaluate_all("rows=>rows.every(row=>{const els=[...row.querySelectorAll('button')];const b=els.map(e=>e.getBoundingClientRect());return b.every((r,i)=>i===0||r.left>=b[i-1].right-1)})"), 'labels cannot overlap'
   if w>500:
-   assert page.locator('#panel-bottom .list').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), 'five folded items must fit on desktop'
-  page.screenshot(path=str(artifact/f'all-bottom-{w}.png'),full_page=True)
-  page.locator('#tab-footwear').click();page.wait_for_function("Array.from(document.querySelectorAll('#panel-footwear img')).every(i=>i.complete&&i.naturalWidth>0)");page.screenshot(path=str(artifact/f'all-shoes-{w}.png'),full_page=True)
+   assert page.locator('#panel-lower [data-shelf-row=bottom]').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), 'five folded items must fit on desktop'
+  page.locator('#panel-lower [data-shelf-row=footwear] .pick').first.click();assert '凉鞋' in page.locator('#pieceInfo h3').inner_text()
+  page.screenshot(path=str(artifact/f'all-lower-{w}.png'),full_page=True)
   page.locator('[data-open-wardrobe]').click();page.locator('#manual[open]').wait_for()
   opts=page.locator('#categorySelect option[data-layer]');assert opts.count()==26
   art=opts.evaluate_all('els=>els.map(e=>e.dataset.inkArt)')
@@ -67,4 +74,22 @@ with sync_playwright() as p:
    page.screenshot(path=str(artifact/f'{route}-{w}.png'),full_page=True)
   g.close()
   print(w,'26 garments, 17x3 angles + 9 lower items, actual drawer category images, login/register PASS',flush=True)
- b.close()
+ # Populate both lower shelves beyond one page: independent row scrollers,
+ # shared next control, stable actual selection and search by full name.
+ with session_scope() as s:
+  u=s.query(User).filter_by(username='ink_rollout').one()
+  for kind in ('牛仔裤','运动鞋'):
+   cat=s.query(GarmentCategory).filter_by(name=kind).one()
+   for i in range(20):s.add(WardrobeItem(user_id=u.id,category_id=cat.id,nickname=f'{kind} 扩展 {i:02d}',active=True))
+ c=b.new_context(viewport={'width':1487,'height':1058});c.add_cookies([{'name':'session','value':cookie,'url':url}]);p=c.new_page()
+ p.goto(url+'/wardrobe/',wait_until='networkidle');p.locator('#tab-lower').click();p.locator('#panel-lower:visible').wait_for()
+ assert p.locator('[data-shelf-row=bottom] .pick').count()==25
+ assert p.locator('[data-shelf-row=footwear] .pick').count()==24
+ p.locator('[data-shelf-delta="1"]').click();p.wait_for_timeout(550)
+ assert p.locator('[data-shelf-row=bottom]').evaluate('e=>e.scrollLeft')>0 and p.locator('[data-shelf-row=footwear]').evaluate('e=>e.scrollLeft')>0
+ p.locator('#findItem').fill('运动鞋 扩展 19')
+ assert p.locator('[data-shelf-row=footwear] .pick:visible').count()==1
+ assert '运动鞋 扩展 19' in p.locator('#pieceInfo h3').inner_text()
+ p.locator('#findItem').fill('');p.locator('#overview').click();assert p.locator('.room.compact').count()==1
+ p.locator('#overview').click();assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+ print('49 actual lower-shelf entries: both rows page, search last shoe, compact toggle PASS',flush=True);c.close();b.close()

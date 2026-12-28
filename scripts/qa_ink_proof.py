@@ -49,7 +49,7 @@ with sync_playwright() as p:
   assert page.locator('input[name=chose_index]').nth(i).evaluate('e=>e.checked')
   assert page.locator('.ink-proof-label').is_visible()
   assert all('/ink-proof/folded/' in a for a in sources)
-  assert 'room.webp' in page.locator('.editorial-artboard').evaluate('e=>getComputedStyle(e).backgroundImage')
+  assert 'room.webp' in page.locator('.editorial-artboard').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
   assert '/ink-proof/weather/' in page.locator('.weather-icon').get_attribute('src')
   assert page.locator('.editorial-case-picture').evaluate('i=>i.complete && i.naturalWidth===1448')
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

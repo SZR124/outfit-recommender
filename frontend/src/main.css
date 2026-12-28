@@ -120,3 +120,14 @@
 /* Independent original pen-and-wash backdrop, behind live garment layers. */
 .editorial-diary[data-ink=true] .editorial-artboard{background:url("/static/img/travel/ink-proof/room.webp") center/100% 100% no-repeat}
 [data-theme=dark] .editorial-diary[data-ink=true] .editorial-artboard{background-image:none}
+
+/* Blend actual paper artwork so the heading and background do not form
+   overlapping rectangular pasted sheets. No mask is applied to text or controls. */
+.editorial-diary[data-ink=true] .editorial-artboard{background:none}
+.editorial-diary[data-ink=true] .editorial-artboard::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("/static/img/travel/ink-proof/room.webp") center/100% 100% no-repeat;mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 97%,transparent 100%),linear-gradient(to right,transparent 0,#000 3%,#000 97%,transparent 100%);mask-composite:intersect}
+.editorial-diary[data-ink=true] .editorial-heading{mix-blend-mode:multiply;clip-path:none}
+[data-theme=dark] .editorial-diary[data-ink=true] .editorial-artboard::before{display:none}
+[data-theme=dark] .editorial-diary[data-ink=true] .editorial-heading{mix-blend-mode:normal}
+/* Feather the left paint wash that was cut at the original title asset's
+   bottom; the right subtitle and hand-painted underline stay fully visible. */
+.editorial-diary[data-ink=true] .editorial-heading{mask-image:linear-gradient(to bottom,#000 0,#000 81%,transparent 100%),linear-gradient(to right,transparent 0,transparent 42%,#000 51%);mask-composite:add}
