@@ -14,6 +14,7 @@
   }
   let activeEdit=null;
   function closeEdit(){if(activeEdit)activeEdit.details.open=false;}
+  if(shell.classList.contains('ink-wardrobe-proof'))document.addEventListener('keydown',e=>{if(e.key==='Escape'&&activeEdit){e.preventDefault();closeEdit();}});
   trigger.onclick=()=>{closeEdit();manual.open=true};
   shade.onclick=()=>{if(activeEdit)closeEdit();else manual.open=false};
   manual.addEventListener('toggle',update);
@@ -66,6 +67,8 @@
   if(info){
     const query=shell.querySelector('#findItem'), filter=shell.querySelector('#filterItems');
     const overview=shell.querySelector('#overview'), actions=info.querySelector('#pieceActions');
+    const inkProof=shell.classList.contains('ink-wardrobe-proof'), layerFilter=shell.querySelector('#filterLayer');
+    let pinned=null,hovering=null;
     const lists=[...shell.querySelectorAll('.layer-panel .list')];
     const tabs=[...shell.querySelectorAll('.layer-tab')];
     const cards=[...shell.querySelectorAll('.comic-wardrobe-card')];
@@ -78,7 +81,8 @@
     shell.querySelector('.find-clothes').hidden=false;
     shell.classList.add('room');
     info.hidden=false;
-    function choose(card){
+    function choose(card,persist=true){
+      if(persist)pinned=card;
       if(selected){
         selected.querySelector('.pick').setAttribute('aria-pressed','false');
         selected.querySelector('.item-name').append(actions.querySelector('details'));
@@ -94,7 +98,16 @@
       info.querySelectorAll('dd').forEach((dd,i)=>dd.textContent=values[i]);
       actions.append(card.querySelector('details'),card.querySelector('.item-actions'));
       actions.querySelector('summary').textContent='编辑衣物';
-      try {sessionStorage.setItem('journal-piece',d.key)} catch {}
+      if(persist)try {sessionStorage.setItem('journal-piece',d.key)} catch {}
+    }
+    function present(card){
+      if(!inkProof)return;
+      const list=card?.parentElement;
+      cards.forEach(c=>{c.classList.remove('is-forward','space-left','space-right')});
+      if(!card||list.closest('.layer-panel').dataset.layer!=='hanging'||compact)return;
+      const items=matching(list),index=items.indexOf(card);
+      card.classList.add('is-forward');
+      items[index-1]?.classList.add('space-left');items[index+1]?.classList.add('space-right');
     }
     function showNames(items,first,columns){
       if(!captions)return;
@@ -124,8 +137,9 @@
       const columns=cell?.width?Math.round(box.width/cell.width):1;
       const first=cell&&cell.height&&cell.width?(compact?Math.floor((list.scrollTop+1)/cell.height)*columns:Math.floor((list.scrollLeft+1)/cell.width)):0;
       const rows=compact&&cell?.height?Math.round(box.height/cell.height):1;
+      if(inkProof){const short=items.length<=columns&&!compact;list.dataset.short=String(short);if(captions)captions.style.setProperty('--caption-share',short&&columns?100*items.length/columns+'%':'100%');}
       shell.dataset.shelfLayer=list.closest('.layer-panel')?.dataset.layer||'';
-      showNames(items,first,columns);
+      showNames(items,first,inkProof&&items.length<columns?items.length:columns);
       const range=items.length?(first+1)+'–'+Math.min(items.length,first+columns*rows)+' / '+items.length:'0 / 0';
       if(status.textContent!==range)status.textContent=range;
       const edge=compact?list.scrollTop:list.scrollLeft;
@@ -151,20 +165,41 @@
       pick.title=card.dataset.name;pick.setAttribute('aria-label',card.dataset.name+(card.classList.contains('is-off')?'，已停用':''));
       pick.append(card.querySelector('.thumbnail'),card.querySelector('.nick-view'));
       card.prepend(pick);
-      pick.onclick=()=>{choose(card);update()};
+      let touch=false;
+      pick.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'});
+      pick.onclick=e=>{
+        if(inkProof&&touch&&pinned===card&&card.classList.contains('is-forward')&&e.detail!==0){
+          actions.querySelector('details').open=true;touch=false;return;
+        }
+        choose(card);present(card);update();touch=false;
+      };
+      if(inkProof){
+        pick.addEventListener('pointerenter',e=>{
+          if(e.pointerType!=='mouse'||compact||activeEdit)return;
+          hovering=card;choose(card,false);present(card);update();
+        });
+        pick.addEventListener('pointerleave',e=>{
+          if(e.pointerType!=='mouse'||hovering!==card||activeEdit)return;
+          hovering=null;present(null);
+          if(pinned&&!pinned.hidden&&pinned.parentElement===active())choose(pinned,false);
+          update();
+        });
+        pick.addEventListener('focus',()=>{if(pick.matches(':focus-visible')){choose(card);present(card);update();}});
+      }
       pick.onkeydown=e=>{
         const items=matching(card.parentElement),i=items.indexOf(card);
         const to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:items.length-1}[e.key];
         if(to===undefined)return;
         e.preventDefault();if(!items[to])return;
-        choose(items[to]);items[to].querySelector('button').focus({preventScroll:true});reveal(items[to]);update();
+        choose(items[to]);present(items[to]);items[to].querySelector('button').focus({preventScroll:true});reveal(items[to]);update();
       };
     });
     function narrow(){
       const key=query.value.trim().toLocaleLowerCase();
       for(const c of cards){
         c.hidden=!(c.dataset.name+' '+c.dataset.category).toLocaleLowerCase().includes(key)||
-          (!!filter.value&&c.classList.contains('is-off')!==(filter.value==='no'));
+          (!!filter.value&&c.classList.contains('is-off')!==(filter.value==='no')) ||
+          (!!layerFilter?.value&&c.parentElement.closest('.layer-panel').dataset.layer==='hanging'&&c.dataset.originalLayer!==layerFilter.value);
       }
       lists.forEach((list,i)=>{
         const n=matching(list).length;
@@ -175,7 +210,7 @@
       if(first>=0&&!matching(active()).length)tabs[first].click();
       refresh();
     }
-    query.oninput=filter.onchange=narrow;
+    query.oninput=filter.onchange=narrow;if(layerFilter)layerFilter.onchange=narrow;
     overview.onclick=()=>{
       compact=!compact;shell.classList.toggle('compact',compact);
       overview.setAttribute('aria-pressed',String(compact));

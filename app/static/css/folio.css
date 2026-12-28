@@ -158,3 +158,20 @@ select option{color:var(--ink);background:var(--white)}
  .tabbar .on{background-size:100% 6px}
  .comic-wardrobe{margin-bottom:2em}
 }
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) #layerStage{aspect-ratio:1586/992;background-image:url('../img/travel/ink-proof/wardrobe/cabinet.webp')}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .layer-panel{inset:19.2% 11.6% 24.5% 11.6%}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{position:relative;z-index:1;flex-basis:25%}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .pick .thumbnail{max-width:none;width:112%;height:100%;margin:0;object-fit:contain;object-position:center top;transform-origin:50% 1%;transform:rotate(var(--hang-angle,0deg)) scale(.97);transition:transform 220ms ease,filter 220ms ease;pointer-events:none}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li:nth-child(3n+1){--hang-angle:-2deg}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li:nth-child(3n+2){--hang-angle:1.5deg}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li.is-forward{z-index:3}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li.is-forward .thumbnail{transform:rotate(0deg) scale(1.095);filter:drop-shadow(-3px 7px 4px #49362350)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li.space-left .thumbnail{transform:translateX(-5%) rotate(-3deg) scale(.97)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li.space-right .thumbnail{transform:translateX(5%) rotate(3deg) scale(.97)}
+.ink-wardrobe-proof.room .pick{overflow:visible}
+.ink-wardrobe-proof #pieceInfo{margin-top:1em}
+.ink-wardrobe-proof .ink-proof-label{font:12px/1.5 sans-serif;color:#655a50;background:#fff8eb;padding:.3em .7em}
+@media(max-width:760px){.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{flex-basis:33.3333%}.ink-wardrobe-proof .find-clothes{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.ink-wardrobe-proof.room .pick .thumbnail{transition:none!important}}
+.ink-wardrobe-proof.room:not(.compact) .list[data-short=true]{justify-content:center}
+.ink-wardrobe-proof #wardrobeCaptionStrip{width:var(--caption-share,100%);justify-self:center}

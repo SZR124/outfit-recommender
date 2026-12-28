@@ -4,12 +4,14 @@
 
 {% block content %}
 
-<section class="comic-wardrobe" aria-labelledby="closet-title">
+<section class="comic-wardrobe{{ " ink-wardrobe-proof" if ink_proof else "" }}" aria-labelledby="closet-title">
+{% if ink_proof %}<p class="ink-proof-label">本地样式验证 · 衬衫、薄毛衣、牛仔外套为新类别示意图，其他衣物仍用旧素材</p>{% endif %}
 <div class="comic-wardrobe-header">
   <div><h2 id="closet-title">我的衣柜 <span>共 {{ total }} 件</span></h2></div>
   {% if total %}
   <div class="find-clothes" hidden>
     <input type="search" id="findItem" placeholder="搜索衣物" aria-label="按类别或备注搜索衣物" maxlength="60">
+    {% if ink_proof %}<select id="filterLayer" aria-label="筛选挂衣类别"><option value="">全部款式</option><option value="inner">内层</option><option value="mid">中层</option><option value="outer">外层</option></select>{% endif %}
     <select id="filterItems" aria-label="筛选衣物状态"><option value="">全部状态</option><option value="yes">已启用</option><option value="no">已停用</option></select>
     <button type="button" id="overview" aria-pressed="false">紧凑总览</button>
   </div>
@@ -173,7 +175,7 @@
                     id="tab-{{ layer }}" aria-controls="panel-{{ layer }}"
                     aria-selected="{{ 'true' if nav.first else 'false' }}"
                     tabindex="{{ '0' if nav.first else '-1' }}">
-              {{ LAYER_LABELS[layer] }}<span class="n">{{ items|length }}</span>
+              {{ "挂衣" if layer == "hanging" else LAYER_LABELS[layer] }}<span class="n">{{ items|length }}</span>
             </button>
             {% set nav.first = false %}
             {% endif %}
@@ -188,19 +190,20 @@
              id="panel-{{ layer }}" role="tabpanel"
              aria-labelledby="tab-{{ layer }}" style="margin-bottom:14px">
           <div class="layer-count">
-            <span class="tech">{{ LAYER_LABELS[layer] }}</span>
+            <span class="tech">{{ "挂衣" if layer == "hanging" else LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
           </div>
           <ul class="list">
             {% for it in items %}
 
             <li data-key="{{ it.id }}" data-name="{{ it.name }}" data-category="{{ it.category }}"
-                data-kind="{{ LAYER_LABELS[layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
+                data-original-layer="{{ it.original_layer }}" data-kind="{{ LAYER_LABELS[it.original_layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
                 data-props="{{ '防风' if it.windproof }} {{ '防水' if it.waterproof }}"
                 class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}">
               {% set stem = it.category|replace('/', '-') %}
               {% set hanging_art = 'img/travel/hanging/' ~ stem ~ '.webp' %}
-              {% set comic_art = hanging_art %}
+              {% set proof_assets = {'薄毛衣':'sweater', '衬衫':'shirt','牛仔外套':'jacket'} %}
+              {% set comic_art = 'img/travel/ink-proof/wardrobe/' ~ proof_assets[it.category] ~ '.webp' if ink_proof and it.category in proof_assets else hanging_art %}
               {% if has_local_asset(comic_art) %}<img class="thumbnail" loading="lazy" alt="" src="{{ url_for('static', filename=comic_art, v=config.ASSET_V) }}">{% else %}<img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>{% endif %}
               <div class="garment-info">
 

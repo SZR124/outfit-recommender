@@ -254,6 +254,7 @@ def index():
                     # 编辑框预填必须用原始值，否则一进编辑态就把类别名当备注填进去了
                     "nickname": it.nickname or "",
                     "category": it.category.name,
+                    "original_layer": it.category.layer,
                     "clo": round(it.effective_clo, 3),
                     "clo_override": it.clo_override,
                     # 档位 token 只用于回显单选框；不在列表上打标签——
@@ -298,8 +299,14 @@ def index():
         for c in categories
     }
 
+    ink_proof = (request.args.get("ink_preview") == "1" and request.remote_addr in {"127.0.0.1", "::1"}
+                 and request.host.split(":")[0] in {"localhost", "127.0.0.1"})
+    if ink_proof:
+        grouped = {"hanging": [it for ly in ("inner", "mid", "outer") for it in grouped[ly]],
+                   "bottom": grouped["bottom"], "footwear": grouped["footwear"]}
     return render_template(
         "wardrobe.html",
+        ink_proof=ink_proof,
         grouped=grouped,
         categories=categories,
         templates=TEMPLATES,
