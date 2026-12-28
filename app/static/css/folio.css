@@ -175,3 +175,21 @@ select option{color:var(--ink);background:var(--white)}
 @media(prefers-reduced-motion:reduce){.ink-wardrobe-proof.room .pick .thumbnail{transition:none!important}}
 .ink-wardrobe-proof.room:not(.compact) .list[data-short=true]{justify-content:center}
 .ink-wardrobe-proof #wardrobeCaptionStrip{width:var(--caption-share,100%);justify-self:center}
+/* Real separately illustrated side / oblique / face angles. Stable hit boxes;
+   the hanger stays attached to the rail throughout forward and backward turns. */
+@property --wardrobe-turn{syntax:'<number>';inherits:true;initial-value:0}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{flex-basis:10%;--wardrobe-turn:0}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li.is-forward{--wardrobe-turn:1;z-index:5}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .turn-stage{height:95%;width:auto;aspect-ratio:2/3;position:absolute;top:0;left:50%;transform:translateX(-50%);transform-origin:50% 2%;transition:transform 360ms cubic-bezier(.22,.7,.22,1),--wardrobe-turn 360ms cubic-bezier(.22,.7,.22,1);pointer-events:none;--wardrobe-turn:0}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .is-forward .turn-stage{--wardrobe-turn:1;transform:translateX(-50%)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .space-left .turn-stage{transform:translateX(-70%)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .space-right .turn-stage{transform:translateX(-30%)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .pick .turn-stage img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;object-fit:contain;object-position:top center;transform:none!important;filter:none!important;pointer-events:none}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .turn-side{opacity:clamp(0,calc(1 - 2 * var(--wardrobe-turn)),1)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .turn-mid{opacity:clamp(0,min(calc(2 * var(--wardrobe-turn)),calc(2 - 2 * var(--wardrobe-turn))),1)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .turn-front{opacity:clamp(0,calc(2 * var(--wardrobe-turn) - 1),1)}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li.is-forward .turn-stage{filter:drop-shadow(-2px 4px 2px #49362330)}
+.ink-wardrobe-proof.room.compact .turn-stage{display:contents}
+.ink-wardrobe-proof.room.compact .turn-mid,.ink-wardrobe-proof.room.compact .turn-side{display:none}
+@media(max-width:760px){.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{flex-basis:20%}}
+@media(prefers-reduced-motion:reduce){.ink-wardrobe-proof .turn-stage{transition:none!important}}

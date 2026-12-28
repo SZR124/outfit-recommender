@@ -199,7 +199,7 @@
             <li data-key="{{ it.id }}" data-name="{{ it.name }}" data-category="{{ it.category }}"
                 data-original-layer="{{ it.original_layer }}" data-kind="{{ LAYER_LABELS[it.original_layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
                 data-props="{{ '防风' if it.windproof }} {{ '防水' if it.waterproof }}"
-                class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}">
+                class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}" {% if ink_proof and layer == "hanging" and it.category in ("薄毛衣","衬衫","牛仔外套") %}data-turn-sprite="{{ {'薄毛衣':'sweater','衬衫':'shirt','牛仔外套':'jacket'}[it.category] }}"{% endif %}>
               {% set stem = it.category|replace('/', '-') %}
               {% set hanging_art = 'img/travel/hanging/' ~ stem ~ '.webp' %}
               {% set proof_assets = {'薄毛衣':'sweater', '衬衫':'shirt','牛仔外套':'jacket'} %}

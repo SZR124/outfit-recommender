@@ -120,9 +120,9 @@
         captions.replaceChildren();captionSignature=signature;
         for(const card of visible){
           const el=document.createElement('button');
-          el.type='button';el.className='wardrobe-caption';el.textContent=card.dataset.name;
-          el.title=card.dataset.name;el.dataset.key=card.dataset.key;
-          el.onclick=()=>{choose(card);update()};captions.append(el);
+          el.type='button';el.className='wardrobe-caption';el.textContent=inkProof?card.dataset.category:card.dataset.name;
+          el.title=card.dataset.name;el.setAttribute('aria-label',card.dataset.name);el.dataset.key=card.dataset.key;
+          el.onclick=()=>{choose(card);present(card);update()};captions.append(el);
         }
       }
       captions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected?.dataset.key===b.dataset.key)));
@@ -163,7 +163,17 @@
       const pick=document.createElement('button');
       pick.type='button';pick.className='pick';pick.setAttribute('aria-pressed','false');
       pick.title=card.dataset.name;pick.setAttribute('aria-label',card.dataset.name+(card.classList.contains('is-off')?'，已停用':''));
-      pick.append(card.querySelector('.thumbnail'),card.querySelector('.nick-view'));
+      const thumbnail=card.querySelector('.thumbnail');
+      if(inkProof && card.dataset.turnSprite){
+        const stage=document.createElement('span');stage.className='turn-stage';
+        thumbnail.classList.add('turn-front');stage.append(thumbnail);
+        for(const angle of ['mid','side']){
+          const img=document.createElement('img');img.alt='';img.className='turn-'+angle;
+          img.src='/static/img/travel/ink-proof/wardrobe/'+card.dataset.turnSprite+'-'+angle+'.webp';
+          stage.append(img);
+        }
+        pick.append(stage,card.querySelector('.nick-view'));
+      }else pick.append(thumbnail,card.querySelector('.nick-view'));
       card.prepend(pick);
       let touch=false;
       pick.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'});
