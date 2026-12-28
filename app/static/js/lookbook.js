@@ -11,22 +11,6 @@ document.querySelectorAll('img[data-fallback]').forEach(img => {
   if (img.complete && !img.naturalWidth) fallback(img);
 });
 
-const root = document.documentElement;
-const themeButton = document.getElementById('themeToggle');
-function setTheme(dark) {
-  if (dark) root.dataset.theme = 'dark';
-  else delete root.dataset.theme;
-  themeButton.setAttribute('aria-pressed', String(dark));
-  themeButton.title = dark ? '切换到浅色' : '切换到深色';
-  themeButton.setAttribute('aria-label', themeButton.title);
-  document.querySelector('meta[name=theme-color]').content = dark ? '#192426' : '#fbf8f0';
-}
-setTheme(root.dataset.theme === 'dark');
-themeButton.addEventListener('click', () => {
-  setTheme(root.dataset.theme !== 'dark');
-  try { localStorage.theme = root.dataset.theme || 'light'; } catch (_) {}
-});
-
 const activity = document.querySelector('.activity');
 if (activity) {
   document.addEventListener('click', e => {

@@ -125,12 +125,12 @@ with sync_playwright() as p:
    page.locator('.editorial-activity summary').click()
    page.locator('.travel-activities a[data-value=walking]').click()
    page.wait_for_selector('.travel-diary[data-ready=true]')
-  page.locator('#themeToggle').click();assert page.locator('html').get_attribute('data-theme')=='dark'
+  assert not page.locator('#themeToggle').count();assert page.locator('html').get_attribute('data-theme')!='dark'
   page.locator('.editorial-journey summary').first.click();page.locator('.travel-days a[data-value=tomorrow]').click();page.wait_for_selector('.travel-diary[data-ready=true]')
   assert '10' in page.locator('.travel-temp').inner_text() and not page.locator('.travel-feedback').count()
   assert_packing()
   if name=='reference':
-   page.locator('#themeToggle').click();page.locator('.editorial-artboard').screenshot(path=str(output/'packing-tomorrow-10c.png'))
+   page.locator('.editorial-artboard').screenshot(path=str(output/'packing-tomorrow-10c.png'))
    page.locator('.editorial-journey summary').first.click();page.locator('.travel-days a[data-value=yesterday]').click();page.wait_for_selector('.travel-diary[data-ready=true]')
    assert '16' in page.locator('.travel-temp').inner_text();assert_packing()
    page.locator('.editorial-artboard').screenshot(path=str(output/'packing-yesterday-16c.png'))
