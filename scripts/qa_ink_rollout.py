@@ -17,13 +17,184 @@ with app.test_client() as t:
 with session_scope() as s:
  u=s.query(User).filter_by(username='ink_rollout').one();s.query(WardrobeItem).filter_by(user_id=u.id).delete()
  cats=s.query(GarmentCategory).all();assert len(cats)==26
- for cat in cats:s.add(WardrobeItem(user_id=u.id,category_id=cat.id,nickname='测试 '+cat.name,active=True))
+ for cat in cats:s.add(WardrobeItem(user_id=u.id,category_id=cat.id,nickname='测试 '+cat.name,active=True,waterproof=cat.name=='运动裤',feedback_cnt=3 if cat.name=='运动裤' else 0))
 srv=make_server('127.0.0.1',0,app);threading.Thread(target=srv.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{srv.server_port}'
+def check_shelves(page):
+    """Measure the real scrolled rectangles, including partially visible items."""
+    assert page.locator('#wardrobeCaptionStrip').is_hidden()
+    for row in ['bottom', 'footwear']:
+        shelf = page.locator(f'#panel-lower [data-shelf-row={row}]')
+        rects = shelf.evaluate("""list => {
+            const box = list.getBoundingClientRect(), center = r => (r.left+r.right)/2;
+            return [...list.querySelectorAll('li:not([hidden]) .pick')].map(button => {
+                const image = button.querySelector('img').getBoundingClientRect();
+                const label = button.querySelector('.shelf-name').getBoundingClientRect();
+                return {dx: Math.abs(center(image)-center(label)), left: image.left,
+                    right:image.right, nameLeft:label.left, nameRight:label.right,
+                    gap:image.top-label.bottom, head:label.top-box.top, foot:box.bottom-image.bottom,
+                    title:button.title, category:button.parentElement.dataset.category,
+                    label:button.querySelector('.shelf-name').textContent,
+                    onscreen:image.left<box.right-1 && image.right>box.left+1};
+            }).filter(r=>r.onscreen);
+        }""")
+        gaps = []
+        for i, item in enumerate(rects):
+            assert item['dx']<1 and item['head']>=-1 and abs(item['foot'])<1, item
+            assert -1<=item['gap']<=10, item
+            assert item['label'].startswith((item['category'],item['title'])) and len(item['label'])<=8
+            if i:
+                gaps.append(item['left']-rects[i-1]['right'])
+                assert gaps[-1]>=0 and item['nameLeft']>=rects[i-1]['nameRight'], rects
+        if len(gaps)>=3:
+            assert max(gaps)-min(gaps)>2, gaps
+        print(page.viewport_size['width'],row,'label dx', [round(r['dx'],2) for r in rects],
+              'gaps', [round(g,1) for g in gaps], flush=True)
+
+def check_selected(page, card):
+    assert card.locator('.pick').get_attribute('aria-pressed')=='true'
+    assert page.locator('#pieceInfo h3').inner_text()==card.get_attribute('data-name')
+    key=card.get_attribute('data-key')
+    for action in ('toggle','delete'):
+        assert f'/{key}/' in page.locator(f'#pieceActions form[action$="/{action}"]').get_attribute('action')
+    fields=page.locator('#pieceInfo dd:visible').all_inner_texts()
+    assert all(field.strip() and field!='—' for field in fields), fields
+    assert page.locator('#pieceInfo dl dt:visible').count()==len(fields)
+
+def check_paging(browser, width):
+    mobile=width<500
+    ctx=browser.new_context(viewport={'width':width,'height':844 if mobile else 1058},
+                            has_touch=mobile,is_mobile=mobile,
+                            reduced_motion='reduce' if mobile else 'no-preference')
+    ctx.add_cookies([{'name':'session','value':cookie,'url':url}])
+    page=ctx.new_page()
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(url+'/wardrobe/',wait_until='networkidle')
+    page.reload(wait_until='networkidle')
+    page.locator('#tab-lower').click()
+    rows=[page.locator(f'#panel-lower [data-shelf-row={row}]') for row in ['bottom','footwear']]
+    assert [row.locator('.pick').count() for row in rows]==[25,24]
+    for row in rows:
+        names=row.locator('.shelf-name').all_text_contents()
+        assert len(set(names))==len(names)
+    def offsets():
+        return [r.evaluate('el=>el.scrollLeft') for r in rows]
+    page.locator('[data-shelf-delta="1"]').click()
+    page.wait_for_timeout(600)
+    x,y=offsets()
+    assert x>0 and y>0
+    check_shelves(page)
+    rows[0].evaluate("el=>el.scrollBy({left:el.clientWidth,behavior:'instant'})")
+    page.wait_for_timeout(250)
+    assert offsets()[0]>x and offsets()[1]==y, 'rows must scroll independently'
+    check_shelves(page)
+    last=rows[1].locator('li').last
+    if mobile:
+        rows[1].evaluate('el=>el.scrollLeft=el.scrollWidth')
+        page.wait_for_timeout(200)
+        last.locator('.shelf-name').tap()
+        assert last.locator('img').evaluate("img=>getComputedStyle(img).transitionDuration")=='0s'
+    else:
+        rows[1].locator('.pick').nth(5).press('End')
+    page.wait_for_timeout(350)
+    check_selected(page,last)
+    check_shelves(page)
+    # Full-document capture can temporarily resize mobile layout and reset
+    # nested snap positions. Keep the actual viewport for this scrolled state.
+    before=offsets()
+    page.screenshot(path=str(artifact/f'lower-49-{width}.png'))
+    assert offsets()==before
+    check_selected(page,last)
+    if mobile:
+        for size in [428,390]:
+            page.set_viewport_size({'width':size,'height':844})
+            page.wait_for_timeout(250)
+            check_selected(page,last)
+            check_shelves(page)
+    target=rows[1].locator('li[data-name="运动鞋 扩展 19"]')
+    label=target.locator('.shelf-name').inner_text()
+    assert label=='运动鞋 19', label
+    page.locator('#findItem').fill('运动鞋 扩展 19')
+    assert rows[1].locator('.pick:visible').count()==1
+    assert '运动鞋 扩展 19' in page.locator('#pieceInfo h3').inner_text()
+    assert rows[1].locator('.shelf-name:visible').inner_text()==label
+    check_shelves(page)
+    page.locator('#findItem').fill('无匹配')
+    assert page.locator('#pieceInfo dl').is_hidden() and not page.locator('#pieceActions form').count()
+    page.locator('#findItem').fill('')
+    page.locator('#overview').click()
+    assert page.locator('.room.compact').count()==1 and page.locator('.shelf-name:visible').count()==0
+    page.locator('#overview').click()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    assert not errors, errors
+    print(width,'49 lower entries, independent scroll, labels, selection, last shoe, empty results, compact PASS',flush=True)
+    ctx.close()
+
+def check_actions(browser):
+    ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+    ctx.add_cookies([{'name':'session','value':cookie,'url':url}])
+    page=ctx.new_page()
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(url+'/wardrobe/',wait_until='networkidle')
+    page.locator('[data-open-wardrobe]').tap()
+    page.locator('#categorySelect').select_option(label='凉鞋')
+    page.locator('#nickname').fill('雨天凉鞋')
+    page.locator('#manual input[name=waterproof]').check()
+    def submit(selector):
+        with page.expect_navigation(wait_until='networkidle'):
+            page.locator(selector).tap()
+        page.locator('#panel-lower:visible').wait_for()
+    submit('#manual form button[type=submit]')
+    card=page.locator('#panel-lower [data-name=雨天凉鞋]')
+    key=card.get_attribute('data-key')
+    card=page.locator(f'#panel-lower li[data-key="{key}"]')
+    card.locator('.shelf-name').tap()
+    check_selected(page,card)
+    assert '防水' in page.locator('[data-field=props]').inner_text()
+    page.locator('#pieceActions summary').tap()
+    page.locator(f'.nick-panel.is-portal #nick_{key}').fill('旅行凉鞋')
+    submit('.nick-panel.is-portal form[action$="/rename"] button')
+    assert card.get_attribute('data-name')=='旅行凉鞋'
+    assert card.locator('.shelf-name').inner_text()=='旅行凉鞋'
+    check_selected(page,card)
+    submit('#pieceActions form[action$="/toggle"] button')
+    assert card.evaluate("el=>el.classList.contains('is-off')")
+    page.locator('#filterItems').select_option('no')
+    assert page.locator('#panel-lower .pick:visible').count()==1
+    check_selected(page,card)
+    assert page.locator('[data-field=status]').inner_text()=='已停用'
+    submit('#pieceActions form[action$="/toggle"] button')
+    assert not card.evaluate("el=>el.classList.contains('is-off')")
+    check_selected(page,card)
+    remove=page.locator('#pieceActions form[action$="/delete"] button')
+    remove.tap()
+    page.locator('#confirmModal [data-modal-cancel]').last.tap()
+    check_selected(page,card)
+    remove.tap()
+    submit('#confirmModal .modal-ok')
+    assert not card.count()
+    with session_scope() as s:
+        assert s.get(WardrobeItem,int(key)) is None
+    app.config['INK_STYLE_ENABLED']=False
+    try:
+        page.reload(wait_until='networkidle')
+        assert page.locator('.layer-tab').count()==5
+        assert not page.locator('.ink-wardrobe-proof,.shelf-name').count()
+        page.locator('#tab-footwear').tap()
+        assert page.locator('#wardrobeCaptionStrip button').first.is_visible()
+    finally:
+        app.config['INK_STYLE_ENABLED']=True
+    assert not errors, errors
+    print('mobile real add, rename, toggle twice, filter, cancel and confirm removal, five-tab rollback PASS',flush=True)
+    ctx.close()
+
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ['CHROMIUM_EXECUTABLE'],args=['--no-sandbox','--disable-dev-shm-usage'])
  for w,h in [(1487,1058),(390,844)]:
   ctx=b.new_context(viewport={'width':w,'height':h},has_touch=w<500,is_mobile=w<500);ctx.add_cookies([{'name':'session','value':cookie,'url':url}]);page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(url+'/wardrobe/',wait_until='networkidle');page.wait_for_selector('.ink-wardrobe-proof.room')
+  page.reload(wait_until='networkidle')  # dismiss one-time registration flash
   assert page.locator('.comic-wardrobe-card').count()==26
   assert not page.locator('.ink-proof-label').count()
   assert page.locator('#panel-hanging .turn-stage').count()==17
@@ -45,12 +216,23 @@ with sync_playwright() as p:
   assert page.locator('#panel-lower [data-shelf-row=bottom] .pick').count()==5
   assert page.locator('#panel-lower [data-shelf-row=footwear] .pick').count()==4
   assert page.locator('#panel-lower [data-shelf-row=bottom]').is_visible() and page.locator('#panel-lower [data-shelf-row=footwear]').is_visible()
-  assert page.locator('#wardrobeCaptionStrip button').evaluate_all('els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)'), 'short labels must be fully visible'
-  assert page.locator('.lower-caption-row').count()==2
-  assert page.locator('.lower-caption-row').evaluate_all("rows=>rows.every(row=>{const els=[...row.querySelectorAll('button')];const b=els.map(e=>e.getBoundingClientRect());return b.every((r,i)=>i===0||r.left>=b[i-1].right-1)})"), 'labels cannot overlap'
+  check_shelves(page)
+  trousers=page.locator('#panel-lower [data-category=运动裤]')
+  label=trousers.locator('.shelf-name')
+  label.tap() if w<500 else label.click()
+  check_selected(page,trousers)
+  assert '防水' in page.locator('[data-field=props]').inner_text()
+  assert page.locator('[data-field=feedback]').inner_text()=='3 次'
+  page.wait_for_timeout(300)
+  page.screenshot(path=str(artifact/f'lower-fields-{w}.png'),full_page=True)
   if w>500:
    assert page.locator('#panel-lower [data-shelf-row=bottom]').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), 'five folded items must fit on desktop'
   page.locator('#panel-lower [data-shelf-row=footwear] .pick').first.click();assert '凉鞋' in page.locator('#pieceInfo h3').inner_text()
+  check_selected(page,page.locator('#panel-lower [data-category=凉鞋]'))
+  for field in ['props','feedback']:
+   assert page.locator(f'[data-field={field}]').is_hidden()
+  page.wait_for_timeout(300)
+  check_shelves(page)
   page.screenshot(path=str(artifact/f'all-lower-{w}.png'),full_page=True)
   page.locator('[data-open-wardrobe]').click();page.locator('#manual[open]').wait_for()
   opts=page.locator('#categorySelect option[data-layer]');assert opts.count()==26
@@ -74,6 +256,7 @@ with sync_playwright() as p:
    page.screenshot(path=str(artifact/f'{route}-{w}.png'),full_page=True)
   g.close()
   print(w,'26 garments, 17x3 angles + 9 lower items, actual drawer category images, login/register PASS',flush=True)
+ check_actions(b)
  # Populate both lower shelves beyond one page: independent row scrollers,
  # shared next control, stable actual selection and search by full name.
  with session_scope() as s:
@@ -81,15 +264,6 @@ with sync_playwright() as p:
   for kind in ('牛仔裤','运动鞋'):
    cat=s.query(GarmentCategory).filter_by(name=kind).one()
    for i in range(20):s.add(WardrobeItem(user_id=u.id,category_id=cat.id,nickname=f'{kind} 扩展 {i:02d}',active=True))
- c=b.new_context(viewport={'width':1487,'height':1058});c.add_cookies([{'name':'session','value':cookie,'url':url}]);p=c.new_page()
- p.goto(url+'/wardrobe/',wait_until='networkidle');p.locator('#tab-lower').click();p.locator('#panel-lower:visible').wait_for()
- assert p.locator('[data-shelf-row=bottom] .pick').count()==25
- assert p.locator('[data-shelf-row=footwear] .pick').count()==24
- p.locator('[data-shelf-delta="1"]').click();p.wait_for_timeout(550)
- assert p.locator('[data-shelf-row=bottom]').evaluate('e=>e.scrollLeft')>0 and p.locator('[data-shelf-row=footwear]').evaluate('e=>e.scrollLeft')>0
- p.locator('#findItem').fill('运动鞋 扩展 19')
- assert p.locator('[data-shelf-row=footwear] .pick:visible').count()==1
- assert '运动鞋 扩展 19' in p.locator('#pieceInfo h3').inner_text()
- p.locator('#findItem').fill('');p.locator('#overview').click();assert p.locator('.room.compact').count()==1
- p.locator('#overview').click();assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
- print('49 actual lower-shelf entries: both rows page, search last shoe, compact toggle PASS',flush=True);c.close();b.close()
+ for width in [1487,390]:
+  check_paging(b,width)
+ b.close()

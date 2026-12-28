@@ -202,7 +202,8 @@
             {% set turn_path = "img/travel/ink-proof/wardrobe/" ~ art_stem ~ ".webp" %}
             {% set folded_path = "img/travel/ink-proof/folded/" ~ stem ~ ".webp" %}
             <li data-key="{{ it.id }}" data-name="{{ it.name }}" data-category="{{ it.category }}"
-                data-original-layer="{{ it.original_layer }}" data-kind="{{ LAYER_LABELS[it.original_layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
+                data-original-layer="{{ it.original_layer }}" data-kind="{{ LAYER_LABELS[it.original_layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') if it.has_tiers or not ink_proof else '' }}"
+                {% if ink_proof and it.feedback_cnt %}data-feedback="{{ it.feedback_cnt }}"{% endif %}
                 data-props="{{ '防风' if it.windproof }} {{ '防水' if it.waterproof }}"
                 class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}" {% if ink_proof and layer == "hanging" and has_local_asset(turn_path) %}data-turn-sprite="{{ art_stem }}"{% endif %}>
               {% set stem = it.category|replace('/', '-') %}
@@ -310,7 +311,13 @@
       <div id="wardrobeCaptionStrip" role="group" aria-label="本组衣物名称" hidden></div>
       <aside id="pieceInfo" hidden aria-label="单品详情">
         <h3 aria-live="polite"></h3>
-        <dl><dt>分类</dt><dd></dd><dt>厚度</dt><dd></dd><dt>属性</dt><dd></dd><dt>状态</dt><dd></dd></dl>
+        <dl>
+          <dt>分类</dt><dd data-field="kind"></dd>
+          <dt>厚度</dt><dd data-field="tier"></dd>
+          <dt>属性</dt><dd data-field="props"></dd>
+          {% if ink_proof %}<dt>反馈</dt><dd data-field="feedback"></dd>{% endif %}
+          <dt>状态</dt><dd data-field="status"></dd>
+        </dl>
         <div id="pieceActions"></div>
       </aside>
       <div class="comic-shelf-nav" aria-label="衣柜内浏览">

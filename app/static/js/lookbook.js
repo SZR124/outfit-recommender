@@ -93,6 +93,11 @@ function selectLayer(index) {
 if (tabs.length) {
   let saved;
   try { saved = sessionStorage.lookbookLayer; } catch (_) {}
+  // Keep the original category on the form. Only the tab groups are merged.
+  if (document.querySelector('.ink-wardrobe-proof')) {
+    if (['bottom', 'footwear'].includes(saved)) saved = 'lower';
+    if (['inner', 'mid', 'outer'].includes(saved)) saved = 'hanging';
+  }
   selectLayer(Math.max(0, tabs.findIndex(tab => tab.dataset.layer === saved)));
   document.getElementById('layerSwitch').classList.add('ready');
   tabs.forEach((tab, i) => {

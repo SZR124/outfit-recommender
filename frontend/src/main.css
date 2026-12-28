@@ -131,3 +131,18 @@
 /* Feather the left paint wash that was cut at the original title asset's
    bottom; the right subtitle and hand-painted underline stay fully visible. */
 .editorial-diary[data-ink=true] .editorial-heading{mask-image:linear-gradient(to bottom,#000 0,#000 81%,transparent 100%),linear-gradient(to right,transparent 0,transparent 42%,#000 51%);mask-composite:add}
+
+/* Return the room wash through the scanned paper around the contact shadow.
+   Darken keeps the original pen hatching and blue paint. Intersect with the
+   case's own alpha, below every live garment and the unmodified front rim. */
+@supports (mask-composite:intersect) and (mix-blend-mode:darken) {
+ :root:not([data-theme=dark]) .editorial-diary[data-ink=true] .editorial-artboard::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:url("/static/img/travel/ink-proof/room.webp") center/100% 100% no-repeat;
+  mix-blend-mode:darken;
+  mask-image:url("/static/img/travel/ink-proof/case.webp"),
+    linear-gradient(211deg,transparent 73.3%,black 74.7%),
+    linear-gradient(transparent 76%,black 78%);
+  mask-size:100% 100%;mask-composite:intersect,add;
+ }
+}

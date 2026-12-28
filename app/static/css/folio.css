@@ -169,7 +169,14 @@ select option{color:var(--ink);background:var(--white)}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li.space-left .thumbnail{transform:translateX(-5%) rotate(-3deg) scale(.97)}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li.space-right .thumbnail{transform:translateX(5%) rotate(3deg) scale(.97)}
 .ink-wardrobe-proof.room .pick{overflow:visible}
-.ink-wardrobe-proof #pieceInfo{margin-top:1em}
+.ink-wardrobe-proof #pieceInfo{margin-top:1em;overflow-wrap:anywhere}
+.ink-wardrobe-proof #pieceInfo h3{
+ width:fit-content;max-width:100%;padding-bottom:.26em;margin-bottom:.45em;
+ background:var(--underline) left bottom/min(100%,3em) .17em no-repeat
+}
+.ink-wardrobe-proof #pieceInfo dl{grid-template-columns:max-content minmax(0,1fr);gap:.56em 1.5em;margin:.9em 0 1.25em}
+.ink-wardrobe-proof #pieceInfo :is(dt,dd){background:none;padding:0}
+.ink-wardrobe-proof #pieceInfo dt{font-size:.86em;align-self:baseline;line-height:1.68}
 .ink-wardrobe-proof .ink-proof-label{font:12px/1.5 sans-serif;color:#655a50;background:#fff8eb;padding:.3em .7em}
 @media(max-width:760px){.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{flex-basis:33.3333%}.ink-wardrobe-proof .find-clothes{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.ink-wardrobe-proof.room .pick .thumbnail{transition:none!important}}
@@ -227,15 +234,37 @@ select option{color:var(--ink);background:var(--white)}
 .ink-wardrobe-proof.room[data-shelf-layer=lower]:not(.compact) #panel-lower [data-shelf-row=bottom]{top:17%}
 .ink-wardrobe-proof.room[data-shelf-layer=lower]:not(.compact) #panel-lower [data-shelf-row=footwear]{top:55.5%}
 .ink-wardrobe-proof.room[data-shelf-layer=lower]:not(.compact) .list li{flex:0 0 20%}
-.ink-wardrobe-proof.room[data-shelf-layer=lower]:not(.compact) .pick{justify-content:flex-end}
-.ink-wardrobe-proof.room[data-shelf-layer=lower]:not(.compact) .pick .thumbnail{width:89%;height:94%;margin:0;object-position:center bottom;transform-origin:center bottom;transition:transform .24s ease;filter:drop-shadow(-2px 3px 1.5px #49362324)}
-.ink-wardrobe-proof.room[data-shelf-layer=lower]:not(.compact) .pick:is(:hover,[aria-pressed=true]) .thumbnail{transform:translateY(-2%) scale(1.035)}
-.ink-wardrobe-proof.room[data-shelf-layer=lower] #wardrobeCaptionStrip.lower-caption-groups{width:92%;padding:0;display:grid;gap:5px}
-.lower-caption-row{display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:center;gap:4px}
-.lower-caption-kind{font-size:.85em;color:var(--soft)}
-.lower-caption-items{display:grid;grid-template-columns:repeat(var(--row-columns,1),minmax(0,1fr));align-items:center}
-.lower-caption-items .wardrobe-caption{font-size:clamp(13px,1.2vw,18px);max-width:none;overflow:visible;text-overflow:unset;padding-inline:0;white-space:nowrap}
-.lower-caption-empty{font-size:.8em;color:var(--soft)}
+/* Snap and hit boxes stay uniform. Vary the space within each one in pairs,
+   restarting the rhythm on the visible items after a filter. */
+#panel-lower .shelf-name{display:none}
+[data-theme=dark] #panel-lower .shelf-name{filter:invert(1) hue-rotate(180deg)}
+.room:not(.compact) #panel-lower .pick{
+ justify-content:flex-end;font-size:clamp(13px,1.18vw,18px);
+ padding-inline:var(--inset,6%);gap:clamp(1px,.42vw,8px)
+}
+#panel-lower [data-shelf-row=bottom] li:nth-child(5n+1 of :not([hidden])){--inset:12% 4%}
+#panel-lower [data-shelf-row=bottom] li:nth-child(5n+2 of :not([hidden])){--inset:3% 15%}
+#panel-lower [data-shelf-row=bottom] li:nth-child(5n+3 of :not([hidden])){--inset:5% 4%}
+#panel-lower [data-shelf-row=bottom] li:nth-child(5n+4 of :not([hidden])){--inset:12% 4%}
+#panel-lower [data-shelf-row=bottom] li:nth-child(5n of :not([hidden])){--inset:2% 10%}
+#panel-lower [data-shelf-row=footwear] li:nth-child(4n+1 of :not([hidden])){--inset:3% 15%}
+#panel-lower [data-shelf-row=footwear] li:nth-child(4n+2 of :not([hidden])){--inset:1% 9%}
+#panel-lower [data-shelf-row=footwear] li:nth-child(4n+3 of :not([hidden])){--inset:18% 2%}
+#panel-lower [data-shelf-row=footwear] li:nth-child(4n of :not([hidden])){--inset:4% 6%}
+#panel-lower [data-shelf-row] li:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])){--inset:6%}
+.room:not(.compact) #panel-lower .shelf-name{
+ display:block;flex:none;line-height:1.25;white-space:nowrap;padding-bottom:.3em;
+ font-weight:400;color:var(--soft)
+}
+.room:not(.compact) #panel-lower .pick[aria-pressed=true] .shelf-name{
+ color:var(--ink);font-weight:600;background:var(--underline) center bottom/100% .3em no-repeat
+}
+.room:not(.compact) #panel-lower .pick .thumbnail{
+ flex:none;width:100%;height:auto;max-height:calc(100% - 2em);margin:0;
+ object-fit:contain;object-position:center bottom;transform-origin:center bottom;
+ transition:transform .24s ease;filter:drop-shadow(-2px 3px 1.5px #49362324)
+}
+.room:not(.compact) #panel-lower .pick:is(:hover,[aria-pressed=true]) .thumbnail{transform:scale(1.025)}
 .ink-wardrobe-proof.room[data-shelf-layer=lower] .comic-shelf-nav{font-size:.83em}
 .ink-wardrobe-proof.room[data-shelf-layer=lower].compact #panel-lower .list{height:48%;position:relative;overflow-y:auto;margin:0 0 2%}
 @media(max-width:760px){
@@ -249,4 +278,3 @@ select option{color:var(--ink);background:var(--white)}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging] #layerStage{--art-cabinet:url("../img/travel/ink-proof/wardrobe/cabinet.webp")}
 .ink-wardrobe-proof.room[data-shelf-layer=lower] #layerStage{--art-cabinet:url("../img/travel/ink-proof/wardrobe/lower-cabinet.webp")}
 @media(prefers-reduced-motion:reduce){.ink-wardrobe-proof.room[data-shelf-layer=lower] .thumbnail{transition:none!important}}
-.ink-wardrobe-proof.room[data-shelf-layer=lower] #wardrobeCaptionStrip.lower-caption-groups{grid-template-columns:minmax(0,1fr)}
