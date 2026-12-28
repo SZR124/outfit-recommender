@@ -187,8 +187,8 @@ select option{color:var(--ink);background:var(--white)}
 @property --wardrobe-turn{syntax:'<number>';inherits:true;initial-value:0}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{flex-basis:10%;--wardrobe-turn:0}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li.is-forward{--wardrobe-turn:1;z-index:5}
-.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .turn-stage{height:95%;width:auto;aspect-ratio:2/3;position:absolute;top:0;left:50%;transform:translateX(-50%);transform-origin:50% 2%;transition:transform 360ms cubic-bezier(.22,.7,.22,1),--wardrobe-turn 360ms cubic-bezier(.22,.7,.22,1);pointer-events:none;--wardrobe-turn:0}
-.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .is-forward .turn-stage{--wardrobe-turn:1;transform:translateX(calc(-50% + var(--turn-nudge,0px)))}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .turn-stage{height:95%;width:auto;aspect-ratio:2/3;position:absolute;top:0;left:50%;transform:translateX(-50%);transform-origin:50% 2%;transition:transform 320ms cubic-bezier(.22,.7,.22,1),--wardrobe-turn 320ms cubic-bezier(.22,.7,.22,1);pointer-events:none;--wardrobe-turn:0}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .is-forward .turn-stage{--wardrobe-turn:1;transform:translateX(calc(-50% + var(--rail-nudge,0px)))}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .space-left .turn-stage{transform:translateX(-70%)}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .space-right .turn-stage{transform:translateX(-30%)}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .pick .turn-stage img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;object-fit:contain;object-position:top center;transform:none!important;filter:none!important;pointer-events:none}
@@ -281,3 +281,16 @@ select option{color:var(--ink);background:var(--white)}
 
 /* A neighboring item is never shown as a thin, abruptly cut sliver outside its page. */
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li[data-rail-hidden=true] .turn-stage{visibility:hidden}
+
+/* All visible hangers slide along the same rod. Stable logical cells keep
+   scroll paging and keyboard order intact; pointer targeting follows the art. */
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li[data-rail-squeezed=true] .turn-stage{transform:translateX(calc(-50% + var(--rail-nudge,0px)))}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) #wardrobeCaptionStrip[data-rail-captions=true]{display:block;position:relative;width:76.8%;min-height:1.85em}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) #wardrobeCaptionStrip[data-rail-captions=true] .wardrobe-caption{position:absolute;top:0;left:var(--caption-x);max-width:var(--caption-width,96px);font-size:clamp(12px,calc(var(--caption-width,96px)/3.2),18px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);transition:left 320ms cubic-bezier(.22,.7,.22,1)}
+@media(prefers-reduced-motion:reduce){.ink-wardrobe-proof .wardrobe-caption{transition:none!important}}
+
+/* Reserve the unshifted transparent stage overhang even while garments are
+   pushed inward so the final logical scroll offset cannot jump. */
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li::after{content:"";position:absolute;left:50%;width:var(--rail-tail,0px);height:1px;top:0;visibility:hidden;pointer-events:none}
+
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) li[data-rail-hidden=false] .turn-stage{will-change:transform}

@@ -112,28 +112,100 @@
       actions.querySelector('summary').textContent='编辑衣物';
       if(persist)try {sessionStorage.setItem('journal-piece',d.key)} catch {}
     }
-    // The full-width front illustration can exceed a narrow card. Shift only
-    // the active hung garment inward if its painted outline would be clipped
-    // by the scrollport, preserving its proportions and the hanger rail.
-    function keepForwardInside(card){
-      const stage=card?.querySelector('.turn-stage');
-      if(!stage||!card.classList.contains('is-forward'))return;
-      const list=card.parentElement, port=list.getBoundingClientRect(), box=card.getBoundingClientRect();
-      const half=stage.offsetWidth/2, centre=(box.left+box.right)/2;
-      if(centre<port.left||centre>port.right){card.style.removeProperty('--turn-nudge');return;}
-      const inset=4, min=port.left+half+inset,max=port.right-half-inset;
-      const target=min<=max?Math.max(min,Math.min(max,centre)):(port.left+port.right)/2;
-      card.style.setProperty('--turn-nudge',Math.round((target-centre)*100)/100+'px');
+    // Distribute the occupied rod space: every side-facing garment yields
+    // a little space, unlike pushing only the adjacent sleeve over its neighbor.
+    // Cards retain logical scroll cells, while their art and captions share
+    // the recomputed centres. The original three painted angles remain intact.
+    const isHanging=list=>inkProof&&!compact&&list?.closest('.layer-panel')?.dataset.layer==='hanging';
+    function visibleRail(list){
+      const port=list.getBoundingClientRect();
+      return matching(list).map(card=>({card,box:card.getBoundingClientRect()})).map(({card,box})=>({card,x:(box.left+box.right)/2,width:box.width})).filter(v=>v.x>=port.left&&v.x<=port.right);
+    }
+    function setRailShift(card,shift){
+      const value=Math.round(shift*100)/100+'px';
+      if(card.style.getPropertyValue('--rail-nudge')!==value)card.style.setProperty('--rail-nudge',value);
+      if(card.dataset.railSqueezed!=='true')card.dataset.railSqueezed='true';
+    }
+    function squeezeRail(list,selectedCard){
+      if(!isHanging(list)||!selectedCard)return;
+      const row=visibleRail(list),idx=row.findIndex(v=>v.card===selectedCard);
+      const visible=new Set(row.map(v=>v.card));
+      for(const c of matching(list))if(!visible.has(c)){c.style.removeProperty('--rail-nudge');delete c.dataset.railSqueezed;}
+      if(idx<0)return;
+      const stage=selectedCard.querySelector('.turn-stage');
+      if(!stage)return;
+      const port=list.getBoundingClientRect(),pad=4,maxWidth=port.width-2*pad;
+      const front=Math.min(stage.offsetWidth,maxWidth),cell=row[idx].width;
+      // A partly filled rack does not stretch its contents to the wall;
+      // a full rack shares the remaining length equally between hanging sides.
+      const span=Math.min(maxWidth,Math.max(row.length*cell,front+(row.length-1)*cell*.86));
+      const midpoint=(row[0].x+row.at(-1).x)/2;
+      const start=Math.max(port.left+pad,Math.min(port.right-pad-span,midpoint-span/2));
+      const side=row.length>1?(span-front)/(row.length-1):0;
+      row.forEach((v,i)=>{
+        const target=row.length===1?Math.max(port.left+pad+front/2,Math.min(port.right-pad-front/2,v.x)):
+          start+(i<idx?(i+.5)*side:i===idx?idx*side+front/2:(i-.5)*side+front);
+        setRailShift(v.card,target-v.x);
+      });
+    }
+    function resetRail(){
+      cards.forEach(c=>{c.style.removeProperty('--rail-nudge');delete c.dataset.railSqueezed;});
     }
     function present(card){
       if(!inkProof)return;
       const list=card?.parentElement;
-      cards.forEach(c=>{c.classList.remove('is-forward','space-left','space-right');c.style.removeProperty('--turn-nudge')});
-      if(!card||list.closest('.layer-panel').dataset.layer!=='hanging'||compact)return;
+      cards.forEach(c=>{c.classList.remove('is-forward','space-left','space-right');});
+      resetRail();
+      if(!card||!isHanging(list))return;
       const items=matching(list),index=items.indexOf(card);
       card.classList.add('is-forward');
-      keepForwardInside(card);
       items[index-1]?.classList.add('space-left');items[index+1]?.classList.add('space-right');
+      squeezeRail(list,card);
+    }
+    function visualRailTarget(list,x){
+      const row=visibleRail(list);
+      const front=row.find(v=>v.card.classList.contains('is-forward'));
+      if(front){
+        const r=front.card.querySelector('.turn-stage').getBoundingClientRect();
+        if(x>=r.left&&x<=r.right)return front.card;
+      }
+      return row.reduce((best,v)=>{
+        const stage=v.card.querySelector('.turn-stage');
+        if(!stage)return best;
+        const r=stage.getBoundingClientRect(),distance=Math.abs((r.left+r.right)/2-x);
+        return !best||distance<best.distance?{card:v.card,distance}:best;
+      },null)?.card;
+    }
+    function handleRailHover(event,list){
+      if(!isHanging(list)||event.pointerType!=='mouse'||activeEdit)return;
+      const target=visualRailTarget(list,event.clientX);
+      if(!target||target===hovering)return;
+      hovering=target;choose(target,false);present(target);update();
+    }
+    function clearRailHover(list,event){
+      if(!isHanging(list)||event.pointerType!=='mouse'||hovering?.parentElement!==list||activeEdit)return;
+      hovering=null;present(null);
+      if(pinned&&!pinned.hidden&&activeLists().includes(pinned.parentElement))choose(pinned,false);
+      update();
+    }
+    function showHangingNames(list){
+      const row=visibleRail(list),signature='rail|'+row.map(v=>v.card.dataset.key).join(',');
+      captions.hidden=false;
+      if(signature!==captionSignature){
+        captions.replaceChildren(...row.map(v=>captionButton(v.card)));
+        captionSignature=signature;
+      }
+      captions.dataset.railCaptions='true';
+      captions.style.setProperty('--caption-share','100%');
+      const left=captions.getBoundingClientRect().left;
+      const centers=row.map(v=>v.x+(parseFloat(v.card.style.getPropertyValue('--rail-nudge'))||0));
+      [...captions.querySelectorAll('button')].forEach((el,i)=>{
+        el.style.setProperty('--caption-x',Math.round((centers[i]-left)*100)/100+'px');
+        const gap=Math.min(i?centers[i]-centers[i-1]:Infinity,i<centers.length-1?centers[i+1]-centers[i]:Infinity);
+        el.style.setProperty('--caption-width',(Number.isFinite(gap)?Math.max(36,Math.min(96,gap-4)):96)+'px');
+      });
+      updateCaptionSelection();
+      return row.map(v=>v.card);
     }
     function shortName(card){return inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣","棉服/薄羽绒服":"薄羽绒","厚羽绒服":"厚羽绒","保暖内衣":"保暖衣","无袖背心":"背心","针织开衫":"开衫","短袖T恤":"短袖","长袖T恤":"长袖"}[card.dataset.category]||card.dataset.category):card.dataset.name}
     function captionButton(card){
@@ -144,7 +216,7 @@
     function updateCaptionSelection(){captions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected?.dataset.key===b.dataset.key)))}
     function showNames(items,first,columns){
       if(!captions)return;
-      captions.hidden=compact;if(compact)return;
+      captions.hidden=compact;delete captions.dataset.railCaptions;if(compact)return;
       captions.style.setProperty('--visible-columns',Math.max(1,columns));
       const visible=items.slice(first,first+columns),signature='single|'+visible.map(c=>c.dataset.key).join(',');
       if(signature!==captionSignature){captions.replaceChildren(...visible.map(captionButton));captionSignature=signature}
@@ -181,17 +253,20 @@
     function update(){
       const lists=activeLists();if(!lists.length)return;
       shell.dataset.shelfLayer=activePanel().dataset.layer;
+      const measured=lists.map(measure);
       if(!compact&&shell.dataset.shelfLayer==='hanging'){
         for(const list of lists){
+          const stage=list.querySelector('.turn-stage');
+          if(stage)list.style.setProperty('--rail-tail',Math.ceil(stage.offsetWidth/2)+'px');
           const port=list.getBoundingClientRect();
           for(const card of matching(list)){
             const r=card.getBoundingClientRect(),centre=(r.left+r.right)/2;
             card.dataset.railHidden=String(centre<port.left||centre>port.right);
           }
         }
-        keepForwardInside(shell.querySelector('.is-forward'));
+        const forward=shell.querySelector('.is-forward');
+        if(forward)squeezeRail(forward.parentElement,forward);
       }
-      const measured=lists.map(measure);
       if(inkProof&&shell.dataset.shelfLayer==='lower'){
         captions.hidden=true;
         const range=measured.map(m=>(m.list.dataset.shelfRow==='bottom'?'下装 ':'鞋履 ')+m.range).join(' · ');
@@ -201,9 +276,15 @@
         return;
       }
       const m=measured[0],list=m.list;
-      if(inkProof&&captions)captions.style.setProperty('--caption-share',m.short?100*m.items.length/m.columns+'%':'100%');
-      showNames(m.items,m.first,inkProof&&m.items.length<m.columns?m.items.length:m.columns);
-      if(status.textContent!==m.range)status.textContent=m.range;
+      let range=m.range;
+      if(isHanging(list)){
+        const shown=showHangingNames(list);
+        if(shown.length)range=(m.items.indexOf(shown[0])+1)+'–'+(m.items.indexOf(shown.at(-1))+1)+' / '+m.items.length;
+      }else{
+        if(inkProof&&captions)captions.style.setProperty('--caption-share',m.short?100*m.items.length/m.columns+'%':'100%');
+        showNames(m.items,m.first,inkProof&&m.items.length<m.columns?m.items.length:m.columns);
+      }
+      if(status.textContent!==range)status.textContent=range;
       const edge=compact?list.scrollTop:list.scrollLeft;
       arrows[0].disabled=edge<2;
       arrows[1].disabled=edge+2>=(compact?list.scrollHeight-list.clientHeight:list.scrollWidth-list.clientWidth);
@@ -252,18 +333,19 @@
       let touch=false;
       pick.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'});
       pick.onclick=e=>{
-        if(inkProof&&touch&&pinned===card&&card.classList.contains('is-forward')&&e.detail!==0){
+        const target=isHanging(card.parentElement)&&e.detail!==0?visualRailTarget(card.parentElement,e.clientX)||card:card;
+        if(inkProof&&touch&&pinned===target&&target.classList.contains('is-forward')&&e.detail!==0){
           actions.querySelector('details').open=true;touch=false;return;
         }
-        choose(card);present(card);update();touch=false;
+        choose(target);present(target);update();touch=false;
       };
       if(inkProof){
         pick.addEventListener('pointerenter',e=>{
-          if(e.pointerType!=='mouse'||compact||activeEdit)return;
+          if(e.pointerType!=='mouse'||compact||activeEdit||isHanging(card.parentElement))return;
           hovering=card;choose(card,false);present(card);update();
         });
         pick.addEventListener('pointerleave',e=>{
-          if(e.pointerType!=='mouse'||hovering!==card||activeEdit)return;
+          if(e.pointerType!=='mouse'||hovering!==card||activeEdit||isHanging(card.parentElement))return;
           hovering=null;present(null);
           if(pinned&&!pinned.hidden&&activeLists().includes(pinned.parentElement))choose(pinned,false);
           update();
@@ -304,6 +386,8 @@
     });
     const observer=new MutationObserver(()=>refresh());
     lists.forEach(list=>{
+      list.addEventListener('pointermove',e=>handleRailHover(e,list),{passive:true});
+      list.addEventListener('pointerleave',e=>clearRailHover(list,e));
       list.addEventListener('scroll',update,{passive:true});
       list.addEventListener('scrollend',()=>{
         if(!activeLists().includes(list)||selected?.parentElement!==list||compact||activeEdit)return;

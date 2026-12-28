@@ -52,16 +52,33 @@ with sync_playwright() as p:
   rail=page.locator('#panel-hanging .list')
   rail.evaluate('el=>el.scrollLeft=el.scrollWidth')
   page.wait_for_timeout(300)
+  def rail_positions():
+   return rail.evaluate("""el=>{const b=el.getBoundingClientRect(),mid=r=>(r.left+r.right)/2;return [...el.querySelectorAll('li:not([hidden])')].filter(li=>{const x=mid(li.getBoundingClientRect());return x>=b.left&&x<=b.right}).map(li=>({key:li.dataset.key,x:mid(li.querySelector('.turn-stage').getBoundingClientRect()),w:li.querySelector('.turn-stage').getBoundingClientRect().width,front:li.classList.contains('is-forward')}))}""")
+  initial=rail_positions();print('initial',len(initial),rail.evaluate('e=>[e.scrollLeft,e.scrollWidth,e.clientWidth]'),flush=True)
   pick=rail.locator('li').last.locator('.pick')
   if touch:pick.tap()
   else:pick.hover()
   page.wait_for_timeout(500)
   edges=rail.evaluate("""el=>{let r=el.getBoundingClientRect(),i=el.querySelector('.is-forward .turn-stage').getBoundingClientRect();return [r.left,r.right,i.left,i.right]}""")
   print(width,'scrollport and forward image',edges,flush=True)
+  final=rail_positions();print('final',len(final),rail.evaluate('e=>[e.scrollLeft,e.scrollWidth,e.clientWidth]'),flush=True)
+  assert len(final)==len(initial)>=3
+  assert final[-1]['front']
+  assert all(final[i]['x']<final[i+1]['x'] for i in range(len(final)-1)), 'garment order changed'
+  before_span=initial[-2]['x']-initial[0]['x']
+  after_span=final[-2]['x']-final[0]['x']
+  print(width,'neighbor side span',before_span,'->',after_span,flush=True)
+  assert after_span<before_span-(12 if width>760 else 4), 'other hangers must mutually compress to make room'
+  assert final[-1]['x']-final[-2]['x']>final[-1]['w']*.45, 'a neighboring garment is still covered by the open front'
+  assert sum(abs(a['x']-b['x'])>1 for a,b in zip(initial[:-1],final[:-1]))>=2, 'only the direct neighbor moved'
+  captions=page.locator('#wardrobeCaptionStrip button').evaluate_all('els=>els.map(b=>({key:b.dataset.key,x:(b.getBoundingClientRect().left+b.getBoundingClientRect().right)/2}))')
+  assert [c['key'] for c in captions]==[v['key'] for v in final]
+  assert all(abs(a['x']-b['x'])<1 for a,b in zip(captions,final)), (captions,final)
+
   assert rail.evaluate("""el=>{let r=el.getBoundingClientRect();return Array.from(el.querySelectorAll('li')).filter(x=>{let q=x.getBoundingClientRect();return (q.left+q.right)/2<r.left||(q.left+q.right)/2>r.right}).every(x=>getComputedStyle(x.querySelector('.turn-stage')).visibility==='hidden')}"""), 'offscreen neighboring sprites must not protrude'
   assert edges[2]>=edges[0]-0.5 and edges[3]<=edges[1]+0.5, 'front garment cropped by rail'
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-  page.screenshot(path=str(art/f'edge-{width}.png'),full_page=True)
+  page.screenshot(path=str(art/f'edge-{width}.png'))
   page.mouse.move(5,5)
   rail.evaluate('el=>el.scrollLeft=0')
   page.wait_for_timeout(300)
@@ -72,7 +89,39 @@ with sync_playwright() as p:
   first_edges=rail.evaluate("""el=>{let r=el.getBoundingClientRect(),i=el.querySelector('.is-forward .turn-stage').getBoundingClientRect();return [r.left,r.right,i.left,i.right]}""")
   print(width,'leftmost forward image',first_edges,flush=True)
   assert first_edges[2]>=first_edges[0]-0.5 and first_edges[3]<=first_edges[1]+0.5
-  page.screenshot(path=str(art/f'edge-left-{width}.png'),full_page=True)
+  page.screenshot(path=str(art/f'edge-left-{width}.png'))
+  if not touch:
+   # Start a fresh resting rack, hover its middle hanger, capture the actual
+   # rendered motion and assert both sets of neighbors make space.
+   page.mouse.move(5,5);page.wait_for_timeout(400)
+   before_middle=rail_positions();mid=len(before_middle)//2
+   key=before_middle[mid]['key']
+   stage=rail.locator(f'li[data-key="{key}"] .turn-stage')
+   r=stage.bounding_box()
+   from PIL import Image
+   from io import BytesIO
+   import time
+   box=page.locator('#layerStage').bounding_box()
+   crop={'x':max(0,int(box['x'])),'y':max(0,int(box['y'])),'width':int(box['width']),'height':int(box['height']+56)}
+   frames=[];times=[]
+   def capture():
+    t=time.monotonic();im=Image.open(BytesIO(page.screenshot(clip=crop))).convert('RGB');im.thumbnail((960,720));frames.append(im);times.append(t)
+   capture();page.mouse.move(before_middle[mid]['x'],r['y']+r['height']*.5)
+   for _ in range(7):capture();page.wait_for_timeout(45)
+   page.wait_for_timeout(350);capture()
+   middle=rail_positions();assert middle[mid]['front']
+   print('center opening gaps',middle[mid]['x']-middle[mid-1]['x'],middle[mid+1]['x']-middle[mid]['x'],flush=True)
+   assert middle[mid]['x']-middle[mid-1]['x']>=middle[mid]['w']*.45
+   assert middle[mid+1]['x']-middle[mid]['x']>=middle[mid]['w']*.45
+   assert all(middle[i]['x']<middle[i+1]['x'] for i in range(len(middle)-1))
+   page.screenshot(path=str(art/'squeeze-center.png'))
+   page.wait_for_timeout(600);capture();page.mouse.move(5,5)
+   for _ in range(7):capture();page.wait_for_timeout(45)
+   page.wait_for_timeout(300);capture()
+   d=[max(30,int((b-a)*1000)) for a,b in zip(times,times[1:])]+[750]
+   frames[0].save(art/'squeeze-browser.gif',save_all=True,append_images=frames[1:],duration=d,loop=0,disposal=2,optimize=True)
+   assert page.locator('.is-forward').count()==0
+
   page.locator('#tab-lower').click()
   page.wait_for_selector('#panel-lower .pick')
   page.screenshot(path=str(art/f'shelf-{width}.png'),full_page=True)
