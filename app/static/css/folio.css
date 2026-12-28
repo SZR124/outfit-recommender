@@ -195,3 +195,27 @@ select option{color:var(--ink);background:var(--white)}
 @media(prefers-reduced-motion:reduce){.ink-wardrobe-proof .turn-stage{transition:none!important}}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) #wardrobeCaptionStrip{display:flex;width:100%;flex-wrap:wrap;justify-content:center;gap:8px 14px}
 .ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .wardrobe-caption{flex:0 0 auto;max-width:none;overflow:visible;text-overflow:unset;white-space:nowrap;font-size:clamp(14px,1.4vw,20px)}
+
+/* The lower shelves use the actual painted shelf, not luggage or hanging rods. */
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) #layerStage{aspect-ratio:3/1;background-image:url("../img/travel/ink-proof/wardrobe/shelf.webp");margin-top:0}
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) .layer-panel{inset:30% 10% 23% 10%}
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) .pick .thumbnail{width:90%;height:95%;margin:0;object-position:center bottom;transform-origin:center bottom;transition:transform .24s ease}
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) .pick:is(:hover,[aria-pressed=true]) .thumbnail{transform:translateY(-3%) scale(1.035)}
+
+.comic-app:has(.editorial-diary[data-ink=true]) #locPanel{background-image:url("../img/travel/ink-proof/map.webp")!important;background-size:100% 100%!important}
+.ink-auth-preview .comic-passport-art{object-fit:contain!important;max-height:620px}
+@media(max-width:620px){.ink-auth-preview{height:auto!important}.ink-auth-preview .comic-passport-art{object-fit:contain!important;max-height:220px}}
+
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) .list li{flex:0 0 20%}
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) #wardrobeCaptionStrip{display:grid;grid-template-columns:repeat(var(--visible-columns),minmax(0,1fr));padding-inline:11%;gap:0}
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) .wardrobe-caption{max-width:none;overflow:visible;text-overflow:unset;white-space:nowrap;font-size:clamp(14px,1.4vw,20px)}
+@media(max-width:760px){.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) .list li{flex-basis:33.3333%}}
+
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) #wardrobeCaptionStrip{display:grid;grid-template-columns:repeat(var(--visible-columns),minmax(0,1fr));width:calc(.768 * var(--caption-share,100%));padding:0;gap:0}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .wardrobe-caption{font-size:clamp(13px,1.18vw,18px);padding-inline:0}
+.ink-wardrobe-proof.room:is([data-shelf-layer=bottom],[data-shelf-layer=footwear]):not(.compact) #wardrobeCaptionStrip{width:calc(.80 * var(--caption-share,100%));padding:0}
+
+/* Keep Zero’s verified original brand, with its gold 0 on the hull. */
+.brand .brand-mark{width:clamp(52px,5.7vw,90px);height:auto;max-height:62px;object-fit:contain;flex:none}
+@media(max-width:760px){.brand .brand-mark{width:48px;max-height:39px}}
+[data-theme=dark] .brand .brand-mark{filter:none}

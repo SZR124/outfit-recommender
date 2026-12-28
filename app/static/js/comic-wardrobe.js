@@ -31,7 +31,7 @@
   select.addEventListener('change',()=>{
     const option=select.selectedOptions[0],name=option?.textContent.trim();
     if(!select.value){image.src='/static/img/travel/empty-hanger.webp';label.textContent='挑选一件衣物';return}
-    image.src='/static/img/travel/hanging/'+encodeURIComponent(name.replaceAll('/','-'))+'.webp?v=folio1';label.textContent=name;
+    image.src=option.dataset.inkArt||'/static/img/travel/hanging/'+encodeURIComponent(name.replaceAll('/','-'))+'.webp?v=folio1';label.textContent=name;
   });
 
   // Each card owns its original form nodes. Portaling a form avoids clipping
@@ -120,7 +120,7 @@
         captions.replaceChildren();captionSignature=signature;
         for(const card of visible){
           const el=document.createElement('button');
-          el.type='button';el.className='wardrobe-caption';el.textContent=inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣"}[card.dataset.category]||card.dataset.category):card.dataset.name;
+          el.type='button';el.className='wardrobe-caption';el.textContent=inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣","棉服/薄羽绒服":"薄羽绒","厚羽绒服":"厚羽绒","保暖内衣":"保暖衣","无袖背心":"背心","针织开衫":"开衫","短袖T恤":"短袖","长袖T恤":"长袖"}[card.dataset.category]||card.dataset.category):card.dataset.name;
           el.title=card.dataset.name;el.setAttribute('aria-label',card.dataset.name);el.dataset.key=card.dataset.key;
           el.onclick=()=>{choose(card);present(card);update()};captions.append(el);
         }
@@ -129,6 +129,8 @@
     }
     function update(){
       const list=active();if(!list)return;
+      // Apply the new shelf layout before measuring widths or pager columns.
+      shell.dataset.shelfLayer=list.closest('.layer-panel')?.dataset.layer||'';
       const items=matching(list);
       const box=list.getBoundingClientRect();
       // The rail and grid use uniform cells. Measure one cell per scroll,
@@ -138,7 +140,6 @@
       const first=cell&&cell.height&&cell.width?(compact?Math.floor((list.scrollTop+1)/cell.height)*columns:Math.floor((list.scrollLeft+1)/cell.width)):0;
       const rows=compact&&cell?.height?Math.round(box.height/cell.height):1;
       if(inkProof){const short=items.length<=columns&&!compact;list.dataset.short=String(short);if(captions)captions.style.setProperty('--caption-share',short&&columns?100*items.length/columns+'%':'100%');}
-      shell.dataset.shelfLayer=list.closest('.layer-panel')?.dataset.layer||'';
       showNames(items,first,inkProof&&items.length<columns?items.length:columns);
       const range=items.length?(first+1)+'–'+Math.min(items.length,first+columns*rows)+' / '+items.length:'0 / 0';
       if(status.textContent!==range)status.textContent=range;
@@ -169,7 +170,7 @@
         thumbnail.classList.add('turn-front');stage.append(thumbnail);
         for(const angle of ['mid','side']){
           const img=document.createElement('img');img.alt='';img.className='turn-'+angle;
-          img.src='/static/img/travel/ink-proof/wardrobe/'+card.dataset.turnSprite+'-'+angle+'.webp';
+          img.src='/static/img/travel/ink-proof/wardrobe/'+encodeURIComponent(card.dataset.turnSprite)+'-'+angle+'.webp';
           stage.append(img);
         }
         pick.append(stage,card.querySelector('.nick-view'));

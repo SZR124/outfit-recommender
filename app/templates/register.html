@@ -5,8 +5,8 @@
 {% block content %}
 <div class="auth-shell comic-auth-shell editorial-auth-shell">
   <div class="comic-passport" aria-label="旅行手账">
-    <picture class="comic-passport-picture"><source media="(max-width:620px)" srcset="{{ url_for('static', filename='img/travel/folio/case.webp', v=config.ASSET_V ~ '-comic5') }}">
-    <img class="comic-passport-art" src="{{ url_for('static', filename='img/travel/folio/case.webp', v=config.ASSET_V ~ '-comic5') }}" alt="" aria-hidden="true"></picture>
+    <picture class="comic-passport-picture{{ " ink-auth-preview" if config.INK_STYLE_ENABLED or (request.args.get("ink_preview") == "1" and request.remote_addr in ("127.0.0.1","::1")) else "" }}"><source media="(max-width:620px)" srcset="{{ url_for('static', filename='img/travel/ink-proof/auth.webp' if config.INK_STYLE_ENABLED or (request.args.get('ink_preview') == '1' and request.remote_addr in ('127.0.0.1','::1')) else 'img/travel/folio/case.webp', v=config.ASSET_V ~ '-comic5') }}">
+    <img class="comic-passport-art" src="{{ url_for('static', filename='img/travel/ink-proof/auth.webp' if config.INK_STYLE_ENABLED or (request.args.get('ink_preview') == '1' and request.remote_addr in ('127.0.0.1','::1')) else 'img/travel/folio/case.webp', v=config.ASSET_V ~ '-comic5') }}" alt="" aria-hidden="true"></picture>
   <section class="panel auth-card" aria-labelledby="registerTitle">
     <div class="auth-heading">
 

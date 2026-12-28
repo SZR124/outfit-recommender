@@ -1,3 +1,4 @@
+import {INK_ART_RATIO} from './ink-art.mjs';
 // Measured in the empty 1448x1086 case. The far and near seams are not
 // parallel. Interpolate along both, then interpolate the depth at each u.
 export const SCENE_WIDTH=1448, SCENE_HEIGHT=1086;
@@ -27,7 +28,7 @@ export function packingLayout(items,preview=false){
  }
  for(const [column,group] of groups.entries()){
   for(const [stack,{item,index}] of group.entries()){
-   const proofRatio={衬衫:[1248,915],薄毛衣:[1228,894],厚毛衣:[1228,894]};
+   const proofRatio=INK_ART_RATIO;
    const [W,H]=(preview&&proofRatio[item.category])||VOLUME_ART[item.category]||[1,1];
    const aspect=W/H, factor=stack?Math.max(.62,.82-.07*(stack-1)):1;
    const centre=(column+.5)/columns;
@@ -47,7 +48,7 @@ export function packingLayout(items,preview=false){
   }
  }
  shoes.forEach(({item,index},i)=>{
-   const [W,H]=SHOE[item.category]||[1,1],aspect=W/H,cell=318/shoes.length;
+   const [W,H]=(preview&&INK_ART_RATIO[item.category])||SHOE[item.category]||[1,1],aspect=W/H,cell=318/shoes.length;
    const w=Math.min(cell,292,235*aspect),h=w/aspect;
    const x=985+cell*i+(cell-w)/2,y=882-h;
    slots[index]={x,y,w,h,aspect,shoe:true,column:-1,z:100+i,transform:[1,0,0,1],

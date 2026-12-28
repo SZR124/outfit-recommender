@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from sqlalchemy.orm import joinedload
 
 from app.db import session_scope
@@ -299,14 +299,16 @@ def index():
         for c in categories
     }
 
-    ink_proof = (request.args.get("ink_preview") == "1" and request.remote_addr in {"127.0.0.1", "::1"}
-                 and request.host.split(":")[0] in {"localhost", "127.0.0.1"})
+    local_visual_proof = (request.args.get("ink_preview") == "1" and request.remote_addr in {"127.0.0.1", "::1"}
+                          and request.host.split(":")[0] in {"localhost", "127.0.0.1"})
+    ink_proof = current_app.config.get("INK_STYLE_ENABLED", True) or local_visual_proof
     if ink_proof:
         grouped = {"hanging": [it for ly in ("inner", "mid", "outer") for it in grouped[ly]],
                    "bottom": grouped["bottom"], "footwear": grouped["footwear"]}
     return render_template(
         "wardrobe.html",
         ink_proof=ink_proof,
+        local_visual_proof=local_visual_proof,
         grouped=grouped,
         categories=categories,
         templates=TEMPLATES,

@@ -1,5 +1,6 @@
 """Local-only fixture, real recommender, browser real DOM."""
 import os,sys,tempfile,threading
+from urllib.parse import unquote
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
@@ -42,11 +43,14 @@ with sync_playwright() as p:
    candidates.nth(i).click();page.wait_for_function("Array.from(document.querySelectorAll('.packed')).every(i=>i.complete&&i.naturalWidth>0)")
    sources=page.locator('.packed').evaluate_all("els=>els.map(e=>e.getAttribute('src'))")
    print(i,sources,flush=True)
-   if any('shirt.webp' in a for a in sources) and any('sweater.webp' in a for a in sources):
+   if any('衬衫.webp' in unquote(a) for a in sources) and any('薄毛衣.webp' in unquote(a) for a in sources):
     selected=True;break
   assert selected, 'actual recommendation lacked both sample garments'
   assert page.locator('input[name=chose_index]').nth(i).evaluate('e=>e.checked')
   assert page.locator('.ink-proof-label').is_visible()
+  assert all('/ink-proof/folded/' in a for a in sources)
+  assert 'room.webp' in page.locator('.editorial-artboard').evaluate('e=>getComputedStyle(e).backgroundImage')
+  assert '/ink-proof/weather/' in page.locator('.weather-icon').get_attribute('src')
   assert page.locator('.editorial-case-picture').evaluate('i=>i.complete && i.naturalWidth===1448')
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
@@ -56,6 +60,6 @@ with sync_playwright() as p:
   if candidates.count()>1:
    candidates.nth(1).click();assert candidates.nth(1).get_attribute('aria-pressed')=='true';assert page.locator('input[name=chose_index]').nth(1).evaluate('e=>e.checked');candidates.nth(i).click()
   page.locator('.travel-feedback').click();page.wait_for_selector('.travel-notebook[data-side=back]');page.locator('.travel-feedback-back').click();page.wait_for_selector('.travel-notebook[data-side=front]')
-  page.goto(url+'/?activity=walking',wait_until='networkidle');page.wait_for_selector('.travel-diary[data-ready=true]');assert not page.locator('.ink-proof-label').count();assert 'folio/case.webp' in page.locator('.editorial-case-picture').get_attribute('src')
+  page.goto(url+'/?activity=walking',wait_until='networkidle');page.wait_for_selector('.travel-diary[data-ready=true]');assert not page.locator('.ink-proof-label').count();assert 'ink-proof/case.webp' in page.locator('.editorial-case-picture').get_attribute('src');assert page.locator('.brand-mark').evaluate('i=>i.complete&&i.naturalWidth>0');app.config['INK_STYLE_ENABLED']=False;page.reload(wait_until='networkidle');page.wait_for_selector('.travel-diary[data-ready=true]');assert 'folio/case.webp' in page.locator('.editorial-case-picture').get_attribute('src');app.config['INK_STYLE_ENABLED']=True
   print(name,'PASS',flush=True);c.close()
  b.close()

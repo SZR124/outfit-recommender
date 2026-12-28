@@ -5,7 +5,7 @@
 {% block content %}
 
 <section class="comic-wardrobe{{ " ink-wardrobe-proof" if ink_proof else "" }}" aria-labelledby="closet-title">
-{% if ink_proof %}<p class="ink-proof-label">本地样式验证 · 衬衫、薄毛衣、牛仔外套为新类别示意图，其他衣物仍用旧素材</p>{% endif %}
+{% if local_visual_proof %}<p class="ink-proof-label">本地验证 · 26类衣物钢笔淡彩，17类挂衣真实三角度</p>{% endif %}
 <div class="comic-wardrobe-header">
   <div><h2 id="closet-title">我的衣柜 <span>共 {{ total }} 件</span></h2></div>
   {% if total %}
@@ -66,7 +66,7 @@
               {% if items %}
               <optgroup label="{{ LAYER_LABELS[layer] }}">
                 {% for c in items %}
-                <option value="{{ c.id }}" data-layer="{{ layer }}">{{ c.name }}</option>
+                {% set cat_stem = {"薄毛衣":"sweater","衬衫":"shirt","牛仔外套":"jacket"}.get(c.name,c.name|replace("/","-")) %}{% set cat_art = ("img/travel/ink-proof/wardrobe/" ~ cat_stem ~ ".webp") if layer in ("inner","mid","outer") else ("img/travel/ink-proof/folded/" ~ cat_stem ~ ".webp") %}<option value="{{ c.id }}" data-layer="{{ layer }}"{% if ink_proof and has_local_asset(cat_art) %} data-ink-art="{{ url_for("static",filename=cat_art,v=config.ASSET_V) }}"{% endif %}>{{ c.name }}</option>
                 {% endfor %}
               </optgroup>
               {% endif %}
@@ -195,15 +195,17 @@
           </div>
           <ul class="list">
             {% for it in items %}
-
+            {% set stem = it.category|replace("/", "-") %}
+            {% set art_stem = {"薄毛衣":"sweater","衬衫":"shirt","牛仔外套":"jacket"}.get(it.category,stem) %}
+            {% set turn_path = "img/travel/ink-proof/wardrobe/" ~ art_stem ~ ".webp" %}
+            {% set folded_path = "img/travel/ink-proof/folded/" ~ stem ~ ".webp" %}
             <li data-key="{{ it.id }}" data-name="{{ it.name }}" data-category="{{ it.category }}"
                 data-original-layer="{{ it.original_layer }}" data-kind="{{ LAYER_LABELS[it.original_layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
                 data-props="{{ '防风' if it.windproof }} {{ '防水' if it.waterproof }}"
-                class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}" {% if ink_proof and layer == "hanging" and it.category in ("薄毛衣","衬衫","牛仔外套") %}data-turn-sprite="{{ {'薄毛衣':'sweater','衬衫':'shirt','牛仔外套':'jacket'}[it.category] }}"{% endif %}>
+                class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}" {% if ink_proof and layer == "hanging" and has_local_asset(turn_path) %}data-turn-sprite="{{ art_stem }}"{% endif %}>
               {% set stem = it.category|replace('/', '-') %}
               {% set hanging_art = 'img/travel/hanging/' ~ stem ~ '.webp' %}
-              {% set proof_assets = {'薄毛衣':'sweater', '衬衫':'shirt','牛仔外套':'jacket'} %}
-              {% set comic_art = 'img/travel/ink-proof/wardrobe/' ~ proof_assets[it.category] ~ '.webp' if ink_proof and it.category in proof_assets else hanging_art %}
+              {% set comic_art = turn_path if ink_proof and layer == 'hanging' and has_local_asset(turn_path) else folded_path if ink_proof and has_local_asset(folded_path) else hanging_art %}
               {% if has_local_asset(comic_art) %}<img class="thumbnail" loading="lazy" alt="" src="{{ url_for('static', filename=comic_art, v=config.ASSET_V) }}">{% else %}<img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>{% endif %}
               <div class="garment-info">
 

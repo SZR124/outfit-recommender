@@ -61,3 +61,13 @@ test('ink preview uses original ratios and calibrated suitcase opening',()=>{
  assert.equal(slots[0].transform[2],0);assert.equal(slots[1].transform[2],0);
  for(const s of slots.filter(s=>!s.shoe)) for(const p of s.corners) assert.ok(contains(p,opening));
 });
+test('approved ink art uses its true painted perspective for every packed category',async()=>{
+ const {INK_ART_RATIO}=await import('./ink-art.mjs');
+ assert.equal(Object.keys(INK_ART_RATIO).length,26);
+ for(const [category,dimensions] of Object.entries(INK_ART_RATIO)){
+   const layer=['凉鞋','运动鞋','靴子','雪地靴'].includes(category)?'footwear':'inner';
+   const [slot]=packingLayout([{layer,category}],true);
+   assert.equal(slot.aspect,dimensions[0]/dimensions[1],category);
+   assert.equal(slot.transform[2],0,category);
+ }
+});

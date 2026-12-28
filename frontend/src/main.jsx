@@ -4,13 +4,15 @@ import {Check,ChevronDown} from 'lucide-react';
 import './main.css';
 
 import {packingLayout,SCENE_WIDTH,SCENE_HEIGHT,VOLUME_ART} from './packing.mjs';
+import {INK_ART_RATIO} from './ink-art.mjs';
 const qs=(s,r=document)=>r.querySelector(s);
 const all=(s,r=document)=>[...r.querySelectorAll(s)];
 const read=(e)=>e?.textContent.trim()||'';
 const assets='/static/img/travel/';
-// Isolated visual proof only: the normal site remains exactly unchanged.
-const inkPreview=new URLSearchParams(location.search).get('ink_preview')==='1' && ['localhost','127.0.0.1'].includes(location.hostname);
-const proofArt={'衬衫':'shirt.webp','薄毛衣':'sweater.webp','厚毛衣':'sweater.webp'};
+// Approved art is default, with a local-only visual proof switch and a config rollback.
+const localVisualProof=new URLSearchParams(location.search).get('ink_preview')==='1' && ['localhost','127.0.0.1'].includes(location.hostname);
+const inkPreview=document.body.dataset.inkArt==='1'||localVisualProof;
+
 function links(selector){return all(selector).map(a=>({href:a.getAttribute('href'),value:a.dataset.value,label:read(a),current:a.hasAttribute('aria-current')}))}
 function sourceData(){
  const sky=qs('.sky'), fb=qs('#fb'), root=qs('#travel-root');
@@ -34,7 +36,7 @@ function Garment({item,className='',style={},footprint=null}) {
  const packed=className.includes('packed')&&item.layer!=='footwear';
  const stem=encodeURIComponent(item.category.replaceAll('/','-'));
  const upright=categories.has(item.category)?assets+'hanging/'+stem+'.webp?v=folio1':null;
- const illustrated=inkPreview&&packed&&proofArt[item.category]?assets+'ink-proof/'+proofArt[item.category]:packed&&upright&&VOLUME_ART[item.category]?assets+'volume/'+stem+'.webp?v=folio1':upright;
+ const illustrated=inkPreview&&INK_ART_RATIO[item.category]?assets+'ink-proof/folded/'+stem+'.webp':packed&&upright&&VOLUME_ART[item.category]?assets+'volume/'+stem+'.webp?v=folio1':upright;
  const [src,setSrc]=useState(illustrated);
  React.useEffect(()=>setSrc(illustrated),[illustrated]);
  if(!src)return <span style={style} className={'travel-garment no-art '+className} role="img" aria-label={item.category+'暂无插画'}><span>暂无插画<br/>{item.category}</span></span>;
@@ -149,8 +151,8 @@ function Diary({data:d}){
     <img className="editorial-leader" src={assets+'folio/'+ink+'.webp'} alt="" style={{left:Math.min(ax,tx)+'%',top:Math.min(ay,ty)+'%',width:Math.abs(tx-ax)+'%',height:Math.abs(ty-ay)+'%'}}/>
   </React.Fragment>
  }
- return <div className="travel-diary editorial-diary" data-ready="true" data-weather={d.sky}>
- {inkPreview&&<p className="ink-proof-label">本地样式验证 · 仅行李箱、衬衫、毛衣为新素材，其余保留旧版</p>}
+ return <div className="travel-diary editorial-diary" data-ready="true" data-weather={d.sky} data-ink={inkPreview?"true":"false"}>
+ {localVisualProof&&<p className="ink-proof-label">本地验证 · 全部26种衣物与天气已使用新画风</p>}
  <div className="travel-top editorial-spread">
   <header className="travel-intro editorial-heading">
    <h2><span className="editorial-title"><img src={assets+'folio/lettering.webp'} alt="今日出发。为你的旅行，准备一套刚刚好的穿搭。"/></span></h2>
@@ -160,7 +162,7 @@ function Diary({data:d}){
     <div className="travel-weather">
      <div ref={locRef} className="travel-location" data-long={d.city.length>2}></div>
      <strong className="travel-temp" aria-label={d.temp}>{d.temp.replace(/°$/,"")}°C</strong>
-     <img className="weather-icon" src={assets+'folio/weather-'+weatherArt+'.webp'} alt={d.weather} title={d.metrics}/>
+     <img className="weather-icon" src={assets+(inkPreview?'ink-proof/weather/':'folio/weather-')+weatherArt+'.webp'} alt={d.weather} title={d.metrics}/>
     </div>
     <div className="editorial-journey">
       <details name="journey"><summary>行程：<span>{day?.label||'选择日期'}</span></summary>

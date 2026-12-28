@@ -116,3 +116,7 @@
 }
 
 .ink-proof-label{margin:0;padding:4px 10px;color:#5f5661;font:12px/1.4 sans-serif;background:#fff8eb;border-bottom:1px solid #ddc9b7}
+
+/* Independent original pen-and-wash backdrop, behind live garment layers. */
+.editorial-diary[data-ink=true] .editorial-artboard{background:url("/static/img/travel/ink-proof/room.webp") center/100% 100% no-repeat}
+[data-theme=dark] .editorial-diary[data-ink=true] .editorial-artboard{background-image:none}
