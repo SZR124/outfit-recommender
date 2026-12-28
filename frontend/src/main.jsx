@@ -1,9 +1,9 @@
 import React,{useState,useLayoutEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import {MapPin,Plane,CloudSun,Sun,CloudRain,CloudSnow,Cloud,Footprints,Bike,House,Mountain,ChevronRight,Check,UserRound} from 'lucide-react';
+import {Check,ChevronDown} from 'lucide-react';
 import './main.css';
-import './journal.css';
-import {packingLayout} from './packing.mjs';
+
+import {packingLayout,SCENE_WIDTH,SCENE_HEIGHT,VOLUME_ART} from './packing.mjs';
 const qs=(s,r=document)=>r.querySelector(s);
 const all=(s,r=document)=>[...r.querySelectorAll(s)];
 const read=(e)=>e?.textContent.trim()||'';
@@ -21,26 +21,26 @@ function sourceData(){
  if(!looks.length)return null;
  return {sky:sky.dataset.sky,date:sky.dataset.travelDate,city:read(qs('.loc-name')),temp:read(qs('.hero-metrics strong')),weather:read(qs('.hero-metrics b')),metrics:read(qs('.hero-metrics>div')),days:links('.daynav a'),activities:links('.activity nav a'),looks,guest:root.dataset.isGuest==='true',count:root.dataset.wardrobeCount,root,legacy:fb,loc:qs('.loc-wrap'),status:qs('#locStatus'),response:qs('.response'),raw:qs('.raw'),guestNode:qs('.guest'),tips:all('.selection .tip,.selection .note-warn')};
 }
-const weatherIcons={sun:Sun,cloud:CloudSun,rain:CloudRain,snow:CloudSnow};
-const activityIcons={walking:Footprints,cycling:Bike,sitting:House,standing:Mountain};
+
+
 const activityNames={walking:'步行通勤',cycling:'骑行',sitting:'室内',standing:'轻度活动'};
 const categories=new Set(['无袖背心','短袖T恤','长袖T恤','衬衫','保暖内衣','薄毛衣','针织开衫','卫衣','抓绒衣','厚毛衣','薄夹克','牛仔外套','风衣','冲锋衣','棉服/薄羽绒服','大衣','厚羽绒服','短裤','薄长裤','运动裤','牛仔裤','加绒裤','凉鞋','运动鞋','靴子','雪地靴']);
 // All standard garments use the dedicated drawn category, never a photo or
 // a different clothing category. Custom or missing categories have an honest blank.
-function Garment({item,className='',style={}}) {
- const packed=className.includes('packed');
+function Garment({item,className='',style={},footprint=null}) {
+ const packed=className.includes('packed')&&item.layer!=='footwear';
  const stem=encodeURIComponent(item.category.replaceAll('/','-'));
- const upright=categories.has(item.category)?assets+'garments/'+stem+'.webp':null;
- const illustrated=packed&&upright?assets+'folded/'+stem+'.webp':upright;
+ const upright=categories.has(item.category)?assets+'hanging/'+stem+'.webp?v=folio1':null;
+ const illustrated=packed&&upright&&VOLUME_ART[item.category]?assets+'volume/'+stem+'.webp?v=folio1':upright;
  const [src,setSrc]=useState(illustrated);
  React.useEffect(()=>setSrc(illustrated),[illustrated]);
  if(!src)return <span style={style} className={'travel-garment no-art '+className} role="img" aria-label={item.category+'暂无插画'}><span>暂无插画<br/>{item.category}</span></span>;
- return <img aria-hidden="true" alt="" className={'travel-garment '+className} src={src} style={style} onError={()=>setSrc(src!==upright?upright:null)}/>;
+ return <img aria-hidden="true" alt="" className={'travel-garment '+className} data-footprint={footprint?JSON.stringify(footprint):undefined} src={src} style={style} onError={()=>setSrc(src!==upright?upright:null)}/>;
 }
 function DateLabel({date}) {
  const m=date?.match(/^(\d{4})-(\d\d)-(\d\d)/);
  if(!m)return <span>{date||'出行日期'}</span>;
- const dt=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return <span>{dt.getMonth()+1}月{dt.getDate()}日 <em>{'周'+'日一二三四五六'[dt.getDay()]}</em></span>;
+ const dt=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return <span>{date} <em>{'周'+'日一二三四五六'[dt.getDay()]}</em></span>;
 }
 function Diary({data:d}){
  const [selected,setSelected]=useState(Math.max(0,all('input[name=chose_index]').findIndex(r=>r.checked)));
@@ -53,6 +53,9 @@ function Diary({data:d}){
  const hasOpened=useRef(false);
  const c=d.looks[selected]||d.looks[0];
  const weatherArt=d.weather.includes('雾')?'fog':(/多云|大部晴朗/.test(d.weather)?'partly':d.sky);
+ const day = d.days.find(a=>a.current);
+ const activity=activitiesLabel(d.activities.find(a=>a.current));
+ function activitiesLabel(a){return activityNames[a?.value]||a?.label||'选择'}
  const activityOrder=['walking','cycling','sitting','standing'];
  const activities=[...d.activities].sort((a,b)=>activityOrder.indexOf(a.value)-activityOrder.indexOf(b.value));
  const clo=[...c.total.matchAll(/(\d+(?:\.\d+)?)\s*clo/g)].map(m=>Number(m[1]));
@@ -62,11 +65,13 @@ function Diary({data:d}){
   const cityToggle=qs('.loc-toggle',d.loc);if(cityToggle){cityToggle.setAttribute('aria-label','选择城市：'+d.city);cityToggle.title='当前：'+d.city+'，点击切换城市';}
   if(d.response&&feedbackRef.current){feedbackRef.current.append(d.response);d.response.open=true;const summary=qs('summary',d.response);if(summary)summary.hidden=true;}
   if(d.raw&&principlesBody.current){principlesBody.current.append(d.raw);d.raw.open=true;const summary=qs('summary',d.raw);if(summary)summary.hidden=true;}
-  document.body.classList.add('travel-ready');
+  document.body.classList.add('travel-ready','editorial-composition');
   if(document.fonts){document.fonts.load('24px LeeeafHei','穿搭日刊出发日记本日搭配').then(faces=>{if(faces.length&&document.fonts.check('24px LeeeafHei','穿搭日刊'))document.body.classList.add('travel-ink-font')}).catch(()=>{});}
+  const close=e=>all('.editorial-journey details[open]').forEach(a=>{if(e.key==='Escape'||e.type==='click'&&!a.contains(e.target))a.open=false});
+  document.addEventListener('click',close);document.addEventListener('keydown',close);
   const restore=()=>setSelected(Math.max(0,all('input[name=chose_index]').findIndex(r=>r.checked)));
   window.addEventListener('pageshow',restore);
-  return ()=>window.removeEventListener('pageshow',restore);
+  return ()=>{window.removeEventListener('pageshow',restore);document.removeEventListener('click',close);document.removeEventListener('keydown',close)};
  },[]);
  function choose(i){if(i<0||i>=d.looks.length||posting.current)return;setSelected(i);const r=all('input[name=chose_index]')[i]; if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}}
  React.useEffect(()=>{
@@ -111,54 +116,92 @@ function Diary({data:d}){
  function openFeedback(){if(!d.response||posting.current)return;hasOpened.current=true;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('back');}
  function closeFeedback(){if(posting.current)return;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('front');}
  const slots=packingLayout(c.items);
- const warmth=clo.length>=2&&clo[1]>0?(clo[0]+0.12<clo[1]?'天气偏冷，现有搭配可能不够保暖。':clo[0]-0.25>clo[1]?'活动时可能偏暖，可以适当减层。':'这套搭配接近今天的保暖需求。'):null;
- function slot(i){const r=slots[i];return {left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%',zIndex:r.z}}
- return <div className="travel-diary" data-ready="true" data-weather={d.sky}>
- <div className="travel-top">
-  <aside className="travel-left">
-   <div className="travel-intro"><h2><span><img src={assets+'title-departure.webp'} alt="" aria-hidden="true"/><span className="travel-lettering">出发日记：</span></span></h2><p>出门之前，<br/>收好今天的穿搭。</p></div>
-   <section className="travel-ticket" aria-label="天气出发凭证">
-    <div className="travel-ticket-head"><b>BOARDING TICKET　/　出发凭证</b><Plane size={36} strokeWidth={1.7} aria-hidden="true"/></div>
-    <div className="travel-date"><DateLabel date={d.date}/></div>
-    <div className="travel-weather"><div ref={locRef} className="travel-location"></div><strong className="travel-temp" aria-label={d.temp}><span>{d.temp.replace(/°$/,"")}</span><sup aria-hidden="true">°</sup></strong><span>{d.weather}</span><img className="weather-icon" src={assets+'weather-'+weatherArt+'.webp'} alt="" aria-hidden="true"/></div>
-    <div className="travel-metrics">{d.metrics.startsWith(d.weather)?d.metrics.slice(d.weather.length).trim():d.metrics}</div>
-   </section>
-   <div className="travel-scenery" aria-hidden="true"></div>
-   <section className="travel-controls"><div><b>出行日期</b><nav aria-label="查看日期" className="travel-days">{d.days.map(a=><a key={a.value} href={a.href} data-value={a.value} aria-current={a.current?'date':undefined}>{a.label}</a>)}</nav></div>
-    <div><b>出行活动</b><nav aria-label="活动强度" className="travel-activities">{activities.map(a=>{const Icon=activityIcons[a.value]||Footprints;return <a key={a.value} href={a.href} data-value={a.value} title={a.label} aria-current={a.current?'true':undefined}><Icon size={23} strokeWidth={1.8}/>{activityNames[a.value]||a.label}</a>})}</nav></div>
-   </section>
-  </aside>
-  <section className="travel-hero" aria-label={c.title}>
-   <div className="travel-case">
-    <div className="case-interior">
-     {c.items.map((item,i)=>item.layer!=='footwear'&&<Garment key={selected+'-'+i} item={item} className="packed" style={slot(i)}/>)}
+ const warmth=clo.length>=2&&clo[1]>0?(clo[0]+0.12<clo[1]?'天气偏冷，现有搭配可能不够保暖。':clo[0]-0.25>clo[1]?'活动时可能偏暖，可以适当减层。':'这套搭配接近当天的保暖需求。'):null;
+ function slot(i){const r=slots[i];return {left:r.x/SCENE_WIDTH*100+'%',top:r.y/SCENE_HEIGHT*100+'%',width:r.w/SCENE_WIDTH*100+'%',height:r.h/SCENE_HEIGHT*100+'%',transform:'matrix('+r.transform.join(',')+',0,0)',zIndex:r.z,'--packed-left':r.x/SCENE_WIDTH*100+'%','--packed-top':r.y/SCENE_HEIGHT*100+'%','--packed-width':r.w/SCENE_WIDTH*100+'%','--packed-height':r.h/SCENE_HEIGHT*100+'%'}}
+ const groups = [
+  ['上装',c.items.filter(i=>['inner','mid'].includes(i.layer)).reverse()],
+  ['外层',c.items.filter(i=>i.layer==='outer')],
+  ['下装',c.items.filter(i=>i.layer==='bottom')],
+  ['鞋履',c.items.filter(i=>i.layer==='footwear')],
+  ['其他',c.items.filter(i=>!['inner','mid','outer','bottom','footwear'].includes(i.layer))]
+ ].filter(([,items])=>items.length);
+ // Anchor each leader on its packed garment. The ink is a transparent scan.
+ const tips={
+  '衬衫':'轻便好叠穿，\n方便室内外换装。','薄毛衣':'细针织保暖，\n适合叠穿。','厚毛衣':'蓬松保暖，\n留些活动余量。','薄长裤':'轻巧舒适，\n走动更自在。','牛仔裤':'结实耐穿，\n适合日常出行。','加绒裤':'内侧加绒，\n双腿更暖和。','运动鞋':'轻盈缓震，\n适合长时间行走。','雪地靴':'包裹脚踝，\n足下多一层暖意。','靴子':'护住脚踝，\n挡住凉风。'
+ };
+ const notes=['轻便贴身，\n穿在最里层。','叠穿保暖，\n方便随时增减。','罩在最外面，\n进屋可脱下。','搭配上装，\n留足活动空间。','从脚下开始，\n轻松出门。'];
+ function annotation(item,i){
+  const r=slots[i];
+  if(r.stack===0&&slots.some(a=>a.column===r.column&&a.stack>0))return null;
+
+  const role=r.shoe?3:item.layer==='bottom'?2:r.column;
+  const [x,y,ax,ay,ink]=[[4.5,49,14,51,'forward'],[50.4,14,49.9,19,'steep'],[74,21,74,26,'down'],[57,81,66,86,'up']][role];
+  const tx=(r.x+r.w*[.28,.44,.42,.23][role])/SCENE_WIDTH*100;
+  const ty=(r.y+r.h*[.36,.22,.38,.84][role])/SCENE_HEIGHT*100;
+  return <React.Fragment key={i}>
+    <div className="editorial-callout" style={{left:x+'%',top:y+'%'}}>
+      {item.category}
+      <small>{tips[item.category]||notes[['inner','mid','outer','bottom','footwear'].indexOf(item.layer)]}</small>
     </div>
-    {c.items.map((item,i)=>item.layer==='footwear'&&<Garment key={selected+'-'+i} item={item} className="packed shoes" style={slot(i)}/>)}
-    <span className="travel-tag" title={d.city}>{Array.from(d.city).slice(0,4).join('')}</span>
-   </div>
-   <div className="travel-selector" role="group" aria-label="搭配方案">
-    {d.looks.map((look,i)=><button type="button" className="travel-select-option" key={i} aria-pressed={selected===i} disabled={posting.current} onClick={()=>choose(i)} title={look.title} aria-label={'方案 '+(i+1)+' '+look.title}>方案{'一二三'[i]||i+1}</button>)}
-   </div>
+    <img className="editorial-leader" src={assets+'folio/'+ink+'.webp'} alt="" style={{left:Math.min(ax,tx)+'%',top:Math.min(ay,ty)+'%',width:Math.abs(tx-ax)+'%',height:Math.abs(ty-ay)+'%'}}/>
+  </React.Fragment>
+ }
+ return <div className="travel-diary editorial-diary" data-ready="true" data-weather={d.sky}>
+ <div className="travel-top editorial-spread">
+  <header className="travel-intro editorial-heading">
+   <h2><span className="editorial-title"><img src={assets+'folio/lettering.webp'} alt="今日出发。为你的旅行，准备一套刚刚好的穿搭。"/></span></h2>
+  </header>
+  <section className="editorial-weather travel-ticket" aria-label="今日天气与行程">
+    <div className="travel-date"><DateLabel date={d.date}/></div>
+    <div className="travel-weather">
+     <div ref={locRef} className="travel-location" data-long={d.city.length>2}></div>
+     <strong className="travel-temp" aria-label={d.temp}>{d.temp.replace(/°$/,"")}°C</strong>
+     <img className="weather-icon" src={assets+'folio/weather-'+weatherArt+'.webp'} alt={d.weather} title={d.metrics}/>
+    </div>
+    <div className="editorial-journey">
+      <details name="journey"><summary>行程：<span>{day?.label||'选择日期'}</span></summary>
+      <nav aria-label="查看日期" className="travel-days">{d.days.map(a=><a key={a.value} href={a.href} data-value={a.value} aria-current={a.current?'date':undefined}>{a.label}</a>)}</nav></details>
+      <img src={assets+'folio/divider.webp'} alt="" width="5" height="29"/>
+      <details name="journey" className="editorial-activity"><summary>活动：<span>{activity}</span><ChevronDown size="0.75em" aria-hidden="true"/></summary><nav aria-label="活动强度" className="travel-activities">{activities.map(a=><a key={a.value} href={a.href} data-value={a.value} title={a.label} aria-current={a.current?'true':undefined}>{activitiesLabel(a)}</a>)}</nav></details>
+    </div>
   </section>
-  <aside className="travel-notebook" data-side={feedbackSide} aria-label="本日搭配与穿着反馈">
+  <figure className="travel-hero editorial-art" aria-label={c.title}>
+   <div className="travel-case editorial-artboard">
+    <img src={assets+'folio/case.webp'} alt="" className="editorial-case-picture" aria-hidden="true"/>
+    {c.items.map((item,i)=><Garment key={selected+'-'+i} item={item} className={'packed'+(slots[i].shoe?' shoes':'')} style={slot(i)} footprint={slots[i].corners}/>)}
+    <img src={assets+'folio/rim.webp'} alt="" aria-hidden="true" className="editorial-case-lip"/>
+    <div className="editorial-callouts" aria-hidden="true">{c.items.map(annotation)}</div>
+   </div>
+   <div className="travel-selector editorial-index" role="group" aria-label="搭配方案">
+     {d.looks.map((look,i)=><button type="button" className="travel-select-option" key={i} aria-pressed={selected===i} disabled={posting.current} onClick={()=>choose(i)} title={look.title} aria-label={'方案 '+(i+1)+' '+look.title}>{String(i+1).padStart(2,'0')}</button>)}
+   </div>
+   <figcaption className="sr-only">衣物类别示意 · {d.guest?'系统预置':'你的衣柜 '+d.count+' 件'}</figcaption>
+  </figure>
+  <aside className="travel-notebook editorial-notes" data-side={feedbackSide} aria-label="本日搭配与穿着反馈">
    <div className="travel-note-face travel-note-front" aria-hidden={feedbackSide!=='front'} inert={feedbackSide!=='front'}>
-   <h2><span><img src={assets+'title-outfit.webp'} alt="" aria-hidden="true"/><span className="travel-lettering">本日搭配</span></span></h2>
-   <ol className="travel-checklist" aria-live="polite">{c.items.map((item,i)=><li key={item.category+'-'+i}><Garment key={item.category} item={item}/><div><strong title={item.name}>{item.name}</strong><small>{item.detail}</small></div></li>)}</ol>
-   {warmth&&<div className="comfort"><b>温暖舒适度</b><span aria-label={closeness+' / 5'}>{[1,2,3,4,5].map(n=><i key={n} className={n<=closeness?'filled':''}/>)}</span><small>{warmth}</small></div>}
-   {d.response&&<button type="button" className="travel-feedback" ref={feedbackButton} onClick={openFeedback} aria-expanded={feedbackSide==='back'} aria-controls="travel-note-feedback">穿着反馈 <ChevronRight size={24}/></button>}
-   {d.guest&&<p className="travel-guest"><a href="/auth/login">登录</a>后使用自己的衣柜</p>}
+   <h2>{day?.value==='tomorrow'?'明日':day?.value==='yesterday'?'昨日':'今日'}推荐穿搭</h2>
+   <ol className="travel-checklist" aria-live="polite">{groups.map(([label,items])=><li key={label}>
+     <small>{label}：</small><strong>{items.map(a=>a.name).join(' + ')}{items.length>1&&label==='上装'?'（叠穿）':''}</strong>
+   </li>)}<li><small>适用：</small>{day?.label} · {activity} · {d.temp}C</li></ol>
+   <div className="comfort" title={closeness===null?c.total:'温暖舒适度 '+closeness+' / 5 · '+c.total}>
+    {d.city}，{d.weather}。{d.metrics.replace(d.weather,'').trim().replace(/\s*体感/,'，体感')}。{warmth}
+   </div>
+   <div className="editorial-actions">
    {d.raw&&<button id="travel-principles-button" className="travel-principles-link" type="button" onClick={()=>principlesRef.current?.showModal()}>推荐原理</button>}
+   {d.response&&<button type="button" id="editorial-feedback-button" className="travel-feedback" ref={feedbackButton} onClick={openFeedback} aria-expanded={feedbackSide==='back'} aria-controls="travel-note-feedback">穿着反馈 <img src={assets+"ink-ui/icon-arrow.webp"} alt=""/></button>}
+   </div>
+   {d.guest&&<p className="travel-guest"><a href="/auth/login">登录</a>后使用自己的衣柜</p>}
    {feedbackState==='confirmed'&&<div className="travel-stamp" role="status"><Check size={18} aria-hidden="true"/><span>反馈已记录</span><small>{feedbackMessage}</small></div>}
    </div>
    {d.response&&<div className="travel-note-face travel-note-back" id="travel-note-feedback" aria-hidden={feedbackSide!=='back'} inert={feedbackSide!=='back'} onKeyDown={e=>{if(e.key==='Escape'&&!posting.current)closeFeedback()}}>
-    <div className="travel-feedback-head"><button type="button" className="travel-feedback-back" onClick={closeFeedback} disabled={feedbackState==='submitting'} aria-label="返回本日搭配">‹ 返回</button><h2 tabIndex={-1} ref={feedbackHeading}>穿着反馈</h2></div>
+    <div className="travel-feedback-head"><button type="button" className="travel-feedback-back" onClick={closeFeedback} disabled={feedbackState==='submitting'} aria-label="返回本日搭配">返回</button><h2 tabIndex={-1} ref={feedbackHeading}>穿着反馈</h2></div>
     <p className="travel-feedback-selection">当前方案 · {c.title}</p>
     <div className="travel-feedback-slot" ref={feedbackRef}></div>
     {feedbackState==='error'&&<p role="alert" className="travel-feedback-error">{feedbackMessage}</p>}
    </div>}
   </aside>
  </div>
- {d.raw&&<dialog ref={principlesRef} className="travel-principles-dialog" id="travel-principles-dialog" aria-labelledby="travel-principles-heading"><div className="travel-principles-heading"><h2 id="travel-principles-heading">推荐原理</h2><button type="button" onClick={()=>principlesRef.current?.close()} aria-label="关闭推荐原理">关闭</button></div><p>以下为原始推荐模型及天气数据，仅供深入了解。</p><div ref={principlesBody}></div></dialog>}
+ {d.raw&&<dialog ref={principlesRef} className="travel-principles-dialog" id="travel-principles-dialog" aria-labelledby="travel-principles-heading"><div className="travel-principles-heading"><h2 id="travel-principles-heading">推荐原理</h2><button type="button" onClick={()=>principlesRef.current?.close()} aria-label="关闭推荐原理">关闭</button></div><p>{c.remark||"推荐依据与气象数据"}</p>{d.tips.map((tip,i)=><p className="tip" key={i}>{read(tip)}</p>)}<div ref={principlesBody}></div></dialog>}
  </div>
 }
 const d=sourceData();if(d)createRoot(d.root).render(<Diary data={d}/>);

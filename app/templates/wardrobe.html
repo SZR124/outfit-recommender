@@ -14,12 +14,12 @@
     <button type="button" id="overview" aria-pressed="false">紧凑总览</button>
   </div>
   {% endif %}
-  <div class="comic-wardrobe-header-actions"><button type="button" class="btn btn-primary comic-open-wardrobe" data-open-wardrobe>＋ 添加衣物</button></div>
+  <div class="comic-wardrobe-header-actions"><button type="button" class="btn btn-primary comic-open-wardrobe" data-open-wardrobe>添加衣物</button></div>
 </div>
 
 {% if total == 0 %}
 <div class="comic-empty-start">
-  <div class="comic-empty-illustration"><img class="comic-empty-hanger" src="{{ url_for('static', filename='img/travel/empty-hanger.webp') }}" alt="" aria-hidden="true"></div>
+  <div class="comic-empty-illustration"><img class="comic-empty-hanger" src="{{ url_for('static', filename='img/travel/empty-hanger.webp', v=config.ASSET_V) }}" alt="" aria-hidden="true"></div>
   <div class="comic-empty-guidance">
   <h2>从一件衣物开始</h2>
   <p class="muted small" style="margin:0 0 20px">
@@ -54,7 +54,7 @@
 
       <form method="post" action="{{ url_for('wardrobe.add') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="comic-add-preview"><img id="wardrobePreview" src="{{ url_for('static', filename='img/travel/empty-hanger.webp') }}" alt="" aria-hidden="true"><span id="wardrobePreviewLabel">挑选一件衣物</span></div>
+      <div class="comic-add-preview"><img id="wardrobePreview" src="{{ url_for('static', filename='img/travel/empty-hanger.webp', v=config.ASSET_V) }}" alt="" aria-hidden="true"><span id="wardrobePreviewLabel">挑选一件衣物</span></div>
         <div class="field">
           <label class="label" for="categorySelect">类别</label>
           <select name="category_id" class="select" required id="categorySelect">
@@ -187,7 +187,7 @@
         <div class="panel pad-sm layer-panel" data-layer="{{ layer }}"
              id="panel-{{ layer }}" role="tabpanel"
              aria-labelledby="tab-{{ layer }}" style="margin-bottom:14px">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+          <div class="layer-count">
             <span class="tech">{{ LAYER_LABELS[layer] }}</span>
             <span class="tiny dim mono">{{ items|length }}</span>
           </div>
@@ -198,8 +198,10 @@
                 data-kind="{{ LAYER_LABELS[layer] }}" data-tier="{{ TIER_LABELS.get(it.tier, '标准厚薄') }}"
                 data-props="{{ '防风' if it.windproof }} {{ '防水' if it.waterproof }}"
                 class="comic-wardrobe-card{{ ' is-off' if not it.active else '' }}">
-              {% set comic_art = 'img/travel/garments/' ~ it.category|replace('/', '-') ~ '.webp' %}
-              {% if has_local_asset(comic_art) %}<img class="thumbnail" loading="lazy" alt="" src="{{ url_for('static', filename=comic_art) }}">{% else %}<img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>{% endif %}
+              {% set stem = it.category|replace('/', '-') %}
+              {% set hanging_art = 'img/travel/hanging/' ~ stem ~ '.webp' %}
+              {% set comic_art = hanging_art %}
+              {% if has_local_asset(comic_art) %}<img class="thumbnail" loading="lazy" alt="" src="{{ url_for('static', filename=comic_art, v=config.ASSET_V) }}">{% else %}<img class="thumbnail" loading="lazy" alt="" {{ source(it.category) }}>{% endif %}
               <div class="garment-info">
 
                 <div class="item-name">
@@ -297,15 +299,16 @@
         {% endif %}
       {% endfor %}
       </div>
+      <div id="wardrobeCaptionStrip" role="group" aria-label="本组衣物名称" hidden></div>
       <aside id="pieceInfo" hidden aria-label="单品详情">
         <h3 aria-live="polite"></h3>
         <dl><dt>分类</dt><dd></dd><dt>厚度</dt><dd></dd><dt>属性</dt><dd></dd><dt>状态</dt><dd></dd></dl>
         <div id="pieceActions"></div>
       </aside>
       <div class="comic-shelf-nav" aria-label="衣柜内浏览">
-        <button type="button" data-shelf-delta="-1" aria-label="上一组衣物">‹</button>
+        <button type="button" data-shelf-delta="-1" aria-label="上一组衣物"><img src="/static/img/travel/ink-ui/icon-arrow.webp" alt=""></button>
         <span id="comicShelfStatus" aria-live="polite"></span>
-        <button type="button" data-shelf-delta="1" aria-label="下一组衣物">›</button>
+        <button type="button" data-shelf-delta="1" aria-label="下一组衣物"><img src="/static/img/travel/ink-ui/icon-arrow.webp" alt=""></button>
       </div>
     {% endif %}
   </div>

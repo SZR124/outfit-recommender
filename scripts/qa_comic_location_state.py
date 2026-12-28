@@ -23,7 +23,7 @@ with sync_playwright() as p:
   ctx=b.new_context(viewport={'width':w,'height':h},reduced_motion='reduce');page=ctx.new_page();page.set_default_timeout(12000)
   page.goto(url);page.wait_for_selector('.travel-diary[data-ready=true]');page.click('#locToggle')
   page.wait_for_selector('#locPanel:not([hidden])')
-  assert page.locator('#locPanel').evaluate("e=>getComputedStyle(e).backgroundImage.includes('map-fold')")
+  assert page.locator('#locPanel img').evaluate("e=>e.complete&&e.naturalWidth>0&&e.currentSrc.includes('icon-map')")
   page.fill('#locInput','杭州');page.wait_for_selector('#locResults .loc-item')
   page.screenshot(path=str(output/f'city-v5-{label}.png'),full_page=True)
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

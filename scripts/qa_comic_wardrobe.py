@@ -32,14 +32,14 @@ with sync_playwright() as p:
   page.screenshot(path=str(output/f'wardrobe-v5-add-{label}.png'),full_page=True)
   page.locator('#manual form button[type=submit]').click();page.wait_for_url('**/wardrobe/**')
   page.wait_for_selector('.comic-wardrobe-card')
-  assert page.locator('.comic-wardrobe-card .thumbnail').first.get_attribute('src').startswith('/static/img/travel/garments/')
+  assert page.locator('.comic-wardrobe-card .thumbnail').first.get_attribute('src').startswith('/static/img/travel/hanging/')
   with session_scope() as s:
    u=s.query(User).filter_by(username='wardrobe-'+label).one();it=s.query(WardrobeItem).filter_by(user_id=u.id).one();ident=it.id;uid=u.id;assert it.nickname=='QA shirt'
   page.locator('#pieceInfo .nick-btn').first.click();page.wait_for_selector('.nick-panel.is-portal:visible')
   page.fill('#nick_'+str(ident),'QA renamed')
   page.locator('.nick-panel.is-portal form[action$="/rename"] button').click()
-  page.wait_for_selector('.comic-wardrobe-card .nick-view')
-  assert 'QA renamed' in page.locator('.comic-wardrobe-card .nick-view').first.inner_text()
+  page.wait_for_selector('#wardrobeCaptionStrip button')
+  assert 'QA renamed' in page.locator('#wardrobeCaptionStrip button').first.inner_text()
   page.locator('#pieceInfo form[action$="/toggle"] button').click()
   page.wait_for_selector('.comic-wardrobe-card.is-off')
   with session_scope() as s:assert s.get(WardrobeItem,ident).active is False
@@ -60,8 +60,29 @@ with sync_playwright() as p:
   page.locator('#tab-outer').click();assert page.locator('#tab-outer').get_attribute('aria-selected')=='true'
   page.reload(wait_until='networkidle')
   page.locator('#panel-outer .pick').nth(2).click()
-  page.wait_for_function("""[...document.querySelectorAll('#panel-outer .pick img')].slice(0,3).every(i=>i.naturalWidth>0&&i.getBoundingClientRect().height>95)""")
+  page.wait_for_function("""[...document.querySelectorAll('#panel-outer .pick img')].slice(0,3).every(i=>i.naturalWidth>0&&i.getBoundingClientRect().height>88)""")
   page.screenshot(path=str(output/f'wardrobe-v5-full-{label}.png'),full_page=True)
+
+  # Every displayed upper garment is the single integrated hanger asset.
+  # For flat-storage tabs, the object's lower edge must meet the actual
+  # measured board, not hover mid-cabinet. Labels are outside the artboard.
+  for layer in ['inner','mid','outer','bottom','footwear']:
+   page.locator('#tab-'+layer).click()
+   page.wait_for_function('layer=>document.querySelector(".room").dataset.shelfLayer===layer',arg=layer)
+   page.wait_for_function('layer=>[...document.querySelectorAll("#panel-"+layer+" .pick img")].slice(0,3).every(i=>i.complete&&i.naturalWidth>0)',arg=layer)
+   assert page.locator('#wardrobeCaptionStrip').is_visible()
+   assert page.locator('#wardrobeCaptionStrip button').count()>=1
+   assert page.locator('#wardrobeCaptionStrip').bounding_box()['y']>=page.locator('#layerStage').bounding_box()['y']+page.locator('#layerStage').bounding_box()['height']-1
+   if layer in ('inner','mid','outer','bottom'):
+    assert page.locator('#panel-'+layer+' .pick img').evaluate_all("els=>els.every(i=>i.currentSrc.includes('/hanging/'))")
+    assert page.locator('#panel-'+layer+' .pick').first.evaluate("e=>getComputedStyle(e,'::before').content==='none'")
+    assert page.locator('#panel-'+layer+' .pick img').evaluate_all("els=>els.every(i=>{const a=i.closest('#layerStage').getBoundingClientRect();const y=i.getBoundingClientRect().top-a.top;return Math.abs(y/a.height-.13)<.02})")
+   else:
+    assert page.locator('#layerStage').evaluate("e=>getComputedStyle(e).backgroundImage.includes('shoerack')")
+    ratio=.61
+    assert page.locator('#panel-'+layer+' .pick img').evaluate_all("(els,ratio)=>els.every(i=>{const a=i.closest('#layerStage').getBoundingClientRect();const y=i.getBoundingClientRect().bottom-a.top;return Math.abs(y/a.height-ratio)<.055})",ratio)
+   page.screenshot(path=str(output/f'wardrobe-{layer}-{label}.png'),full_page=True)
+  page.locator('#tab-outer').click();
   page.locator('[data-shelf-delta="1"]').click();page.wait_for_function("document.querySelector('#panel-outer .list').scrollLeft > 0")
   assert page.locator('.comic-shelf-nav').count()==1
   page.screenshot(path=str(output/f'wardrobe-v5-scroll-{label}.png'),full_page=True)

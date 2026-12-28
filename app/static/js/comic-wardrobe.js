@@ -30,7 +30,7 @@
   select.addEventListener('change',()=>{
     const option=select.selectedOptions[0],name=option?.textContent.trim();
     if(!select.value){image.src='/static/img/travel/empty-hanger.webp';label.textContent='挑选一件衣物';return}
-    image.src='/static/img/travel/garments/'+encodeURIComponent(name.replaceAll('/','-'))+'.webp';label.textContent=name;
+    image.src='/static/img/travel/hanging/'+encodeURIComponent(name.replaceAll('/','-'))+'.webp?v=folio1';label.textContent=name;
   });
 
   // Each card owns its original form nodes. Portaling a form avoids clipping
@@ -69,11 +69,12 @@
     const lists=[...shell.querySelectorAll('.layer-panel .list')];
     const tabs=[...shell.querySelectorAll('.layer-tab')];
     const cards=[...shell.querySelectorAll('.comic-wardrobe-card')];
+    const captions=shell.querySelector('#wardrobeCaptionStrip');
     const status=shell.querySelector('#comicShelfStatus'), arrows=[...shell.querySelectorAll('[data-shelf-delta]')];
     const active=()=>lists.find(list=>!list.closest('.layer-panel').hidden);
     const matching=list=>[...list.children].filter(c=>!c.hidden);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    let selected=null, compact=false;
+    let selected=null, compact=false, captionSignature='';
     shell.querySelector('.find-clothes').hidden=false;
     shell.classList.add('room');
     info.hidden=false;
@@ -95,6 +96,24 @@
       actions.querySelector('summary').textContent='编辑衣物';
       try {sessionStorage.setItem('journal-piece',d.key)} catch {}
     }
+    function showNames(items,first,columns){
+      if(!captions)return;
+      captions.hidden=compact;
+      if(compact)return;
+      captions.style.setProperty('--visible-columns',Math.max(1,columns));
+      const visible=items.slice(first,first+columns);
+      const signature=visible.map(c=>c.dataset.key).join(',');
+      if(signature!==captionSignature){
+        captions.replaceChildren();captionSignature=signature;
+        for(const card of visible){
+          const el=document.createElement('button');
+          el.type='button';el.className='wardrobe-caption';el.textContent=card.dataset.name;
+          el.title=card.dataset.name;el.dataset.key=card.dataset.key;
+          el.onclick=()=>{choose(card);update()};captions.append(el);
+        }
+      }
+      captions.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(selected?.dataset.key===b.dataset.key)));
+    }
     function update(){
       const list=active();if(!list)return;
       const items=matching(list);
@@ -105,6 +124,8 @@
       const columns=cell?.width?Math.round(box.width/cell.width):1;
       const first=cell&&cell.height&&cell.width?(compact?Math.floor((list.scrollTop+1)/cell.height)*columns:Math.floor((list.scrollLeft+1)/cell.width)):0;
       const rows=compact&&cell?.height?Math.round(box.height/cell.height):1;
+      shell.dataset.shelfLayer=list.closest('.layer-panel')?.dataset.layer||'';
+      showNames(items,first,columns);
       const range=items.length?(first+1)+'–'+Math.min(items.length,first+columns*rows)+' / '+items.length:'0 / 0';
       if(status.textContent!==range)status.textContent=range;
       const edge=compact?list.scrollTop:list.scrollLeft;
@@ -130,13 +151,13 @@
       pick.title=card.dataset.name;pick.setAttribute('aria-label',card.dataset.name+(card.classList.contains('is-off')?'，已停用':''));
       pick.append(card.querySelector('.thumbnail'),card.querySelector('.nick-view'));
       card.prepend(pick);
-      pick.onclick=()=>choose(card);
+      pick.onclick=()=>{choose(card);update()};
       pick.onkeydown=e=>{
         const items=matching(card.parentElement),i=items.indexOf(card);
         const to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:items.length-1}[e.key];
         if(to===undefined)return;
         e.preventDefault();if(!items[to])return;
-        choose(items[to]);items[to].querySelector('button').focus({preventScroll:true});reveal(items[to]);
+        choose(items[to]);items[to].querySelector('button').focus({preventScroll:true});reveal(items[to]);update();
       };
     });
     function narrow(){
@@ -173,7 +194,7 @@
         const box=list.getBoundingClientRect(), current=selected.getBoundingClientRect();
         if(current.right<=box.left+2||current.left>=box.right-2){
           const next=matching(list)[Math.round(list.scrollLeft/current.width)];
-          if(next)choose(next);
+          if(next){choose(next);update();}
         }
       });
       observer.observe(list.closest('.layer-panel'),{attributes:true,attributeFilter:['hidden']});

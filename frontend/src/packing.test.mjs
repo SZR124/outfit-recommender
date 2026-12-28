@@ -1,24 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {packingLayout} from './packing.mjs';
-const make=layers=>layers.map((layer,i)=>({layer,itemId:String(i)}))
-for (const layers of [
+import {packingLayout, INSIDE_POLYGON, SCENE_WIDTH, SCENE_HEIGHT} from './packing.mjs';
+
+const rows=[
  ['inner','bottom','footwear'],
  ['outer','inner','bottom','footwear'],
  ['outer','mid','inner','bottom','footwear'],
  ['outer','mid','inner','inner','bottom','footwear'],
- ['outer','mid','inner','bottom','accessory','footwear','footwear']
-]) test('layered packing slots '+layers.join(','),()=>{
-  const slots=packingLayout(make(layers));assert.equal(slots.length,layers.length);
-  slots.forEach((a,i)=>{
-    assert.ok(a.x>=0&&a.x+a.w<=100&&a.y>=24&&a.y+a.h<=100);
-    assert.equal(a.y>=70,layers[i]==='footwear');
-    assert.ok(a.w>0&&a.h>0);
-  });
-  assert.equal(new Set(slots.map(a=>a.x+','+a.y)).size,slots.length);
-})
-test('front folds cover back hems',()=>{
-  const [shirt,coat,pants,knit]=packingLayout(make(['inner','outer','bottom','mid']));
-  assert.ok(shirt.y>coat.y && shirt.y<coat.y+coat.h && shirt.z>coat.z);
-  assert.ok(pants.z>knit.z);
-})
+ ['outer','mid','inner','bottom','accessory','footwear','footwear'],
+ ['outer','mid','inner','inner','inner','inner','bottom','accessory','footwear'],
+ ['footwear'],
+ [],
+];
+const names={outer:'厚羽绒服',mid:'厚毛衣',inner:'衬衫',bottom:'加绒裤',footwear:'运动鞋'};
+// Convex, clockwise boundary; check every *transformed* corner, not just
+// untransformed DOM left/top. This detects a garment crossing the blue rim.
+function contains(point,poly){
+ let signs=poly.map((a,i)=>{let b=poly[(i+1)%poly.length];return (b.x-a.x)*(point.y-a.y)-(b.y-a.y)*(point.x-a.x)});
+ return signs.every(x=>x>=-1e-7)||signs.every(x=>x<=1e-7);
+}
+const make=layers=>layers.map((layer,i)=>({layer,itemId:String(i),category:names[layer]||'其他'}));
+for(const layers of rows) test('projected packing: '+layers.join(','),()=>{
+ const items=make(layers),slots=packingLayout(items);
+ assert.equal(slots.length,items.length);
+ slots.forEach((s,i)=>{
+   assert.ok(s.w>0&&s.h>0);
+   assert.ok(Math.abs(s.w/s.h-s.aspect)<1e-7,'source artifact ratio preserved');
+   assert.equal(s.shoe,layers[i]==='footwear');
+   assert.equal(s.corners.length,4);
+   assert.equal(s.transform[2],s.shoe?0:.38+.18*((s.column+.5)/Math.min(3,items.filter(x=>x.layer!=='footwear').length)),'perspective follows measured seam');
+   assert.ok(s.x>=0&&s.y>=0&&s.x+s.w<=SCENE_WIDTH&&s.y+s.h<=SCENE_HEIGHT,'visual canvas bounds');
+   if(!s.shoe){assert.ok(s.y+s.h <= Math.max(...s.corners.map(p=>p.y))+19,'visual base does not float below footprint');}
+   for(const point of s.corners){
+     assert.ok(point.x>=0&&point.x<=SCENE_WIDTH&&point.y>=0&&point.y<=SCENE_HEIGHT);
+     assert.equal(contains(point,INSIDE_POLYGON),!s.shoe,'clothing inside, footwear outside');
+   }
+ });
+ assert.equal(new Set(slots.map(s=>s.x+','+s.y)).size,slots.length);
+ const clothes=slots.filter(s=>!s.shoe);
+ for(const a of clothes) for(const b of clothes){
+   if(a===b||a.column===b.column)continue;
+   // Distinct physical columns are disjoint before the common projection.
+   assert.ok(a.local.x+a.local.w<=b.local.x || b.local.x+b.local.w<=a.local.x);
+ }
+});
+test('a larger folded layer forms a stack with fully visible rear edge',()=>{
+ const slots=packingLayout(make(['outer','mid','inner','bottom','footwear']));
+ const coat=slots[0],shirt=slots[2];
+ assert.equal(coat.column,shirt.column);
+ assert.ok(shirt.z>coat.z);
+ assert.ok(shirt.local.y>coat.local.y+8);
+ assert.ok(shirt.local.y<coat.local.y+coat.local.h);
+ assert.ok(shirt.local.x+shirt.local.w/2 <= coat.local.x+coat.local.w/2,'stacked garment is centered within its own base compartment');
+ assert.ok(shirt.w<coat.w*.83,'outer garment retains substantial visible volume');
+});
