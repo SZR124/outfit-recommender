@@ -54,3 +54,10 @@ test('a larger folded layer forms a stack with fully visible rear edge',()=>{
  assert.ok(shirt.local.x+shirt.local.w/2 <= coat.local.x+coat.local.w/2,'stacked garment is centered within its own base compartment');
  assert.ok(shirt.w<coat.w*.83,'outer garment retains substantial visible volume');
 });
+test('ink preview uses original ratios and calibrated suitcase opening',()=>{
+ const items=[{layer:'mid',category:'薄毛衣'},{layer:'inner',category:'衬衫'},{layer:'bottom',category:'牛仔裤'},{layer:'footwear',category:'运动鞋'}];
+ const slots=packingLayout(items,true); const opening=[{x:309,y:697},{x:847,y:621},{x:980,y:713},{x:421,y:805}];
+ assert.equal(slots[0].aspect,1228/894);assert.equal(slots[1].aspect,1248/915);
+ assert.equal(slots[0].transform[2],0);assert.equal(slots[1].transform[2],0);
+ for(const s of slots.filter(s=>!s.shoe)) for(const p of s.corners) assert.ok(contains(p,opening));
+});

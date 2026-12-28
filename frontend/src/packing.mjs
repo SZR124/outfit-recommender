@@ -10,7 +10,9 @@ const point=(u,v)=>mix(mix(bl,br,u),mix(fl,fr,u),v);
 const priority={outer:0,mid:1,inner:2,bottom:3};
 const rank=x=>priority[x.item.layer]??4;
 
-export function packingLayout(items){
+export function packingLayout(items,preview=false){
+ const proofPolygon=[{x:309,y:697},{x:847,y:621},{x:980,y:713},{x:421,y:805}];
+ const mapPoint=preview?((u,v)=>mix(mix(proofPolygon[0],proofPolygon[1],u),mix(proofPolygon[3],proofPolygon[2],u),v)):point;
  const indexed=items.map((item,index)=>({item,index}));
  const clothes=indexed.filter(x=>x.item.layer!=='footwear').sort((a,b)=>rank(a)-rank(b));
  const shoes=indexed.filter(x=>x.item.layer==='footwear');
@@ -25,20 +27,21 @@ export function packingLayout(items){
  }
  for(const [column,group] of groups.entries()){
   for(const [stack,{item,index}] of group.entries()){
-   const [W,H]=VOLUME_ART[item.category]||[1,1];
+   const proofRatio={衬衫:[1248,915],薄毛衣:[1228,894],厚毛衣:[1228,894]};
+   const [W,H]=(preview&&proofRatio[item.category])||VOLUME_ART[item.category]||[1,1];
    const aspect=W/H, factor=stack?Math.max(.62,.82-.07*(stack-1)):1;
    const centre=(column+.5)/columns;
    const local={x:centre-.497*factor/columns,y:stack?12:0,w:.994*factor/columns,h:stack?80:100};
    const l=local.x,r=l+local.w,t=local.y/100,b=(local.y+local.h)/100;
-   const corners=[point(l,t),point(r,t),point(r,b),point(l,b)];
-   const floor=point(centre,.50);
+   const corners=[mapPoint(l,t),mapPoint(r,t),mapPoint(r,b),mapPoint(l,b)];
+   const floor=mapPoint(centre,.50);
    // Tall knits and coats sit underneath shirts. The upper piece rises by
    // the thickness of its base. Lower edges are masked by the real rim.
-   const w=Math.min(345,864/columns)*factor, h=w/aspect;
+   const w=Math.min(preview?335:345,(preview?780:864)/columns)*factor, h=w/aspect;
    const x=floor.x-w/2-14+column*18;
    const y=corners[3].y-h-33*stack+18;
    // Match the increasing drift to the right along the depth of the case.
-   const shear=.38+.18*centre;
+   const shear=preview&&proofRatio[item.category]?0:.38+.18*centre;
    slots[index]={x,y,w,h,aspect,column,stack,shoe:false,local,corners,
     transform:[1,0,shear,1],z:10+stack*8-column};
   }

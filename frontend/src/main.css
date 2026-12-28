@@ -114,3 +114,5 @@
  .editorial-heading{clip-path:polygon(0 0,100% 0,100% 100%,45% 100%,45% 93%,0 93%)}
  .travel-selector{left:1.5%}
 }
+
+.ink-proof-label{margin:0;padding:4px 10px;color:#5f5661;font:12px/1.4 sans-serif;background:#fff8eb;border-bottom:1px solid #ddc9b7}

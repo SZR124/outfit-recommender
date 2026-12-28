@@ -8,6 +8,9 @@ const qs=(s,r=document)=>r.querySelector(s);
 const all=(s,r=document)=>[...r.querySelectorAll(s)];
 const read=(e)=>e?.textContent.trim()||'';
 const assets='/static/img/travel/';
+// Isolated visual proof only: the normal site remains exactly unchanged.
+const inkPreview=new URLSearchParams(location.search).get('ink_preview')==='1' && ['localhost','127.0.0.1'].includes(location.hostname);
+const proofArt={'衬衫':'shirt.webp','薄毛衣':'sweater.webp','厚毛衣':'sweater.webp'};
 function links(selector){return all(selector).map(a=>({href:a.getAttribute('href'),value:a.dataset.value,label:read(a),current:a.hasAttribute('aria-current')}))}
 function sourceData(){
  const sky=qs('.sky'), fb=qs('#fb'), root=qs('#travel-root');
@@ -31,7 +34,7 @@ function Garment({item,className='',style={},footprint=null}) {
  const packed=className.includes('packed')&&item.layer!=='footwear';
  const stem=encodeURIComponent(item.category.replaceAll('/','-'));
  const upright=categories.has(item.category)?assets+'hanging/'+stem+'.webp?v=folio1':null;
- const illustrated=packed&&upright&&VOLUME_ART[item.category]?assets+'volume/'+stem+'.webp?v=folio1':upright;
+ const illustrated=inkPreview&&packed&&proofArt[item.category]?assets+'ink-proof/'+proofArt[item.category]:packed&&upright&&VOLUME_ART[item.category]?assets+'volume/'+stem+'.webp?v=folio1':upright;
  const [src,setSrc]=useState(illustrated);
  React.useEffect(()=>setSrc(illustrated),[illustrated]);
  if(!src)return <span style={style} className={'travel-garment no-art '+className} role="img" aria-label={item.category+'暂无插画'}><span>暂无插画<br/>{item.category}</span></span>;
@@ -115,7 +118,7 @@ function Diary({data:d}){
  },[feedbackSide]);
  function openFeedback(){if(!d.response||posting.current)return;hasOpened.current=true;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('back');}
  function closeFeedback(){if(posting.current)return;setFeedbackState('idle');setFeedbackMessage('');setFeedbackSide('front');}
- const slots=packingLayout(c.items);
+ const slots=packingLayout(c.items,inkPreview);
  const warmth=clo.length>=2&&clo[1]>0?(clo[0]+0.12<clo[1]?'天气偏冷，现有搭配可能不够保暖。':clo[0]-0.25>clo[1]?'活动时可能偏暖，可以适当减层。':'这套搭配接近当天的保暖需求。'):null;
  function slot(i){const r=slots[i];return {left:r.x/SCENE_WIDTH*100+'%',top:r.y/SCENE_HEIGHT*100+'%',width:r.w/SCENE_WIDTH*100+'%',height:r.h/SCENE_HEIGHT*100+'%',transform:'matrix('+r.transform.join(',')+',0,0)',zIndex:r.z,'--packed-left':r.x/SCENE_WIDTH*100+'%','--packed-top':r.y/SCENE_HEIGHT*100+'%','--packed-width':r.w/SCENE_WIDTH*100+'%','--packed-height':r.h/SCENE_HEIGHT*100+'%'}}
  const groups = [
@@ -135,7 +138,7 @@ function Diary({data:d}){
   if(r.stack===0&&slots.some(a=>a.column===r.column&&a.stack>0))return null;
 
   const role=r.shoe?3:item.layer==='bottom'?2:r.column;
-  const [x,y,ax,ay,ink]=[[4.5,49,14,51,'forward'],[50.4,14,49.9,19,'steep'],[74,21,74,26,'down'],[57,81,66,86,'up']][role];
+  const [x,y,ax,ay,ink]=[[4.5,49,14,51,'forward'],[inkPreview?61:50.4,inkPreview?10.7:14,inkPreview?60.4:49.9,inkPreview?15.5:19,inkPreview?'down':'steep'],[74,21,74,26,'down'],[57,81,66,86,'up']][role];
   const tx=(r.x+r.w*[.28,.44,.42,.23][role])/SCENE_WIDTH*100;
   const ty=(r.y+r.h*[.36,.22,.38,.84][role])/SCENE_HEIGHT*100;
   return <React.Fragment key={i}>
@@ -147,6 +150,7 @@ function Diary({data:d}){
   </React.Fragment>
  }
  return <div className="travel-diary editorial-diary" data-ready="true" data-weather={d.sky}>
+ {inkPreview&&<p className="ink-proof-label">本地样式验证 · 仅行李箱、衬衫、毛衣为新素材，其余保留旧版</p>}
  <div className="travel-top editorial-spread">
   <header className="travel-intro editorial-heading">
    <h2><span className="editorial-title"><img src={assets+'folio/lettering.webp'} alt="今日出发。为你的旅行，准备一套刚刚好的穿搭。"/></span></h2>
@@ -167,9 +171,9 @@ function Diary({data:d}){
   </section>
   <figure className="travel-hero editorial-art" aria-label={c.title}>
    <div className="travel-case editorial-artboard">
-    <img src={assets+'folio/case.webp'} alt="" className="editorial-case-picture" aria-hidden="true"/>
+    <img src={assets+(inkPreview?'ink-proof/':'folio/')+'case.webp'} alt="" className="editorial-case-picture" aria-hidden="true"/>
     {c.items.map((item,i)=><Garment key={selected+'-'+i} item={item} className={'packed'+(slots[i].shoe?' shoes':'')} style={slot(i)} footprint={slots[i].corners}/>)}
-    <img src={assets+'folio/rim.webp'} alt="" aria-hidden="true" className="editorial-case-lip"/>
+    <img src={assets+(inkPreview?'ink-proof/':'folio/')+'rim.webp'} alt="" aria-hidden="true" className="editorial-case-lip"/>
     <div className="editorial-callouts" aria-hidden="true">{c.items.map(annotation)}</div>
    </div>
    <div className="travel-selector editorial-index" role="group" aria-label="搭配方案">
