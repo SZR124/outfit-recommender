@@ -24,8 +24,15 @@
   <style>@font-face{font-family:LeeeafHei;src:url('{{ url_for('static', filename='fonts/LeeeafHei-Regular.ttf', v=config.ASSET_V) }}') format('truetype');font-weight:400;font-style:normal;font-display:swap}</style>
   {% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/folio.css', v=config.ASSET_V) }}">
+  <style>
+    :root {
+      --ink-wardrobe-hanging:url('{{ url_for("static", filename="img/travel/ink-proof/wardrobe/cabinet.webp", v=config.ASSET_V) }}');
+      --ink-wardrobe-lower:url('{{ url_for("static", filename="img/travel/ink-proof/wardrobe/lower-cabinet.webp", v=config.ASSET_V) }}');
+      --ink-wardrobe-single:url('{{ url_for("static", filename="img/travel/ink-proof/wardrobe/shelf.webp", v=config.ASSET_V) }}');
+    }
+  </style>
 </head>
-<body class="comic-app" data-ink-art="{{ 1 if config.INK_STYLE_ENABLED else 0 }}">
+<body class="comic-app" data-asset-version="{{ config.ASSET_V }}" data-ink-art="{{ 1 if config.INK_STYLE_ENABLED else 0 }}">
 <a class="skip-link" href="#main">跳到主要内容</a>
 
 <header class="topbar">

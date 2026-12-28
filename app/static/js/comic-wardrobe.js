@@ -312,7 +312,7 @@
         thumbnail.classList.add('turn-front');stage.append(thumbnail);
         for(const angle of ['mid','side']){
           const img=document.createElement('img');img.alt='';img.className='turn-'+angle;
-          img.src='/static/img/travel/ink-proof/wardrobe/'+encodeURIComponent(card.dataset.turnSprite)+'-'+angle+'.webp';
+          img.src='/static/img/travel/ink-proof/wardrobe/'+encodeURIComponent(card.dataset.turnSprite)+'-'+angle+'.webp?v='+encodeURIComponent(document.body.dataset.assetVersion||'2026-12-29INK9');
           stage.append(img);
         }
         pick.append(stage,card.querySelector('.nick-view'));
