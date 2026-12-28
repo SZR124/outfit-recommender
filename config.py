@@ -544,7 +544,7 @@ class BaseConfig:
     # 2026-11-06BB：深色卡片回到平的做法（无渐变/内高光/悬停位移）
     # 2026-11-06BC：分节副标签光晕 / 活动栏可滚提示 / 天气温差挪到徽标旁
     # 2026-11-06BD：补上天气面板里残留的 margin-left:auto（focus.css 后写覆盖）
-    ASSET_V = "2026-12-28INK6"
+    ASSET_V = "2026-12-29INK7"
     # Approved pen-and-watercolor layout. Reversible deployment flag.
     INK_STYLE_ENABLED = os.getenv("INK_STYLE_ENABLED", "1") not in ("0", "false", "False")
     # 2026-10-05BU：撤掉主卡顶边的主色描边（用户："上面不要黄线了"）——

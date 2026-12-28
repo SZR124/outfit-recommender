@@ -1,6 +1,9 @@
 /* Dynamic home. All coordinates are relative to the measured 1487px page. */
 .travel-ready .sky, .travel-ready #outfitArea, .travel-note-face[aria-hidden=true]{display:none}
 .travel-ready .site-main {width:min(100%,1784px);margin:auto}
+/* Keep the editorial composition proportional; desktop is a printed spread
+   with an intentional surrounding margin, not a full-bleed poster. */
+@media(min-width:941px){.travel-ready .site-main{width:min(92%,1560px);margin:clamp(8px,1vw,16px) auto 0}}
 .travel-diary{container-type:inline-size;overflow-x:clip}
 .editorial-spread{position:relative;min-height:65.5cqw;padding:18.45cqw 2.15cqw 3.3cqw 71.15cqw}
 .editorial-heading{position:absolute;top:1.6cqw;left:1.67%;width:53.06%;z-index:1}
