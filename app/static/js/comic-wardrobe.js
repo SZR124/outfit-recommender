@@ -120,7 +120,7 @@
         captions.replaceChildren();captionSignature=signature;
         for(const card of visible){
           const el=document.createElement('button');
-          el.type='button';el.className='wardrobe-caption';el.textContent=inkProof?card.dataset.category:card.dataset.name;
+          el.type='button';el.className='wardrobe-caption';el.textContent=inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣"}[card.dataset.category]||card.dataset.category):card.dataset.name;
           el.title=card.dataset.name;el.setAttribute('aria-label',card.dataset.name);el.dataset.key=card.dataset.key;
           el.onclick=()=>{choose(card);present(card);update()};captions.append(el);
         }

@@ -193,3 +193,5 @@ select option{color:var(--ink);background:var(--white)}
 .ink-wardrobe-proof.room.compact .turn-mid,.ink-wardrobe-proof.room.compact .turn-side{display:none}
 @media(max-width:760px){.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .list li{flex-basis:20%}}
 @media(prefers-reduced-motion:reduce){.ink-wardrobe-proof .turn-stage{transition:none!important}}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) #wardrobeCaptionStrip{display:flex;width:100%;flex-wrap:wrap;justify-content:center;gap:8px 14px}
+.ink-wardrobe-proof.room[data-shelf-layer=hanging]:not(.compact) .wardrobe-caption{flex:0 0 auto;max-width:none;overflow:visible;text-overflow:unset;white-space:nowrap;font-size:clamp(14px,1.4vw,20px)}
