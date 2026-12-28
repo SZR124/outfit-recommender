@@ -112,13 +112,27 @@
       actions.querySelector('summary').textContent='编辑衣物';
       if(persist)try {sessionStorage.setItem('journal-piece',d.key)} catch {}
     }
+    // The full-width front illustration can exceed a narrow card. Shift only
+    // the active hung garment inward if its painted outline would be clipped
+    // by the scrollport, preserving its proportions and the hanger rail.
+    function keepForwardInside(card){
+      const stage=card?.querySelector('.turn-stage');
+      if(!stage||!card.classList.contains('is-forward'))return;
+      const list=card.parentElement, port=list.getBoundingClientRect(), box=card.getBoundingClientRect();
+      const half=stage.offsetWidth/2, centre=(box.left+box.right)/2;
+      if(centre<port.left||centre>port.right){card.style.removeProperty('--turn-nudge');return;}
+      const inset=4, min=port.left+half+inset,max=port.right-half-inset;
+      const target=min<=max?Math.max(min,Math.min(max,centre)):(port.left+port.right)/2;
+      card.style.setProperty('--turn-nudge',Math.round((target-centre)*100)/100+'px');
+    }
     function present(card){
       if(!inkProof)return;
       const list=card?.parentElement;
-      cards.forEach(c=>{c.classList.remove('is-forward','space-left','space-right')});
+      cards.forEach(c=>{c.classList.remove('is-forward','space-left','space-right');c.style.removeProperty('--turn-nudge')});
       if(!card||list.closest('.layer-panel').dataset.layer!=='hanging'||compact)return;
       const items=matching(list),index=items.indexOf(card);
       card.classList.add('is-forward');
+      keepForwardInside(card);
       items[index-1]?.classList.add('space-left');items[index+1]?.classList.add('space-right');
     }
     function shortName(card){return inkProof?({"薄毛衣":"毛衣","牛仔外套":"牛仔衣","棉服/薄羽绒服":"薄羽绒","厚羽绒服":"厚羽绒","保暖内衣":"保暖衣","无袖背心":"背心","针织开衫":"开衫","短袖T恤":"短袖","长袖T恤":"长袖"}[card.dataset.category]||card.dataset.category):card.dataset.name}
@@ -167,6 +181,16 @@
     function update(){
       const lists=activeLists();if(!lists.length)return;
       shell.dataset.shelfLayer=activePanel().dataset.layer;
+      if(!compact&&shell.dataset.shelfLayer==='hanging'){
+        for(const list of lists){
+          const port=list.getBoundingClientRect();
+          for(const card of matching(list)){
+            const r=card.getBoundingClientRect(),centre=(r.left+r.right)/2;
+            card.dataset.railHidden=String(centre<port.left||centre>port.right);
+          }
+        }
+        keepForwardInside(shell.querySelector('.is-forward'));
+      }
       const measured=lists.map(measure);
       if(inkProof&&shell.dataset.shelfLayer==='lower'){
         captions.hidden=true;

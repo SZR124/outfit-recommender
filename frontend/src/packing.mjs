@@ -56,3 +56,21 @@ export function packingLayout(items,preview=false){
  });
  return slots;
 }
+
+// Each visible garment owns an actual label and leader. A stacked base gets
+// a separate lower callout that targets its exposed hem, not the shirt above.
+export function annotationLayout(items,slots,preview=false){
+ return items.map((item,i)=>{
+  const r=slots[i];
+  const above=slots.filter(a=>!a.shoe&&a.column===r.column&&a.stack>r.stack);
+  if(!r.shoe&&above.length){
+   const exposedY=Math.min(r.y+r.h*.90,Math.max(r.y+r.h*.85,...above.map(a=>a.y+a.h+8)));
+   return {x:r.column===0?4.5:36,y:76,ax:r.column===0?15:48,ay:80,
+     tx:(r.x+r.w*.43)/SCENE_WIDTH*100,ty:exposedY/SCENE_HEIGHT*100,ink:'up',under:true};
+  }
+  const role=r.shoe?3:item.layer==='bottom'?2:r.column;
+  const [x,y,ax,ay,ink]=[[4.5,49,14,51,'forward'],[preview?61:50.4,preview?10.7:14,preview?60.4:49.9,preview?15.5:19,preview?'down':'steep'],[74,21,74,26,'down'],[57,81,66,86,'up']][role];
+  return {x,y,ax,ay,ink,tx:(r.x+r.w*[.28,.44,.42,.23][role])/SCENE_WIDTH*100,
+    ty:(r.y+r.h*[.36,.22,.38,.84][role])/SCENE_HEIGHT*100,under:false};
+ });
+}

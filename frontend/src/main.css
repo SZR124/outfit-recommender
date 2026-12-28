@@ -34,7 +34,7 @@
 .editorial-callouts{pointer-events:none;z-index:110}
 .editorial-callout{position:absolute;line-height:1.23;font-size:1.82cqw;transform:rotate(-5deg) skewX(-6deg);font-weight:600}
 .editorial-callout small{display:block;font-size:1.43cqw;font-weight:400;color:inherit;white-space:pre-line}
-.editorial-leader{position:absolute;filter:drop-shadow(0 0 1px white) drop-shadow(0 0 2px white) drop-shadow(0 0 1px white)}
+.editorial-leader{position:absolute;filter:drop-shadow(0 0 .4px #fff7)}
 .travel-selector{position:absolute;z-index:120;left:1.9%;top:16%;display:grid;gap:1.2cqw}
 .travel-select-option{min-height:3.5cqw;width:3cqw;font-size:1.9cqw;color:var(--soft)}
 .travel-select-option[aria-pressed=true]{background:var(--underline) center bottom/100% 14% no-repeat;color:inherit;font-weight:bold}
@@ -130,7 +130,12 @@
 [data-theme=dark] .editorial-diary[data-ink=true] .editorial-heading{mix-blend-mode:normal}
 /* Feather the left paint wash that was cut at the original title asset's
    bottom; the right subtitle and hand-painted underline stay fully visible. */
-.editorial-diary[data-ink=true] .editorial-heading{mask-image:linear-gradient(to bottom,#000 0,#000 81%,transparent 100%),linear-gradient(to right,transparent 0,transparent 42%,#000 51%);mask-composite:add}
+.editorial-diary[data-ink=true] .editorial-heading{mask-image:none}
+:root:not([data-theme=dark]) .editorial-diary[data-ink=true] .editorial-title{position:relative;display:block}
+:root:not([data-theme=dark]) .editorial-diary[data-ink=true] .editorial-title img{mask-image:linear-gradient(to bottom,#000 0,#000 73%,transparent 100%)}
+/* Use the same scanned lettering as a second, high-contrast ink-only pass:
+   the pale wash fades but the handwritten subtitle and blue line survive. */
+:root:not([data-theme=dark]) .editorial-diary[data-ink=true] .editorial-title::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("/static/img/travel/folio/lettering.webp") center/100% 100% no-repeat;mix-blend-mode:multiply;filter:contrast(2.2);opacity:.72;mask-image:linear-gradient(to bottom,transparent 0,transparent 72%,#000 96%,transparent 100%)}
 
 /* Return the room wash through the scanned paper around the contact shadow.
    Darken keeps the original pen hatching and blue paint. Intersect with the
@@ -146,3 +151,8 @@
   mask-size:100% 100%;mask-composite:intersect,add;
  }
 }
+
+.editorial-callout.is-under{font-size:1.65cqw;line-height:1.2}
+.editorial-callout.is-under small{font-size:1.28cqw}
+@media(max-width:940px){.editorial-callout.is-under{font-size:2.65cqw}.editorial-callout.is-under small{font-size:1.85cqw}}
+@media(max-width:540px){.editorial-callout.is-under{font-size:2.95cqw}}

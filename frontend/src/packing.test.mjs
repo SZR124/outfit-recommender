@@ -71,3 +71,18 @@ test('approved ink art uses its true painted perspective for every packed catego
    assert.equal(slot.transform[2],0,category);
  }
 });
+
+test('the five-piece winter look annotates the visible lower garment as well as the shirt above it', async()=>{
+ const {annotationLayout}=await import('./packing.mjs');
+ assert.equal(typeof annotationLayout,'function','every packed piece needs an annotation');
+ const items=[{layer:'outer',category:'厚羽绒服'},{layer:'mid',category:'抓绒衣'},{layer:'inner',category:'衬衫'},{layer:'bottom',category:'加绒裤'},{layer:'footwear',category:'靴子'}];
+ const slots=packingLayout(items,true), labels=annotationLayout(items,slots,true);
+ assert.equal(labels.length,items.length);
+ assert.equal(new Set(labels.map(l=>`${l.x},${l.y}`)).size,items.length,'no stacked labels share a location');
+ const under=labels[0], top=slots[2], base=slots[0];
+ assert.equal(under.under,true);
+ assert.ok(under.ty*SCENE_HEIGHT/100>top.y+top.h,'arrow points to exposed lower edge rather than top shirt');
+ assert.ok(under.ty*SCENE_HEIGHT/100<base.y+base.h,'arrow remains within underlying garment');
+ assert.ok(under.tx*SCENE_WIDTH/100>base.x&&under.tx*SCENE_WIDTH/100<base.x+base.w);
+ assert.equal(under.ink,'up');assert.ok(under.ax<under.tx&&under.ay>under.ty);
+});

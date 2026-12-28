@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {Check,ChevronDown} from 'lucide-react';
 import './main.css';
 
-import {packingLayout,SCENE_WIDTH,SCENE_HEIGHT,VOLUME_ART} from './packing.mjs';
+import {packingLayout,annotationLayout,SCENE_WIDTH,SCENE_HEIGHT,VOLUME_ART} from './packing.mjs';
 import {INK_ART_RATIO} from './ink-art.mjs';
 const qs=(s,r=document)=>r.querySelector(s);
 const all=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -135,20 +135,15 @@ function Diary({data:d}){
   '衬衫':'轻便好叠穿，\n方便室内外换装。','薄毛衣':'细针织保暖，\n适合叠穿。','厚毛衣':'蓬松保暖，\n留些活动余量。','薄长裤':'轻巧舒适，\n走动更自在。','牛仔裤':'结实耐穿，\n适合日常出行。','加绒裤':'内侧加绒，\n双腿更暖和。','运动鞋':'轻盈缓震，\n适合长时间行走。','雪地靴':'包裹脚踝，\n足下多一层暖意。','靴子':'护住脚踝，\n挡住凉风。'
  };
  const notes=['轻便贴身，\n穿在最里层。','叠穿保暖，\n方便随时增减。','罩在最外面，\n进屋可脱下。','搭配上装，\n留足活动空间。','从脚下开始，\n轻松出门。'];
+ const annotations=annotationLayout(c.items,slots,inkPreview);
  function annotation(item,i){
-  const r=slots[i];
-  if(r.stack===0&&slots.some(a=>a.column===r.column&&a.stack>0))return null;
-
-  const role=r.shoe?3:item.layer==='bottom'?2:r.column;
-  const [x,y,ax,ay,ink]=[[4.5,49,14,51,'forward'],[inkPreview?61:50.4,inkPreview?10.7:14,inkPreview?60.4:49.9,inkPreview?15.5:19,inkPreview?'down':'steep'],[74,21,74,26,'down'],[57,81,66,86,'up']][role];
-  const tx=(r.x+r.w*[.28,.44,.42,.23][role])/SCENE_WIDTH*100;
-  const ty=(r.y+r.h*[.36,.22,.38,.84][role])/SCENE_HEIGHT*100;
+  const {x,y,ax,ay,ink,tx,ty,under}=annotations[i];
   return <React.Fragment key={i}>
-    <div className="editorial-callout" style={{left:x+'%',top:y+'%'}}>
+    <div className={"editorial-callout"+(under?" is-under":"")} data-annotation-index={i} style={{left:x+'%',top:y+'%'}}>
       {item.category}
       <small>{tips[item.category]||notes[['inner','mid','outer','bottom','footwear'].indexOf(item.layer)]}</small>
     </div>
-    <img className="editorial-leader" src={assets+'folio/'+ink+'.webp'} alt="" style={{left:Math.min(ax,tx)+'%',top:Math.min(ay,ty)+'%',width:Math.abs(tx-ax)+'%',height:Math.abs(ty-ay)+'%'}}/>
+    <img className="editorial-leader" data-annotation-index={i} src={assets+'folio/'+ink+'.webp'} alt="" style={{left:Math.min(ax,tx)+'%',top:Math.min(ay,ty)+'%',width:Math.abs(tx-ax)+'%',height:Math.abs(ty-ay)+'%'}}/>
   </React.Fragment>
  }
  return <div className="travel-diary editorial-diary" data-ready="true" data-weather={d.sky} data-ink={inkPreview?"true":"false"}>
